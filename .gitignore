@@ -54,6 +54,8 @@ app/jni/openssl/
 app/jni/ruby/
 app/jni/mkxp-z/
 app/jni/theoraplay/
+app/jni/fluidsynth/
+app/jni/soundfont/
 
 # Native: generated / pre-built output
 # make -C app/jni ABI=...

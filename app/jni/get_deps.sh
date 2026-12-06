@@ -26,6 +26,16 @@ cd "$(dirname "$0")"
 # theoraplay: same pinned tarball + hash as upstream mkxp-z's subprojects/theoraplay.wrap
 : "${THEORAPLAY_COMMIT:=ec1aad1ee43592f216946cdc03b1ee4c4e1e2e59}"
 : "${THEORAPLAY_SHA256:=f1f29e5cb8b0bc08c95be843832294c38a1efa1dddb31ec214d23982db2fcddb}"
+# FluidSynth (MIDI): same tarball + hash as upstream mkxp-z's subprojects/fluidsynth.wrap (ADR 0021)
+: "${FLUIDSYNTH_VERSION:=2.5.7}"
+: "${FLUIDSYNTH_SHA256:=ce27840221ab00dd59bf27e85ecbba480c6c2a7c9fbec4243658f68f59c07f4a}"
+# gcem (header-only, FluidSynth build dep): the revision + hash FluidSynth's FindGCEM.cmake pins
+: "${GCEM_REVISION:=012ae73c6d0a2cb09ffe86475f5c6fba3926e200}"
+: "${GCEM_SHA256:=28159274c54e9640354852e172d10d88eb159f4e7f2fea42edbcd20105ed3526}"
+# SoundFont shipped with the game: GeneralUser GS v2.0.3 (free to redistribute; ADR 0021)
+: "${SOUNDFONT_COMMIT:=684543d5e5efaef08d02be50dcda8d552478fa60}"
+: "${SOUNDFONT_SHA256:=9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe}"
+: "${SOUNDFONT_LICENSE_SHA256:=7b32efefdf95ce38a043799f0659853ddc00fbaa14d8c50f0aca16b9b8b405be}"
 
 GIT_ARGS="-q -c advice.detachedHead=false --single-branch --depth 1"
 
@@ -86,6 +96,38 @@ else
   curl -sSL -o "$f" "https://github.com/icculus/theoraplay/archive/$THEORAPLAY_COMMIT.tar.gz"
   echo "$THEORAPLAY_SHA256  $f" | sha256sum -c --quiet - || { echo "checksum FAILED: $f"; rm -f "$f"; exit 1; }
   tar -xzf "$f" && mv "theoraplay-$THEORAPLAY_COMMIT" theoraplay && rm -f "$f"
+fi
+
+fetch() { # <url> <file> <sha256>: download + verify, delete on mismatch
+  curl -sSL -o "$2" "$1"
+  echo "$3  $2" | sha256sum -c --quiet - || { echo "checksum FAILED: $2"; rm -f "$2"; exit 1; }
+}
+
+if [[ -d fluidsynth ]]; then
+  echo "fluidsynth: present"
+else
+  echo "Downloading fluidsynth ($FLUIDSYNTH_VERSION) + gcem..."
+  f="fluidsynth-$FLUIDSYNTH_VERSION.tar.gz"
+  fetch "https://github.com/FluidSynth/fluidsynth/archive/refs/tags/v$FLUIDSYNTH_VERSION.tar.gz" "$f" "$FLUIDSYNTH_SHA256"
+  tar -xzf "$f" && rm -f "$f"
+  # FindGCEM.cmake looks in <src>/gcem/include; CMake 3.22 can't auto-download it
+  g="gcem-$GCEM_REVISION.zip"
+  fetch "https://github.com/kthohr/gcem/archive/$GCEM_REVISION.zip" "$g" "$GCEM_SHA256"
+  rm -rf "fluidsynth-$FLUIDSYNTH_VERSION/gcem"
+  python3 -I -m zipfile -e "$g" "fluidsynth-$FLUIDSYNTH_VERSION/" && rm -f "$g"
+  mv "fluidsynth-$FLUIDSYNTH_VERSION/gcem-$GCEM_REVISION" "fluidsynth-$FLUIDSYNTH_VERSION/gcem"
+  mv "fluidsynth-$FLUIDSYNTH_VERSION" fluidsynth
+fi
+
+if [[ -f soundfont/GeneralUser-GS.sf2 ]]; then
+  echo "soundfont: present"
+else
+  echo "Downloading GeneralUser GS SoundFont ($SOUNDFONT_COMMIT)..."
+  mkdir -p soundfont
+  base="https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/$SOUNDFONT_COMMIT"
+  fetch "$base/documentation/LICENSE.txt" soundfont/GeneralUser-GS-LICENSE.txt "$SOUNDFONT_LICENSE_SHA256"
+  fetch "$base/GeneralUser-GS.sf2" soundfont/GeneralUser-GS.sf2.part "$SOUNDFONT_SHA256"
+  mv soundfont/GeneralUser-GS.sf2.part soundfont/GeneralUser-GS.sf2
 fi
 
 # Our patches on top of upstream mkxp-z (patches/mkxp-z/*.patch, ADR 0013). Idempotent:

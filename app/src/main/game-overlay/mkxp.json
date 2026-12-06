@@ -2,5 +2,7 @@
     // Added by the Android build (ADR 0018); not part of the original game.
     "preloadScript": ["android/compat.rb"],
     // Audio.amb_* (custom engine ambience channel) is emulated as BGM track 1.
-    "BGMTrackCount": 2
+    "BGMTrackCount": 2,
+    // MIDI BGM/ME via FluidSynth; path is relative to the game folder (ADR 0021).
+    "midiSoundFont": "android/GeneralUser-GS.sf2"
 }

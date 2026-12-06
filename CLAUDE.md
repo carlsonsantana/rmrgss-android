@@ -36,7 +36,7 @@ Do not assume global `$ANDROID_HOME`; export it per-shell: `export ANDROID_HOME=
 ```
 CLAUDE.md
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0020)
+docs/adr/                # MADR architecture decision records (0001-0021)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # JDK17 pin + AndroidX
 settings.gradle, build.gradle
@@ -57,7 +57,8 @@ app/
     gen_mkxpz.py -> gen-mkxp-z/         # embedded shaders/assets + git-hash.h (gitignored output)
     patches/mkxp-z/*.patch              # our minimal Android fixes, applied by get_deps.sh
     smoke/                              # M2/M3 smoke-test libmain.so (swap in via Android.mk to debug)
-    SDL2/, ruby/, mkxp-z/, ...          # fetched sources (gitignored)
+    SDL2/, ruby/, mkxp-z/, fluidsynth/, ...  # fetched sources (gitignored)
+    soundfont/                          # GeneralUser GS .sf2 -> <game>/android/ (ADR 0021, gitignored)
 tools/host-tools.sh                     # builds ./host-tools (bison, Ruby 3.1.7), gitignored
 tools/check-symbols.py                  # APK gate: symbols resolve at minSdk, arch, 16KB align
 game/                                   # THE game (user-supplied, never modified) -> APK assets/game/
@@ -73,7 +74,7 @@ export ANDROID_HOME="$PWD/android-sdk"
 # one-time setup (all three are required before the first Gradle build)
 tools/host-tools.sh                 # host bison + Ruby 3.1.7 -> ./host-tools (ADR 0012)
 app/jni/get_deps.sh                 # fetch pinned native sources
-make -C app/jni ABI=x86_64          # pre-build pixman/iconv/OpenAL/OpenSSL/Ruby -> app/jni/build-x86_64
+make -C app/jni ABI=x86_64          # pre-build pixman/iconv/OpenAL/OpenSSL/FluidSynth/Ruby -> app/jni/build-x86_64
 # build everything (Java + ndk-build native) — APK lands in app/build/outputs/apk/debug/
 ./gradlew assembleDebug
 # gate: every .so loadable on minSdk 24 (strong symbols resolve), x86_64, 16 KB aligned
@@ -142,6 +143,11 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
 - **The game is a custom-mkxp-z Windows build:** never edit `game/`; fix incompatibilities in
   `app/src/main/game-overlay/android/compat.rb` (Ruby preload) — ADR 0018. Its saves live in
   `files/appdata/Drekirokr/` (APPDATA), not `files/game/`.
+- **MIDI** = FluidSynth linked statically (`-DSHARED_FLUID`) + GeneralUser GS via `midiSoundFont`
+  (ADR 0021). FluidSynth logs to logcat tag `fluidsynth`.
+- **ndk-build doesn't rebuild on flag changes:** after editing `LOCAL_CFLAGS` in `mkxp-z.mk`,
+  delete `app/build/intermediates/cxx/*/*/obj/local/<abi>/objs/main` or the old objects are reused.
+- Ruby `$stderr`/`puts` from game scripts don't reach logcat; probes should write a file.
 - mkxp-z/physfs needs a **writable path** for saves/config → we use `filesDir` (ADR 0008).
 
 ## Conventions

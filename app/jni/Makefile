@@ -100,6 +100,22 @@ OPENAL_ARGS := \
 	-DALSOFT_INSTALL_AMBDEC_PRESETS=OFF -DALSOFT_INSTALL_EXAMPLES=OFF \
 	-DALSOFT_INSTALL_UTILS=OFF
 
+# FluidSynth (MIDI): static, every audio driver/backend OFF (mkxp-z only renders samples via
+# fluid_synth_write_s16), "embedded" OS layer (no glib), no threads/OpenMP. Mirrors upstream
+# mkxp-z's src/meson.build fluidsynth subproject options (ADR 0021).
+FLUIDSYNTH_ARGS := \
+	-DBUILD_SHARED_LIBS=OFF \
+	-Dosal=embedded \
+	-Denable-alsa=OFF -Denable-aufile=OFF -Denable-dbus=OFF -Denable-ipv6=OFF \
+	-Denable-jack=OFF -Denable-ladspa=OFF -Denable-libinstpatch=OFF -Denable-libsndfile=OFF \
+	-Denable-midishare=OFF -Denable-opensles=OFF -Denable-oboe=OFF -Denable-network=OFF \
+	-Denable-oss=OFF -Denable-dsound=OFF -Denable-waveout=OFF -Denable-winmidi=OFF \
+	-Denable-sdl2=OFF -Denable-sdl3=OFF -Denable-pulseaudio=OFF -Denable-pipewire=OFF \
+	-Denable-readline=OFF -Denable-threads=OFF -Denable-openmp=OFF -Denable-unicode=OFF \
+	-Denable-native-dls=OFF -Denable-systemd=OFF -Denable-coreaudio=OFF -Denable-coremidi=OFF \
+	-Denable-framework=OFF -Denable-dart=OFF -Denable-kai=OFF \
+	-DCMAKE_C_FLAGS=-DNDEBUG -DCMAKE_CXX_FLAGS=-DNDEBUG
+
 RUBY_ARGS := \
 	--prefix="$(BUILD_PREFIX)" \
 	--with-baseruby="$(HOST_RUBY)" \
@@ -114,9 +130,9 @@ RUBY_ARGS := \
 	--with-out-ext=readline,dbm,gdbm,win32,win32ole,fiddle \
 	--without-gmp
 
-.PHONY: all init check-host cpufeatures pixman iconv openal openssl ruby mkxpz-gen clean
+.PHONY: all init check-host cpufeatures pixman iconv openal openssl fluidsynth ruby mkxpz-gen clean
 
-all: pixman iconv openal openssl ruby mkxpz-gen
+all: pixman iconv openal openssl fluidsynth ruby mkxpz-gen
 
 # -------------------- mkxp-z generated sources (ABI-independent) --------------------
 # Embedded shaders/assets + git-hash.h that upstream's meson would generate (ADR 0013).
@@ -168,6 +184,14 @@ $(LIBDIR)/libopenal.so:
 	cd $(OBJ)/openal && PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" $(CMAKE_BIN) $(CURDIR)/openal $(CMAKE_ARGS) $(OPENAL_ARGS)
 	$(MAKE) -C $(OBJ)/openal -j$(NPROC)
 	$(MAKE) -C $(OBJ)/openal install
+
+# -------------------- FluidSynth (CMake, static) --------------------
+fluidsynth: init check-host $(LIBDIR)/libfluidsynth.a
+$(LIBDIR)/libfluidsynth.a:
+	rm -rf $(OBJ)/fluidsynth && mkdir -p $(OBJ)/fluidsynth
+	cd $(OBJ)/fluidsynth && PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" $(CMAKE_BIN) $(CURDIR)/fluidsynth $(CMAKE_ARGS) $(FLUIDSYNTH_ARGS)
+	$(MAKE) -C $(OBJ)/fluidsynth -j$(NPROC) libfluidsynth
+	$(MAKE) -C $(OBJ)/fluidsynth install
 
 # -------------------- OpenSSL (own Configure, static) --------------------
 openssl: init $(LIBDIR)/libssl.a

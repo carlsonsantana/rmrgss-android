@@ -22,12 +22,13 @@ LOCAL_CFLAGS := \
 	-DMKXPZ_ALCDEVICE=ALCdevice \
 	-DMKXPZ_TTF_FONT=TTF_Font \
 	-DMKXPZ_FLUIDSYNTH_SONAME=\"libfluidsynth.so\" \
+	-DSHARED_FLUID \
 	-fdeclspec \
 	-Wno-non-virtual-dtor -Wno-reorder -Wno-uninitialized -Wno-unknown-pragmas \
 	-Wno-undefined-var-template -Wno-delete-non-abstract-non-virtual-dtor
+# SHARED_FLUID: FluidSynth is linked in statically (as upstream's meson does), not dlopen()ed;
+#   the SONAME define is then unused (ADR 0021).
 # Not defined, on purpose:
-#  SHARED_FLUID         -> FluidSynth is dlopen()ed at runtime via MKXPZ_FLUIDSYNTH_SONAME;
-#                          if absent, MIDI is disabled with a log line (follow-up: MIDI).
 #  MKXPZ_MINIFFI        -> Win32API emulation; meaningless on Android (needs libffi too).
 #  MKXPZ_HAVE_EXTRA_SHADERS / MKXPZ_CJK_FONT -> upstream defaults (off).
 LOCAL_CPPFLAGS := -std=gnu++14
@@ -68,7 +69,7 @@ LOCAL_SRC_FILES += $(addprefix binding/, \
 	tilemapvx-binding.cpp http-binding.cpp)
 
 LOCAL_SHARED_LIBRARIES := SDL2 SDL2_image SDL2_ttf SDL2_sound openal ruby
-LOCAL_STATIC_LIBRARIES := theoraplay libtheora libvorbis libogg physfs pixman uchardet libiconv openssl
+LOCAL_STATIC_LIBRARIES := theoraplay libtheora libvorbis libogg physfs pixman uchardet libiconv openssl fluidsynth
 LOCAL_LDLIBS := -lGLESv2 -lz -llog -ldl -lm -landroid -latomic
 
 include $(BUILD_SHARED_LIBRARY)

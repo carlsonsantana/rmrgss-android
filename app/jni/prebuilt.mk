@@ -2,7 +2,7 @@
 # ndk-build can't compile these itself (autotools/CMake/Configure). ADR 0012.
 PREBUILT_DIR := $(call my-dir)/build-$(TARGET_ARCH_ABI)
 
-ifeq ($(wildcard $(PREBUILT_DIR)/lib/libruby.so),)
+ifneq ($(words $(wildcard $(PREBUILT_DIR)/lib/libruby.so $(PREBUILT_DIR)/lib/libfluidsynth.a)),2)
 $(error Pre-built deps missing for $(TARGET_ARCH_ABI): run "make -C app/jni ABI=$(TARGET_ARCH_ABI)")
 endif
 
@@ -46,3 +46,10 @@ LOCAL_MODULE := ruby
 LOCAL_SRC_FILES := $(PREBUILT_DIR)/lib/libruby.so
 LOCAL_EXPORT_C_INCLUDES := $(RUBY_INC) $(RUBY_ARCH_INC)
 include $(PREBUILT_SHARED_LIBRARY)
+
+# FluidSynth (MIDI), static; linked into libmain.so with -DSHARED_FLUID like upstream (ADR 0021)
+include $(CLEAR_VARS)
+LOCAL_MODULE := fluidsynth
+LOCAL_SRC_FILES := $(PREBUILT_DIR)/lib/libfluidsynth.a
+LOCAL_EXPORT_C_INCLUDES := $(PREBUILT_DIR)/include
+include $(PREBUILT_STATIC_LIBRARY)

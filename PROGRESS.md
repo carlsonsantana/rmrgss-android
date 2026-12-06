@@ -23,6 +23,17 @@ ADR 0018 explains how it runs on upstream mkxp-z.
   `files/appdata/Drekirokr/Slots/Quickslot.rxdata`; cold restart → Continue → load OK.
   check-symbols PASS.
 
+### Done (2026-12-06, evening): MIDI music via FluidSynth (ADR 0021)
+- FluidSynth 2.5.7 (upstream mkxp-z's pin) built static by `make -C app/jni fluidsynth`
+  (all drivers off, `osal=embedded`), linked into `libmain.so` with `-DSHARED_FLUID`.
+  SoundFont **GeneralUser GS v2.0.3** (32 MB) fetched by `get_deps.sh` → `app/jni/soundfont/`,
+  shipped as `<game>/android/GeneralUser-GS.sf2`; overlay `mkxp.json` sets `midiSoundFont`.
+- Verified on `rpgtest`: throwaway preload plays `Alphabetta.mid` → `Audio.bgm_pos` advances in
+  real time, no FluidSynth errors; A/B with a missing `.sf2` logs "Failed to load SoundFont" +
+  "No preset found" and RSS 169 vs 228 MB → SoundFont is loaded. Real game boots normally.
+  check-symbols PASS. APK ~250 MB, extraction ~3.5–4.3 s.
+- Not verified by ear: the emulator runs `-no-audio`. Listen on a real device.
+
 ### Done (2026-12-06, later): touch buttons press VX Ace default keys (ADR 0020, supersedes 0019)
 - User: goal is *any* RPG Maker game, not Drekirokr-specific input. Buttons now press
   A=LShift B=X C=Z X=A Y=S Z=D L=Q R=W, exactly, on every RGSS version (user declined the
@@ -49,8 +60,7 @@ ADR 0018 explains how it runs on upstream mkxp-z.
   skipping the intro. Earlier presses are (correctly) ignored.
 
 ### Next
-1. **MIDI**: 8 BGM tracks are `.mid` (Alphabetta, Flash combat, Junglacid, …) → silent now.
-   Build FluidSynth + ship a SoundFont (`midiSoundFont`), new ADR.
+1. ~~MIDI~~ done (ADR 0021). Listen to it on real hardware.
 2. Custom-engine fidelity: extra wave modes, Plane waves, downscaling are approximated
    (ADR 0018). Port the real C++ if the engine source becomes available.
 3. arm64-v8a (`abiFilters`, `make -C app/jni ABI=arm64-v8a`), real-device perf check.
@@ -65,6 +75,8 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 ### Debug loop for compat.rb (no rebuild needed)
 Push `app/src/main/game-overlay/.` to `/data/local/tmp/ov/`, `run-as … cp -r` into `files/game/`,
 `am force-stop` + `am start`. Script errors appear in logcat tag `mkxp` (and in a dialog).
+Ruby `$stderr`/`puts` do **not** reach logcat: for probes, write a file in `files/game/` and
+`run-as … cat` it. `install -r` afterwards restores the shipped overlay.
 
 ## M7 — on-screen touch gamepad; playable with no keyboard ✅ DONE (2026-12-05)
 - ADR 0017. `TouchGamepadView` (overlay on SDL's `mLayout`): 8-way D-pad bottom-left,
@@ -222,9 +234,6 @@ $ANDROID_HOME/platform-tools/adb wait-for-device   # then poll getprop sys.boot_
 - **Fonts:** "Primary font not found: Arial" is harmless for Drekirokr (it sets its own
   `Fonts/` faces); stock XP games would need a metric-compatible Arial.
 - Big real game: the extraction shows a black screen for its duration → progress UI if needed.
-- **MIDI music:** mkxp-z `dlopen`s `libfluidsynth.so` and currently logs "Midi playback is
-  disabled". RPG Maker XP BGM is often `.mid` → build FluidSynth (+ ship a SoundFont), or use
-  an OGG-only sample game. Decide at M5 (new ADR).
 - Ruby's pure-Ruby stdlib (`lib/*.rb`) isn't shipped (only C exts). Fine for stock RGSS;
   if a game needs e.g. `require 'set'`, ship those `.rb` files (ADR 0012).
 - Licensing: ported recipe build files are GPL-3.0; app must be GPL-compatible (ADR 0012).

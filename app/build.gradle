@@ -87,11 +87,16 @@ android {
 // (src/main/game-overlay: mkxp.json + android/compat.rb). Generated into build/, so the game's
 // own folder is never modified. GameInstaller copies assets/game/ to <filesDir>/game (ADR 0016).
 def gameSrcDir = rootProject.file(providers.gradleProperty('rpg.gameDir').getOrElse('game'))
+// MIDI SoundFont fetched by app/jni/get_deps.sh, shipped as <game>/android/ (ADR 0021)
+def soundFontDir = file('jni/soundfont')
 def syncGameAssets = tasks.register('syncGameAssets', Sync) {
     doFirst {
         if (!new File(gameSrcDir, 'Game.ini').isFile()) {
             throw new GradleException("No game at ${gameSrcDir} (Game.ini missing). Put the game in " +
                 "<repo>/game or pass -Prpg.gameDir=<dir> (fixture: build/sample-game).")
+        }
+        if (!new File(soundFontDir, 'GeneralUser-GS.sf2').isFile()) {
+            throw new GradleException("MIDI SoundFont missing: run app/jni/get_deps.sh")
         }
     }
     from(gameSrcDir) {
@@ -99,6 +104,7 @@ def syncGameAssets = tasks.register('syncGameAssets', Sync) {
         exclude '**/*.exe', '**/*.dll', '**/*.so', '**/Thumbs.db', '**/desktop.ini'
     }
     from('src/main/game-overlay')
+    from(soundFontDir) { into 'android' }
     into(layout.buildDirectory.dir('generated/gameAssets/game'))
     // A game that ships its own mkxp.json must be merged with ours by hand: fail, don't guess.
     duplicatesStrategy = DuplicatesStrategy.FAIL
