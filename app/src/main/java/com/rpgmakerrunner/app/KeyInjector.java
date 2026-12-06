@@ -11,9 +11,7 @@ import org.libsdl.app.SDLActivity;
 /**
  * Feeds virtual key presses into SDL as if they came from a keyboard (ADR 0017).
  *
- * A key is either an Android keycode, which SDL maps to a scancode (DPAD_* -> arrows,
- * ESCAPE -> Escape), or {@link #scancode(int)}: an SDL scancode pushed straight into SDL's event
- * queue by librunnerinput, for keys Android has no keycode for (F13-F20, ADR 0019).
+ * Keys are Android keycodes, which SDL maps to scancodes (DPAD_* -> arrows, ESCAPE -> Escape).
  *
  * mkxp-z samples key *state* once per frame, so a press released within the same frame is
  * never seen. Every press is therefore held for at least {@link #MIN_HOLD_MS}; a release that
@@ -23,24 +21,11 @@ final class KeyInjector {
     /** About 3 frames at 60 fps: survives frame-time jitter, short enough to feel instant. */
     static final long MIN_HOLD_MS = 50;
 
-    /** Keys at or above this are SDL scancodes, not Android keycodes. */
-    private static final int SCANCODE_BASE = 0x10000;
-
-    /** The key id of an SDL scancode. */
-    static int scancode(int sdlScancode) {
-        return SCANCODE_BASE + sdlScancode;
-    }
-
-    /** librunnerinput.so (loaded by GameActivity): push an SDL key event. */
-    private static native void nativeScancode(int scancode, boolean down);
-
-    private static void send(int key, boolean down) {
-        if (key >= SCANCODE_BASE) {
-            nativeScancode(key - SCANCODE_BASE, down);
-        } else if (down) {
-            SDLActivity.onNativeKeyDown(key);
+    private static void send(int keyCode, boolean down) {
+        if (down) {
+            SDLActivity.onNativeKeyDown(keyCode);
         } else {
-            SDLActivity.onNativeKeyUp(key);
+            SDLActivity.onNativeKeyUp(keyCode);
         }
     }
 

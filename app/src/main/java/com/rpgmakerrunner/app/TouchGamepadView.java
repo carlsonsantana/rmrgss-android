@@ -12,10 +12,10 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * On-screen gamepad drawn over the SDL surface (ADR 0009, 0017, 0019): an 8-way D-pad
+ * On-screen gamepad drawn over the SDL surface (ADR 0009, 0017, 0020): an 8-way D-pad
  * bottom-left, RPG Maker's face buttons bottom-right (X Y Z over A B C) and its L / R shoulder
- * buttons above both. Arrows are arrow keys; the 8 buttons are F13-F20, which compat.rb turns
- * into the RGSS buttons and the game's actions (C = OK, B = cancel, Z = menu, ...).
+ * buttons above both. Arrows are arrow keys; the 8 buttons press RPG Maker VX Ace's default
+ * keyboard keys for those buttons (A = LShift, B = X, C = Z, X = A, Y = S, Z = D, L = Q, R = W).
  *
  * Multitouch: each pointer belongs to the control it went down on. A D-pad pointer stays the
  * D-pad's until lifted (its direction follows the angle even outside the pad); a button
@@ -28,15 +28,13 @@ import java.util.Set;
 final class TouchGamepadView extends View {
     private static final int OWNER_NONE = 0, OWNER_DPAD = 1, OWNER_BUTTONS = 2;
 
-    /** SDL_SCANCODE_F13; F13..F20 = A B C X Y Z L R, in this order (compat.rb relies on it). */
-    private static final int SDL_SCANCODE_F13 = 104;
     private static final String[] BTN_LABELS = {"A", "B", "C", "X", "Y", "Z", "L", "R"};
-    private static final int[] BTN_KEYS = new int[BTN_LABELS.length];
-    static {
-        for (int i = 0; i < BTN_KEYS.length; i++) {
-            BTN_KEYS[i] = KeyInjector.scancode(SDL_SCANCODE_F13 + i);
-        }
-    }
+    /** RPG Maker VX Ace's default key for each button in BTN_LABELS (ADR 0020). */
+    private static final int[] BTN_KEYS = {
+        KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_X, KeyEvent.KEYCODE_Z,   // A B C
+        KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_S, KeyEvent.KEYCODE_D,            // X Y Z
+        KeyEvent.KEYCODE_Q, KeyEvent.KEYCODE_W,                                // L R
+    };
     /** Face button centres as (left, up) offsets in units from the bottom-right corner. */
     private static final float[][] FACE_POS = {
         {1.80f, 0.40f}, {1.08f, 0.40f}, {0.36f, 0.40f},   // A B C

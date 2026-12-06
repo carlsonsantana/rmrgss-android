@@ -1,6 +1,6 @@
 # 0019. Touch pad = RPG Maker's 8 buttons, sent as F13–F20 and mapped in compat.rb
 
-- Status: accepted (extends ADR 0017)
+- Status: superseded by ADR 0020 (was: accepted, extends ADR 0017)
 - Date: 2026-12-06
 
 ## Context and Problem Statement

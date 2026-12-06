@@ -36,7 +36,7 @@ Do not assume global `$ANDROID_HOME`; export it per-shell: `export ANDROID_HOME=
 ```
 CLAUDE.md
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0019)
+docs/adr/                # MADR architecture decision records (0001-0020)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # JDK17 pin + AndroidX
 settings.gradle, build.gradle
@@ -45,7 +45,7 @@ app/
   src/main/AndroidManifest.xml
   src/main/java/.../GameActivity.java   # thin, extends SDL's SDLActivity (ADR 0007)
   src/main/java/.../GameInstaller.java  # assets/game -> filesDir/game, keeps saves (ADR 0016)
-  src/main/java/.../TouchGamepadView.java, KeyInjector.java  # touch pad -> SDL keys (ADR 0017, 0019)
+  src/main/java/.../TouchGamepadView.java, KeyInjector.java  # touch pad -> SDL keys (ADR 0017, 0020)
   src/main/game-overlay/                # mkxp.json + android/compat.rb, added to the game (ADR 0018)
   jni/                                  # native build: ndk-build via Gradle (ADR 0011)
     Application.mk                      # c++_static + 16KB page alignment
@@ -54,7 +54,6 @@ app/
     Makefile                            # pre-builds autotools/CMake deps -> build-$(ABI)/ (ADR 0012)
     *.mk, prebuilt.mk, generated/       # per-dep ndk-build modules / wrappers of pre-built libs
     mkxp-z.mk, theoraplay.mk            # engine -> libmain.so (upstream dev, pinned; ADR 0013)
-    runnerinput/                        # librunnerinput.so: touch pad F13-F20 key events (ADR 0019)
     gen_mkxpz.py -> gen-mkxp-z/         # embedded shaders/assets + git-hash.h (gitignored output)
     patches/mkxp-z/*.patch              # our minimal Android fixes, applied by get_deps.sh
     smoke/                              # M2/M3 smoke-test libmain.so (swap in via Android.mk to debug)
@@ -135,8 +134,9 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
 - **Touch pad / Back** inject Android keycodes via `SDLActivity.onNativeKeyDown/Up` through
   `KeyInjector` (min 50 ms hold). Back = Esc = Input::B. `adb shell input tap` works for
   touch tests (the injector stretches the instant tap) — ADR 0017.
-- **Touch buttons A B C X Y Z L R are F13–F20** (pushed by `librunnerinput.so`), not game keys;
-  `compat.rb` maps them to RGSS buttons + the game's actions via its `$KEY_REMAP` — ADR 0019.
+- **Touch buttons A B C X Y Z L R press VX Ace's default keys** LShift X Z A S D Q W (user's
+  choice, all RGSS versions) — ADR 0020. On XP games mkxp-z reads Z as button **A**, so touch
+  C ≠ RGSS C there; in Drekirokr touch can't confirm menus (known, accepted for now).
   Portrait tap coords: C (948,1653) B (793,1653) A (637,1653) Z (948,1489) Y (793,1489)
   X (637,1489) L (157,423) R (923,423); D-pad centre (259,1535).
 - **The game is a custom-mkxp-z Windows build:** never edit `game/`; fix incompatibilities in

@@ -21,5 +21,4 @@ include $(L_PATH)/prebuilt.mk
 include $(L_PATH)/mkxp-z.mk
 
 # Touch pad helper: F13-F20 key events for the RPG Maker buttons (ADR 0019)
-include $(L_PATH)/runnerinput/Android.mk
 # include $(L_PATH)/smoke/Android.mk

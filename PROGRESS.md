@@ -23,7 +23,17 @@ ADR 0018 explains how it runs on upstream mkxp-z.
   `files/appdata/Drekirokr/Slots/Quickslot.rxdata`; cold restart → Continue → load OK.
   check-symbols PASS.
 
-### Done (2026-12-06): touch pad = RPG Maker's 8 buttons (ADR 0019)
+### Done (2026-12-06, later): touch buttons press VX Ace default keys (ADR 0020, supersedes 0019)
+- User: goal is *any* RPG Maker game, not Drekirokr-specific input. Buttons now press
+  A=LShift B=X C=Z X=A Y=S Z=D L=Q R=W, exactly, on every RGSS version (user declined the
+  per-version C key). `librunnerinput.so` removed; `compat.rb` touch layer removed (back to
+  pre-0019 content).
+- Verified on `rpgtest` (VK/RGSS log per tap): every button sends its key. On this XP game touch
+  C = RGSS A = the game's JUMP, so **touch can't confirm menus in Drekirokr** (title menu
+  stuck). B/X/Y/Z match its Cancel/Info/Extra/Menu. check-symbols PASS.
+- Later (user, "don't worry now"): make keyboard play feel the same as the pad.
+
+### Superseded (2026-12-06): touch pad = RPG Maker's 8 buttons via F13–F20 (ADR 0019)
 - User's choice: the pad exposes RPG Maker's **A B C X Y Z L R**, not Xbox buttons or game keys.
 - Buttons press **F13–F20** via new `librunnerinput.so` (`SDL_PushEvent`; Android has no
   keycode for F13+). `compat.rb` makes them the RGSS buttons + the game's actions through the
@@ -49,7 +59,7 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 
 ### User answers (2026-12-06)
 - Custom mkxp-z source: **not available** → keep the approximations (item 2 stays as is).
-- Touch pad: RPG Maker buttons A B C X Y Z L R → done (ADR 0019).
+- Touch pad: RPG Maker buttons A B C X Y Z L R → keys LShift X Z A S D Q W (ADR 0020).
 - Distribution: "don't bother about it" → skip release packaging (item 4) unless asked.
 
 ### Debug loop for compat.rb (no rebuild needed)
@@ -219,6 +229,6 @@ $ANDROID_HOME/platform-tools/adb wait-for-device   # then poll getprop sys.boot_
   if a game needs e.g. `require 'set'`, ship those `.rb` files (ADR 0012).
 - Licensing: ported recipe build files are GPL-3.0; app must be GPL-compatible (ADR 0012).
 - APK is ~30 MB debug (libruby 14.8 MB, libmain 8 MB unstripped in debug) — check release size.
-- Touch pad: no layout customisation / opacity setting. All 8 RMXP buttons + arrows since
-  ADR 0019. Back = Esc only, no exit prompt (ADR 0017).
+- Touch pad: no layout customisation / opacity setting. 8 RPG Maker buttons (VX Ace keys) + arrows,
+  ADR 0020. Back = Esc only, no exit prompt (ADR 0017).
 - Remove the fixture's debug HUD (or keep it behind a flag) before the real game.
