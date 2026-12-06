@@ -37,6 +37,12 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 5. Release: app name/icon (still "RPG Runner"), release signing, AAB + asset pack (>200 MB).
 6. Keep playing deeper (battles, shops, world map, config screen) to flush remaining shim gaps.
 
+### Waiting on the user (asked 2026-12-05; ask again before starting these)
+- Source of the custom mkxp-z behind the game's Game.exe? (needed for item 3)
+- OK to make the touch overlay a virtual Xbox-style gamepad? (item 1; the alternative is
+  extra buttons that send the game's default keyboard keys)
+- Distribution target: sideloaded APK only, or Google Play (affects item 5)?
+
 ### Debug loop for compat.rb (no rebuild needed)
 Push `app/src/main/game-overlay/.` to `/data/local/tmp/ov/`, `run-as … cp -r` into `files/game/`,
 `am force-stop` + `am start`. Script errors appear in logcat tag `mkxp` (and in a dialog).
