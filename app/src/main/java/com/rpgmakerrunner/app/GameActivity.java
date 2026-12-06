@@ -134,6 +134,7 @@ public class GameActivity extends SDLActivity {
             "SDL2_sound",
             "openal",
             "ruby",
+            "runnerinput", // touch pad: F13-F20 key events (ADR 0019)
             "main",   // mkxp-z; must be last: SDL runs SDL_main() from it
         };
     }

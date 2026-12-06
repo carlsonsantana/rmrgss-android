@@ -397,16 +397,132 @@ end
   end)
 end
 
+# Touch pad RPG Maker buttons (ADR 0019). The overlay presses F13..F20 for A B C X Y Z L R:
+# keys no real keyboard, gamepad or game binding produces, so touch input never collides with
+# the player's own bindings. They act as
+#   * the RGSS buttons, for code that asks Input.trigger?(Input::C) / (:C) and friends;
+#   * the game's actions, through the game's own action -> RGSS button table $KEY_REMAP
+#     (MENU -> Z, JUMP -> A, ...), checked in button_state_{t,r,p} next to its key/pad bindings.
+# While the touch pad is the last thing used, the on-screen prompts show the RPG Maker letter
+# (keys/Z.png for MENU) instead of the keyboard key it is bound to.
+module AndroidCompat
+  module TouchButtons
+    VK = { A: 0x7C, B: 0x7D, C: 0x7E, X: 0x7F, Y: 0x80, Z: 0x81, L: 0x82, R: 0x83 }.freeze
+    # The game's own $KEY_REMAP, in case it is missing (only RGSS-button targets are used).
+    DEFAULT_REMAP = { OK: :C, CANCEL: :B, LT: :L, RT: :R, RUN: :B, JUMP: :A, GOFF: :B,
+                      EXTRA: :Y, INFO: :X, MENU: :Z }.freeze
+    PASSIVE_VK = [0x1B, 0x25, 0x26, 0x27, 0x28].freeze   # Esc (= Back) and arrows: pad keys too
+    @active = false
+
+    class << self
+      def active? = @active
+
+      # RGSS button letter (:A..:R) of a game action, or nil
+      def letter_for(action)
+        remap = $KEY_REMAP.is_a?(Hash) ? $KEY_REMAP : DEFAULT_REMAP
+        l = remap[action]
+        VK.key?(l) ? l : nil
+      end
+
+      # kind: :t trigger, :r repeat, :p press, :rel release
+      def letter?(letter, kind)
+        vk = VK[letter] or return false
+        case kind
+        when :t then Input.triggerex?(vk)
+        when :r then Input.repeatex?(vk)
+        when :p then Input.pressex?(vk)
+        when :rel then Input.respond_to?(:releaseex?) && Input.releaseex?(vk)
+        else false
+        end
+      end
+
+      def action?(action, kind)
+        l = letter_for(action)
+        l ? letter?(l, kind) : false
+      end
+
+      def after_update(last_key, last_joy)
+        if VK.each_value.any? { |vk| Input.triggerex?(vk) }
+          @active = true
+        elsif (last_key != 0 && !PASSIVE_VK.include?(last_key) && !VK.value?(last_key)) ||
+              last_joy != -1
+          @active = false
+        end
+      end
+    end
+  end
+end
+
+module Input
+  class << self
+    alias_method :_touch_update, :update
+    def update
+      _touch_update
+      AndroidCompat::TouchButtons.after_update(lastKey, lastJoy)
+    end
+  end
+end
+
+# The game defines these top-level methods later; a module prepended to Object still wins.
+Object.prepend(Module.new do
+  def button_state_t(key = :OK) = super(key) || AndroidCompat::TouchButtons.action?(key, :t)
+  def button_state_r(key = :OK) = super(key) || AndroidCompat::TouchButtons.action?(key, :r)
+  def button_state_p(key = :OK) = super(key) || AndroidCompat::TouchButtons.action?(key, :p)
+
+  def get_binding_icon(sym, forceInput = nil)
+    if forceInput.nil? && AndroidCompat::TouchButtons.active?
+      l = AndroidCompat::TouchButtons.letter_for(sym)
+      return "keys/#{l}" if l
+    end
+    super(sym, forceInput)
+  end
+end)
+
 # Input.press?(:DOWN) etc.: symbol button names are RGSS3; upstream mkxp-z silently reads them
 # as "no button" in RGSS1 mode, the custom engine accepts them. Map :NAME -> Input::NAME.
+# The touch pad's letter buttons count as the RGSS buttons of the same name (see above).
+touch_rgss = AndroidCompat::TouchButtons::VK.keys.to_h { |l| [Input.const_get(l, false), l] }
+touch_kind = { press?: :p, trigger?: :t, repeat?: :r, release?: :rel }
 %i[press? trigger? repeat? release? count time? repeatcount].each do |n|
   next unless Input.respond_to?(n)
   orig = Input.method(n)
+  kind = touch_kind[n]
   Input.define_singleton_method(n) do |button, *rest|
     if button.is_a?(Symbol)
       name = button.to_s.upcase
       button = Input.const_defined?(name, false) ? Input.const_get(name, false) : 0
     end
-    orig.call(button, *rest)
+    result = orig.call(button, *rest)
+    if !result && kind && (letter = touch_rgss[button])
+      result = AndroidCompat::TouchButtons.letter?(letter, kind)
+    end
+    result
   end
+end
+
+# Patch a game class once its body has been read (game scripts load after this preload).
+module AndroidCompat
+  @class_patches = {}
+  def self.when_defined(name, &block) = (@class_patches[name] = block)
+  TracePoint.new(:end) do |tp|
+    patch = @class_patches.delete(tp.self.name&.to_sym) if tp.self.is_a?(Class)
+    patch&.call(tp.self)
+  end.enable
+end
+
+# Name entry's on-screen keyboard reads the gamepad raw (Input::Controller) for its buttons:
+# give the touch pad the same functions (C type, B delete, Z capitals; Finish and Default are
+# its "return" / "tab" keys, reached with the D-pad).
+AndroidCompat.when_defined(:Keyb_Sprite) do |klass|
+  klass.prepend(Module.new do
+    def update_gamepad_read
+      key = super
+      return key if key
+      t = AndroidCompat::TouchButtons
+      return letter(@index) if t.action?(:OK, :t)
+      return "/m" if t.action?(:MENU, :t)
+      return "/b" if t.action?(:CANCEL, :t)
+      nil
+    end
+  end)
 end

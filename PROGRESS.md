@@ -23,25 +23,34 @@ ADR 0018 explains how it runs on upstream mkxp-z.
   `files/appdata/Drekirokr/Slots/Quickslot.rxdata`; cold restart → Continue → load OK.
   check-symbols PASS.
 
-### Next
-1. **Touch controls for this game.** It reads raw keys/pad buttons, not RGSS C/B. OK/Cancel/arrows
-   work; **Menu (D / pad Y), Run, Jump, Info, Extra, LT/RT, Pause** have no touch button yet.
-   Candidate: make the overlay a virtual SDL *gamepad* (`SDLControllerManager.nativeAddJoystick`
-   + `onNativePadDown`) with A/B/X/Y/LB/RB/Start/Back. This matches the game's Xbox glyphs and its
-   pad bindings. Needs an ADR.
-2. **MIDI**: 8 BGM tracks are `.mid` (Alphabetta, Flash combat, Junglacid, …) → silent now.
-   Build FluidSynth + ship a SoundFont (`midiSoundFont`), new ADR.
-3. Custom-engine fidelity: extra wave modes, Plane waves, downscaling are approximated
-   (ADR 0018). Port the real C++ if the engine source becomes available.
-4. arm64-v8a (`abiFilters`, `make -C app/jni ABI=arm64-v8a`), real-device perf check.
-5. Release: app name/icon (still "RPG Runner"), release signing, AAB + asset pack (>200 MB).
-6. Keep playing deeper (battles, shops, world map, config screen) to flush remaining shim gaps.
+### Done (2026-12-06): touch pad = RPG Maker's 8 buttons (ADR 0019)
+- User's choice: the pad exposes RPG Maker's **A B C X Y Z L R**, not Xbox buttons or game keys.
+- Buttons press **F13–F20** via new `librunnerinput.so` (`SDL_PushEvent`; Android has no
+  keycode for F13+). `compat.rb` makes them the RGSS buttons + the game's actions through the
+  game's own `$KEY_REMAP` (OK→C, Cancel/Run→B, Jump→A, Info→X, Extra→Y, Menu→Z, LT→L, RT→R).
+  Prompts show the RMXP letter while touch is in use. Name-entry keyboard works by touch.
+- Layout: X Y Z / A B C bottom-right; L / R pills in the top corners (above the game in portrait).
+- Verified on `rpgtest` by touch only (see ADR 0019): intro skip, title, Continue/load, dialogue,
+  name entry, menu (Z), L/R, X help, Y data, B back, A jump, landscape. check-symbols PASS.
+- Not verified: B-hold run while walking (needs multitouch injection).
+- No touch button for PAUSE / PARTY / MAP / PUP / PDOWN / F1 config (no RMXP letter in
+  `$KEY_REMAP`). Ask the user if any of these matter.
+- Emulator note: on `rpgtest` (~25 fps) the title's "Press any key" only appears ~8 s after
+  skipping the intro. Earlier presses are (correctly) ignored.
 
-### Waiting on the user (asked 2026-12-05; ask again before starting these)
-- Source of the custom mkxp-z behind the game's Game.exe? (needed for item 3)
-- OK to make the touch overlay a virtual Xbox-style gamepad? (item 1; the alternative is
-  extra buttons that send the game's default keyboard keys)
-- Distribution target: sideloaded APK only, or Google Play (affects item 5)?
+### Next
+1. **MIDI**: 8 BGM tracks are `.mid` (Alphabetta, Flash combat, Junglacid, …) → silent now.
+   Build FluidSynth + ship a SoundFont (`midiSoundFont`), new ADR.
+2. Custom-engine fidelity: extra wave modes, Plane waves, downscaling are approximated
+   (ADR 0018). Port the real C++ if the engine source becomes available.
+3. arm64-v8a (`abiFilters`, `make -C app/jni ABI=arm64-v8a`), real-device perf check.
+4. Release: app name/icon (still "RPG Runner"), release signing, AAB + asset pack (>200 MB).
+5. Keep playing deeper (battles, shops, world map, config screen) to flush remaining shim gaps.
+
+### User answers (2026-12-06)
+- Custom mkxp-z source: **not available** → keep the approximations (item 2 stays as is).
+- Touch pad: RPG Maker buttons A B C X Y Z L R → done (ADR 0019).
+- Distribution: "don't bother about it" → skip release packaging (item 4) unless asked.
 
 ### Debug loop for compat.rb (no rebuild needed)
 Push `app/src/main/game-overlay/.` to `/data/local/tmp/ov/`, `run-as … cp -r` into `files/game/`,
@@ -210,6 +219,6 @@ $ANDROID_HOME/platform-tools/adb wait-for-device   # then poll getprop sys.boot_
   if a game needs e.g. `require 'set'`, ship those `.rb` files (ADR 0012).
 - Licensing: ported recipe build files are GPL-3.0; app must be GPL-compatible (ADR 0012).
 - APK is ~30 MB debug (libruby 14.8 MB, libmain 8 MB unstripped in debug) — check release size.
-- Touch pad: no layout customisation / opacity setting; only C/B/A + arrows (add X/Y/Z/L/R
-  buttons if the real game uses them). Back = Input::B only, no exit prompt (ADR 0017).
+- Touch pad: no layout customisation / opacity setting. All 8 RMXP buttons + arrows since
+  ADR 0019. Back = Esc only, no exit prompt (ADR 0017).
 - Remove the fixture's debug HUD (or keep it behind a flag) before the real game.
