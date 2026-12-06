@@ -1,0 +1,16 @@
+diff --git a/src/filesystem/filesystemImpl.cpp b/src/filesystem/filesystemImpl.cpp
+index 1d79dee..6266649 100644
+--- a/src/filesystem/filesystemImpl.cpp
++++ b/src/filesystem/filesystemImpl.cpp
+@@ -99,6 +99,11 @@ std::string filesystemImpl::normalizePath(const char *path, bool preferred, bool
+ 
+ std::string filesystemImpl::getDefaultGameRoot() {
+     char *p = SDL_GetBasePath();
++    if (!p) {
++        /* SDL_GetBasePath() is unsupported on some platforms (e.g. Android, where SDL2
++         * always returns NULL); std::string(NULL) would crash. Fall back to the CWD. */
++        return std::string(".");
++    }
+     std::string ret(p);
+     SDL_free(p);
+     return ret;

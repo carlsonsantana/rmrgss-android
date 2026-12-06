@@ -1,0 +1,4 @@
+// AGP 8.13.x: supports compileSdk 36, needs Gradle 8.13+ and JDK 17 (ADR 0006).
+plugins {
+    id 'com.android.application' version '8.13.2' apply false
+}

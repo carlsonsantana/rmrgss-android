@@ -1,0 +1,18 @@
+diff --git a/src/filesystem/filesystem.cpp b/src/filesystem/filesystem.cpp
+index 67c9be0..2f658ef 100644
+--- a/src/filesystem/filesystem.cpp
++++ b/src/filesystem/filesystem.cpp
+@@ -295,6 +295,13 @@ static void throwPhysfsError(const char *desc) {
+ }
+ 
+ FileSystem::FileSystem(const char *argv0, bool allowSymlinks) {
++#ifdef __ANDROID__
++  /* On Android, PhysFS reinterprets argv0 as a PHYSFS_AndroidInit* (JNIEnv + Context), so
++   * passing a real argv[0] string makes it dereference garbage and crash. NULL is the
++   * documented alternative; it only affects PHYSFS_getBaseDir()/getPrefDir(), which mkxp-z
++   * doesn't use (config.cpp uses SDL_GetPrefPath()). */
++  argv0 = NULL;
++#endif
+   if (PHYSFS_init(argv0) == 0)
+     throwPhysfsError("Error initializing PhysFS");
+ 

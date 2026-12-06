@@ -1,0 +1,107 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace = 'com.rpgmakerrunner.app'
+    compileSdk = 36
+    ndkVersion = "25.2.9519653"   // ADR 0005
+
+    defaultConfig {
+        applicationId = "com.rpgmakerrunner.app"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = 1
+        versionName = "0.1"
+
+        ndk {
+            abiFilters += 'x86_64'  // ADR 0004: x86_64 first; arm64-v8a at M8
+        }
+
+        externalNativeBuild {
+            ndkBuild {
+                arguments "-j${Runtime.runtime.availableProcessors()}"
+            }
+        }
+    }
+
+    // Native code: ndk-build driven by Gradle, like the reference recipe (ADR 0011).
+    // Sources come from app/jni/get_deps.sh (run it once before building).
+    externalNativeBuild {
+        ndkBuild {
+            path = file('jni/Android.mk')
+        }
+    }
+
+    // SDL's Java glue (org.libsdl.app.*) is used straight from the fetched SDL2 tree,
+    // so it always matches the native libSDL2.so version (ADR 0011).
+    sourceSets {
+        main {
+            java.srcDirs += 'jni/SDL2/android-project/app/src/main/java'
+        }
+    }
+
+    // Pinned debug key: if ~/.android is wiped, the default debug.keystore is
+    // regenerated -> signature mismatch -> uninstall wipes saves (ADR 0015).
+    // Standard Android debug credentials; not a secret, never used for release.
+    signingConfigs {
+        debug {
+            storeFile = file('debug.keystore')
+            storePassword = 'android'
+            keyAlias = 'androiddebugkey'
+            keyPassword = 'android'
+        }
+    }
+
+    // aapt's default ignore pattern drops dirs starting with "_" and any dot-file, which RPG
+    // Maker games may contain. Ship assets/game/ verbatim; skip only VCS/OS junk (ADR 0016).
+    androidResources {
+        ignoreAssetsPattern = '!.svn:!.git:!.DS_Store:!Thumbs.db:!desktop.ini:!*~'
+    }
+
+    // The game baked into the APK lands in assets/game/ (generated, see syncGameAssets below).
+    sourceSets {
+        main {
+            assets.srcDirs += layout.buildDirectory.dir('generated/gameAssets').get().asFile
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig = signingConfigs.debug
+        }
+        release {
+            minifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// The game baked into the APK (ADR 0002, 0018): the folder named by the Gradle property
+// rpg.gameDir (default: <repo>/game, the real game; the test fixture is
+// -Prpg.gameDir=build/sample-game), minus Windows-only binaries, plus our Android overlay
+// (src/main/game-overlay: mkxp.json + android/compat.rb). Generated into build/, so the game's
+// own folder is never modified. GameInstaller copies assets/game/ to <filesDir>/game (ADR 0016).
+def gameSrcDir = rootProject.file(providers.gradleProperty('rpg.gameDir').getOrElse('game'))
+def syncGameAssets = tasks.register('syncGameAssets', Sync) {
+    doFirst {
+        if (!new File(gameSrcDir, 'Game.ini').isFile()) {
+            throw new GradleException("No game at ${gameSrcDir} (Game.ini missing). Put the game in " +
+                "<repo>/game or pass -Prpg.gameDir=<dir> (fixture: build/sample-game).")
+        }
+    }
+    from(gameSrcDir) {
+        // Windows engine/runtime binaries: useless on Android (the engine is libmain.so).
+        exclude '**/*.exe', '**/*.dll', '**/*.so', '**/Thumbs.db', '**/desktop.ini'
+    }
+    from('src/main/game-overlay')
+    into(layout.buildDirectory.dir('generated/gameAssets/game'))
+    // A game that ships its own mkxp.json must be merged with ours by hand: fail, don't guess.
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    inputs.property('gameSrcDir', gameSrcDir.absolutePath)
+}
+tasks.named('preBuild') { dependsOn syncGameAssets }

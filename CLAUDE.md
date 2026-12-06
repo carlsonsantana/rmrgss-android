@@ -1,0 +1,145 @@
+# CLAUDE.md — rpgmaker-runner
+
+Guidance for Claude Code (and humans) working in this repo.
+
+## Project purpose
+
+Build a **standalone Android app that IS one specific RPG Maker XP game**: the game is baked
+into the APK and launches directly — no file browser, no sideloading by the end user. The
+engine is [mkxp-z](https://github.com/mkxp-z/mkxp-z) (an open RGSS reimplementation on SDL2 +
+Ruby), **cross-compiled from upstream with the Android NDK** (we do not fork a prebuilt port).
+
+We mine two existing ports **as reference recipes only**:
+- `BookerRues9/mkxp-z-android-reworked` — the most complete recipe; has x86_64 support, a
+  `Makefile` that infers target/API from `ABI=`, `get_deps.sh`, `make_xxd.sh`, Docker `build.sh`.
+- `thehatkid/mkxp-z-android` — the original native port.
+
+## Environment contract
+
+| Thing | Value |
+|---|---|
+| Repo root | the clone (all paths below are relative to it) |
+| Android SDK | `./android-sdk` (vendored in-repo; see `local.properties`) |
+| NDK | `25.2.9519653` (r25c) — see ADR 0005 |
+| CMake | `android-sdk/cmake/3.22.1` |
+| build-tools / platform | `36.0.0` / `android-36` |
+| Gradle / AGP | wrapper **8.13** / **8.13.2** — ADR 0010 · app id `com.rpgmakerrunner.app` |
+| Build JDK | **JDK 17**, picked by `gradle/gradle-daemon-jvm.properties` (`toolchainVersion=17`) — ADR 0006 |
+| Primary ABI | **x86_64** first (ADR 0004); add `arm64-v8a` later for phones |
+| Test device | AVD `rpgtest` (android-30 google_apis x86_64), stored in `./.avd` → `export ANDROID_AVD_HOME="$PWD/.avd"` |
+| meson/ninja | meson 1.12.1 + ninja 1.13.2 in `./build-tools-venv` (put `./build-tools-venv/bin` on PATH) |
+
+Do not assume global `$ANDROID_HOME`; export it per-shell: `export ANDROID_HOME="$PWD/android-sdk"`.
+
+## Repo layout (target)
+
+```
+CLAUDE.md
+PROGRESS.md              # resume state — READ THIS FIRST each session
+docs/adr/                # MADR architecture decision records (0001-0018)
+local.properties         # sdk.dir (machine-local, gitignored)
+gradle.properties        # JDK17 pin + AndroidX
+settings.gradle, build.gradle
+app/
+  build.gradle
+  src/main/AndroidManifest.xml
+  src/main/java/.../GameActivity.java   # thin, extends SDL's SDLActivity (ADR 0007)
+  src/main/java/.../GameInstaller.java  # assets/game -> filesDir/game, keeps saves (ADR 0016)
+  src/main/java/.../TouchGamepadView.java, KeyInjector.java  # touch pad -> SDL keys (ADR 0017)
+  src/main/game-overlay/                # mkxp.json + android/compat.rb, added to the game (ADR 0018)
+  jni/                                  # native build: ndk-build via Gradle (ADR 0011)
+    Application.mk                      # c++_static + 16KB page alignment
+    Android.mk                          # includes SDL2/Android.mk + per-dep *.mk + main module
+    get_deps.sh                         # fetches pinned sources (versions = recipe deps.json)
+    Makefile                            # pre-builds autotools/CMake deps -> build-$(ABI)/ (ADR 0012)
+    *.mk, prebuilt.mk, generated/       # per-dep ndk-build modules / wrappers of pre-built libs
+    mkxp-z.mk, theoraplay.mk            # engine -> libmain.so (upstream dev, pinned; ADR 0013)
+    gen_mkxpz.py -> gen-mkxp-z/         # embedded shaders/assets + git-hash.h (gitignored output)
+    patches/mkxp-z/*.patch              # our minimal Android fixes, applied by get_deps.sh
+    smoke/                              # M2/M3 smoke-test libmain.so (swap in via Android.mk to debug)
+    SDL2/, ruby/, mkxp-z/, ...          # fetched sources (gitignored)
+tools/host-tools.sh                     # builds ./host-tools (bison, Ruby 3.1.7), gitignored
+tools/check-symbols.py                  # APK gate: symbols resolve at minSdk, arch, 16KB align
+game/                                   # THE game (user-supplied, never modified) -> APK assets/game/
+tools/sample-game/*.rb + make-sample-game.rb  # RTP-free RGSS1 test fixture -> build/sample-game (ADR 0014)
+tools/keypress.sh                       # held key presses on the emulator (root sendevent)
+app/debug.keystore                      # pinned debug signing key (ADR 0015)
+```
+
+## Build / run commands
+
+```bash
+export ANDROID_HOME="$PWD/android-sdk"
+# one-time setup (all three are required before the first Gradle build)
+tools/host-tools.sh                 # host bison + Ruby 3.1.7 -> ./host-tools (ADR 0012)
+app/jni/get_deps.sh                 # fetch pinned native sources
+make -C app/jni ABI=x86_64          # pre-build pixman/iconv/OpenAL/OpenSSL/Ruby -> app/jni/build-x86_64
+# build everything (Java + ndk-build native) — APK lands in app/build/outputs/apk/debug/
+./gradlew assembleDebug
+# gate: every .so loadable on minSdk 24 (strong symbols resolve), x86_64, 16 KB aligned
+python3 -I tools/check-symbols.py
+# install + launch + logs
+$ANDROID_HOME/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
+$ANDROID_HOME/platform-tools/adb logcat | grep -iE 'mkxp|SDL|RGSS|AndroidRuntime'
+# test fixture + driving it (M5+)
+# the APK bakes <repo>/game (Gradle syncGameAssets); to bake the fixture instead:
+host-tools/bin/ruby tools/make-sample-game.rb build/sample-game && ./gradlew assembleDebug -Prpg.gameDir=build/sample-game
+tools/keypress.sh DOWN ENTER ESC                    # real held keys; NOT `adb shell input keyevent`
+# emulator
+$ANDROID_HOME/emulator/emulator -avd <name> &
+```
+
+## The working method: milestone ladder (test every step)
+
+**Rule: a milestone is "done" only when its check passes on the x86_64 emulator.** Never
+advance to the next milestone on unverified work. See PROGRESS.md for the live status.
+
+- **M0** scaffold + toolchain (NDK r25c, meson/ninja) + this file + ADRs
+- **M1** empty APK installs & launches (proves Gradle/AGP/JDK17/SDK36/x86_64)
+- **M2** SDL2 native smoke window (proves NDK cross-compile + JNI load)
+- **M3** cross-compile all binary deps; verify arch of each `.a`/`.so` (`llvm-readelf`)
+- **M4** link `libmain.so`; verify no undefined symbols
+- **M5** engine runs sample game sideloaded; keyboard input works
+- **M6** bake game into `assets/`, first-launch extractor → `filesDir`, standalone + saves persist
+- **M7** on-screen touch gamepad; playable with no keyboard
+- **M8** (follow-on) real game + arm64-v8a
+
+## Known pitfalls
+
+- **Ruby 3.1 cross-compile** needs a host Ruby of the **same minor (3.1)** + bison →
+  `tools/host-tools.sh`. Install with `install-local install-ext` (plain `install` fetches
+  bundled gems over HTTP). Only C exts are on the device, not the `.rb` stdlib (ADR 0012).
+- **PhysFS:** call `PHYSFS_init()` before anything else (SIGSEGV otherwise). On Android argv0
+  is read as a `PHYSFS_AndroidInit*` — pass `NULL`, never a string (patch 0002).
+- **`SDL_GetBasePath()` is NULL on Android** (SDL2). mkxp-z's game dir comes from `$SRCDIR`,
+  set by `GameActivity` to `<filesDir>/game`.
+- **Emulator is API 30, minSdk is 24:** a lib can load here and fail on old devices. Always
+  run `tools/check-symbols.py`, not just "it launched".
+- Changing mkxp-z: edit in `app/jni/mkxp-z`, then save as a new `patches/mkxp-z/NNNN-*.patch`
+  (`git -C app/jni/mkxp-z diff`) — the checkout itself is not tracked.
+- CMake deps can pick up **host** packages via pkg-config — always set `PKG_CONFIG_LIBDIR`
+  to `build-$(ABI)/lib/pkgconfig` and disable desktop backends (OpenAL).
+- 64-bit ABIs require **minSdk ≥ 21**. Recipe uses **`c++_static`** (not `libc++_shared`).
+- Reworked recipe enforces **16KB page alignment** via linker flags — keep them.
+- **compileSdk 36 → AGP 8.13.2 on Gradle 8.13** (ADR 0010), run under JDK 17 (not a newer JDK). Use `prop = value` syntax in Groovy DSL.
+- An **x86_64 engine only runs on an x86_64 device/emulator** — arm `.so` won't load here.
+- **Key injection:** `adb shell input keyevent` (even `--longpress`) sends DOWN+UP at once and
+  mkxp-z samples key state per frame, so taps are lost. Use `tools/keypress.sh` (root sendevent).
+- **mkxp-z is one-shot per process** (Ruby VM, PhysFS): `GameActivity.onDestroy` exits the
+  process, otherwise a relaunch in the cached process SIGSEGVs in `PHYSFS_init` (ADR 0015).
+- The debug key is pinned in `app/debug.keystore` so the signature survives a wiped `~/.android` (a new key forces an uninstall, which deletes saves).
+- The game is extracted on the **SDL thread** in `getArguments()`, not in `onCreate` (ADR 0016).
+  Saves live in `files/game/` beside the game files; the installer never deletes unshipped files.
+- aapt drops `_dirs` and dot-files by default → keep the custom `ignoreAssetsPattern`.
+- **Touch pad / Back** inject Android keycodes via `SDLActivity.onNativeKeyDown/Up` through
+  `KeyInjector` (min 50 ms hold). Back = Esc = Input::B. `adb shell input tap` works for
+  touch tests (the injector stretches the instant tap) — ADR 0017.
+- **The game is a custom-mkxp-z Windows build:** never edit `game/`; fix incompatibilities in
+  `app/src/main/game-overlay/android/compat.rb` (Ruby preload) — ADR 0018. Its saves live in
+  `files/appdata/Drekirokr/` (APPDATA), not `files/game/`.
+- mkxp-z/physfs needs a **writable path** for saves/config → we use `filesDir` (ADR 0008).
+
+## Conventions
+
+- Every non-trivial architecture decision gets a **new numbered MADR** in `docs/adr/`.
+- Keep `PROGRESS.md` updated at the end of every work session.

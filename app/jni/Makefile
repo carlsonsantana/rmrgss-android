@@ -1,0 +1,198 @@
+# Pre-builds the dependencies that ndk-build can't compile directly (autotools / CMake /
+# OpenSSL's Configure) into app/jni/build-$(ABI)/{lib,include}. ndk-build then wraps them
+# as PREBUILT_* modules (pixman.mk, libiconv.mk, openal.mk, openssl.mk, ruby.mk). ADR 0012.
+#
+# Ported from BookerRues9/mkxp-z-android-reworked (GPL-3.0), trimmed to 64-bit ABIs.
+#
+# Usage (from repo root):
+#   tools/host-tools.sh                  # once: host bison + Ruby 3.1
+#   app/jni/get_deps.sh                  # once: fetch sources
+#   make -C app/jni ABI=x86_64           # or ABI=arm64-v8a (M8)
+
+ROOT      := $(abspath $(CURDIR)/../..)
+SDK       ?= $(ROOT)/android-sdk
+NDK       ?= $(SDK)/ndk/25.2.9519653
+TOOLCHAIN := $(NDK)/toolchains/llvm/prebuilt/linux-x86_64
+CMAKE_BIN ?= $(SDK)/cmake/3.22.1/bin/cmake
+HOST_TOOLS ?= $(ROOT)/host-tools
+HOST_RUBY ?= $(HOST_TOOLS)/bin/ruby
+NPROC     := $(shell nproc 2>/dev/null || echo 4)
+
+# minSdk of the app (app/build.gradle). Must match, or the .so files may use newer APIs.
+API ?= 24
+ABI ?= x86_64
+
+ifeq ($(ABI), x86_64)
+	HOST       := x86_64-linux-android
+	CROSSFLAGS := -march=x86-64 -msse4.2 -mpopcnt
+	OPENSSL_TARGET := android-x86_64
+else ifeq ($(ABI), arm64-v8a)
+	HOST       := aarch64-linux-android
+	CROSSFLAGS := -march=armv8-a
+	OPENSSL_TARGET := android-arm64
+else
+$(error Unsupported ABI '$(ABI)' (use x86_64 or arm64-v8a))
+endif
+
+PREFIX       := $(HOST)$(API)
+BUILD_PREFIX := $(CURDIR)/build-$(ABI)
+INCDIR       := $(BUILD_PREFIX)/include
+LIBDIR       := $(BUILD_PREFIX)/lib
+PKG_CONFIG_LIBDIR := $(LIBDIR)/pkgconfig
+# Out-of-tree build dirs, so the same sources can be built for several ABIs.
+OBJ          := $(CURDIR)/obj-$(ABI)
+
+CC      := $(TOOLCHAIN)/bin/$(PREFIX)-clang
+CXX     := $(TOOLCHAIN)/bin/$(PREFIX)-clang++
+AR      := $(TOOLCHAIN)/bin/llvm-ar
+NM      := $(TOOLCHAIN)/bin/llvm-nm
+RANLIB  := $(TOOLCHAIN)/bin/llvm-ranlib
+STRIP   := $(TOOLCHAIN)/bin/llvm-strip
+OBJCOPY := $(TOOLCHAIN)/bin/llvm-objcopy
+OBJDUMP := $(TOOLCHAIN)/bin/llvm-objdump
+LD      := $(TOOLCHAIN)/bin/ld
+
+# 16 KB page alignment for every shared object (Android 15+ 16 KB devices). Keep it.
+PAGE_LDFLAGS := -Wl,-z,max-page-size=16384
+
+CFLAGS  := -O2 -fPIC $(CROSSFLAGS) -DANDROID -I$(INCDIR)
+LDFLAGS := -L$(LIBDIR) $(PAGE_LDFLAGS)
+
+CMAKE_ARGS := \
+	-DCMAKE_TOOLCHAIN_FILE="$(NDK)/build/cmake/android.toolchain.cmake" \
+	-DANDROID_PLATFORM=$(API) \
+	-DANDROID_ABI=$(ABI) \
+	-DANDROID_STL=c++_static \
+	-DCMAKE_INSTALL_PREFIX="$(BUILD_PREFIX)" \
+	-DCMAKE_PREFIX_PATH="$(BUILD_PREFIX)" \
+	-DCMAKE_BUILD_TYPE=Release \
+	-DCMAKE_SHARED_LINKER_FLAGS="$(PAGE_LDFLAGS)" \
+	-G "Unix Makefiles"
+
+CONFIGURE_ENV := \
+	CC="$(CC)" CXX="$(CXX)" AR="$(AR)" NM="$(NM)" RANLIB="$(RANLIB)" STRIP="$(STRIP)" \
+	OBJCOPY="$(OBJCOPY)" OBJDUMP="$(OBJDUMP)" LD="$(LD)" \
+	CFLAGS="$(CFLAGS)" CXXFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" \
+	PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)"
+
+CONFIGURE_ARGS := --host=$(HOST) --prefix="$(BUILD_PREFIX)"
+
+# Bionic before API 26 lacks getpwent()/nl_langinfo(): hide the headers from configure.
+ifeq ($(shell test $(API) -ge 26; echo $$?), 1)
+	CONFIGURE_ARGS += ac_cv_header_pwd_h=no ac_cv_header_langinfo_h=no
+endif
+
+export ANDROID_NDK_ROOT := $(NDK)
+export ANDROID_NDK_HOME := $(NDK)
+export PATH := $(TOOLCHAIN)/bin:$(HOST_TOOLS)/bin:$(PATH)
+
+# OpenAL: OpenSL ES backend works on every supported Android version.
+# Desktop backends are forced OFF and CMake gets our PKG_CONFIG_LIBDIR: otherwise it finds
+# the host's desktop audio headers and builds a desktop backend into the Android .so (ADR 0012).
+OPENAL_ARGS := \
+	-DLIBTYPE=SHARED \
+	-DALSOFT_REQUIRE_OPENSL=ON \
+	-DALSOFT_BACKEND_OBOE=OFF \
+	-DALSOFT_BACKEND_PIPEWIRE=OFF -DALSOFT_BACKEND_PULSEAUDIO=OFF \
+	-DALSOFT_BACKEND_JACK=OFF -DALSOFT_BACKEND_ALSA=OFF -DALSOFT_BACKEND_SNDIO=OFF \
+	-DALSOFT_EXAMPLES=OFF -DALSOFT_UTILS=OFF \
+	-DALSOFT_INSTALL_CONFIG=OFF -DALSOFT_INSTALL_HRTF_DATA=OFF \
+	-DALSOFT_INSTALL_AMBDEC_PRESETS=OFF -DALSOFT_INSTALL_EXAMPLES=OFF \
+	-DALSOFT_INSTALL_UTILS=OFF
+
+RUBY_ARGS := \
+	--prefix="$(BUILD_PREFIX)" \
+	--with-baseruby="$(HOST_RUBY)" \
+	--with-openssl-dir="$(BUILD_PREFIX)" \
+	--enable-shared \
+	--enable-static \
+	--enable-install-static-library \
+	--disable-install-doc \
+	--disable-rubygems \
+	--disable-jit-support \
+	--with-static-linked-ext \
+	--with-out-ext=readline,dbm,gdbm,win32,win32ole,fiddle \
+	--without-gmp
+
+.PHONY: all init check-host cpufeatures pixman iconv openal openssl ruby mkxpz-gen clean
+
+all: pixman iconv openal openssl ruby mkxpz-gen
+
+# -------------------- mkxp-z generated sources (ABI-independent) --------------------
+# Embedded shaders/assets + git-hash.h that upstream's meson would generate (ADR 0013).
+mkxpz-gen:
+	python3 -I $(CURDIR)/gen_mkxpz.py
+
+init:
+	@mkdir -p $(LIBDIR) $(INCDIR) $(OBJ)
+
+check-host:
+	@test -x "$(HOST_RUBY)" || { echo "Missing host Ruby 3.1: run tools/host-tools.sh"; exit 1; }
+	@test -x "$(HOST_TOOLS)/bin/bison" || { echo "Missing bison: run tools/host-tools.sh"; exit 1; }
+	@test -x "$(CMAKE_BIN)" || { echo "Missing CMake at $(CMAKE_BIN)"; exit 1; }
+
+# -------------------- Android cpufeatures (pixman needs it) --------------------
+cpufeatures: init $(LIBDIR)/libcpufeatures.a
+$(LIBDIR)/libcpufeatures.a:
+	$(CC) $(CFLAGS) -c $(NDK)/sources/android/cpufeatures/cpu-features.c -o $(OBJ)/cpu-features.o
+	$(AR) rc $@ $(OBJ)/cpu-features.o
+
+# -------------------- pixman (autotools, static) --------------------
+pixman: init cpufeatures $(LIBDIR)/libpixman-1.a
+$(LIBDIR)/libpixman-1.a: pixman/configure
+	rm -rf $(OBJ)/pixman && mkdir -p $(OBJ)/pixman
+	cd $(OBJ)/pixman && $(CONFIGURE_ENV) \
+		CFLAGS="$(CFLAGS) -I$(NDK)/sources/android/cpufeatures" \
+		LDFLAGS="$(LDFLAGS) -lcpufeatures" \
+		$(CURDIR)/pixman/configure $(CONFIGURE_ARGS) --enable-static --disable-shared \
+		--disable-gtk --disable-libpng --disable-arm-simd --disable-arm-neon --disable-arm-a64-neon \
+		--disable-arm-iwmmxt --disable-arm-iwmmxt2
+	$(MAKE) -C $(OBJ)/pixman -j$(NPROC)
+	$(MAKE) -C $(OBJ)/pixman install
+pixman/configure: pixman/configure.ac
+	cd pixman && NOCONFIGURE=1 autoreconf -fi
+
+# -------------------- libiconv (autotools, static) --------------------
+iconv: init $(LIBDIR)/libiconv.a
+$(LIBDIR)/libiconv.a:
+	rm -rf $(OBJ)/libiconv && mkdir -p $(OBJ)/libiconv
+	cd $(OBJ)/libiconv && $(CONFIGURE_ENV) $(CURDIR)/libiconv/configure $(CONFIGURE_ARGS) \
+		--enable-static --disable-shared --disable-nls
+	$(MAKE) -C $(OBJ)/libiconv -j$(NPROC)
+	$(MAKE) -C $(OBJ)/libiconv install
+
+# -------------------- OpenAL Soft (CMake, shared) --------------------
+openal: init check-host $(LIBDIR)/libopenal.so
+$(LIBDIR)/libopenal.so:
+	rm -rf $(OBJ)/openal && mkdir -p $(OBJ)/openal
+	cd $(OBJ)/openal && PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" $(CMAKE_BIN) $(CURDIR)/openal $(CMAKE_ARGS) $(OPENAL_ARGS)
+	$(MAKE) -C $(OBJ)/openal -j$(NPROC)
+	$(MAKE) -C $(OBJ)/openal install
+
+# -------------------- OpenSSL (own Configure, static) --------------------
+openssl: init $(LIBDIR)/libssl.a
+$(LIBDIR)/libssl.a:
+	rm -rf $(OBJ)/openssl && mkdir -p $(OBJ)/openssl
+	cd $(OBJ)/openssl && CFLAGS="-Wno-macro-redefined -O2 -fPIC" \
+		$(CURDIR)/openssl/Configure $(OPENSSL_TARGET) \
+		no-shared no-tests no-docs no-apps -D__ANDROID_API__=$(API) \
+		--prefix="$(BUILD_PREFIX)" --libdir=lib --openssldir="$(BUILD_PREFIX)/ssl"
+	$(MAKE) -C $(OBJ)/openssl -j$(NPROC)
+	$(MAKE) -C $(OBJ)/openssl install_sw
+
+# -------------------- Ruby 3.1 (mkxp-z branch; autotools, cross) --------------------
+# LIBRUBY_SONAME: Android only packages "lib*.so", so no ".so.3.1" suffix.
+ruby: init check-host openssl $(LIBDIR)/libruby.so
+$(LIBDIR)/libruby.so: ruby/configure
+	rm -rf $(OBJ)/ruby && mkdir -p $(OBJ)/ruby
+	cd $(OBJ)/ruby && DLDFLAGS="-Wl,-soname,libruby.so $(PAGE_LDFLAGS)" LIBS="-latomic" \
+		$(CONFIGURE_ENV) $(CURDIR)/ruby/configure $(CONFIGURE_ARGS) $(RUBY_ARGS)
+	$(MAKE) -C $(OBJ)/ruby -j$(NPROC) LIBRUBY_SONAME=libruby.so
+	# install-local + install-ext, NOT "install": that also downloads the bundled gems
+	# (over plain HTTP, since the host Ruby has no openssl) and we never ship them.
+	$(MAKE) -C $(OBJ)/ruby install-local install-ext LIBRUBY_SONAME=libruby.so
+ruby/configure: ruby/configure.ac
+	cd ruby && PATH="$(HOST_TOOLS)/bin:$$PATH" autoreconf -fi
+
+clean:
+	rm -rf $(OBJ) $(BUILD_PREFIX)

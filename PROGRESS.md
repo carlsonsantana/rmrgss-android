@@ -1,0 +1,209 @@
+# PROGRESS — read this first when resuming
+
+> ✅ **M0–M4 COMPLETE (2026-12-04).** ✅ **M5–M7 COMPLETE (2026-12-05).** M8 in progress: the real game runs (title → gameplay → save/load).
+
+Live status of the milestone ladder (see `CLAUDE.md` for the full ladder, `docs/adr/` for
+why each decision was made).
+
+## Current milestone: **M8 — real game + arm64-v8a** (IN PROGRESS)
+The game: **Drekirokr — Dusk of the Dragon** in `<repo>/game` (user-supplied, not modified). A
+Windows release built on a **custom mkxp-z** (XPA-style RGSS1, 370 external scripts).
+ADR 0018 explains how it runs on upstream mkxp-z.
+
+### Done (2026-12-05)
+- Build bakes the game: Gradle `syncGameAssets` = `game/` − exe/dll/so + `app/src/main/game-overlay/`
+  → `assets/game/` (APK ~219 MB; first-launch extraction **2.9 s** for 196 MB). Fixture:
+  `-Prpg.gameDir=build/sample-game`. The old `app/src/main/assets/game/` is gone.
+- `game-overlay/android/compat.rb` (preloadScript): Win32API emulation, `\` paths + APPDATA →
+  `files/appdata`, custom-engine shims (ambience channel, lastKey/lastJoy, axis_*ex?, Symbol
+  buttons, rgss_main, Plane waves, SteamLite, …), Android window rules.
+- Engine **patch 0003**: Font shadow/outline/out_color in RGSS1.
+- **Verified on `rpgtest`** (touch + `tools/keypress.sh`): language select → intro → battle demo
+  → title (cursor by touch) → New → name entry → first map; walk by D-pad; menu (key D); save to
+  `files/appdata/Drekirokr/Slots/Quickslot.rxdata`; cold restart → Continue → load OK.
+  check-symbols PASS.
+
+### Next
+1. **Touch controls for this game.** It reads raw keys/pad buttons, not RGSS C/B. OK/Cancel/arrows
+   work; **Menu (D / pad Y), Run, Jump, Info, Extra, LT/RT, Pause** have no touch button yet.
+   Candidate: make the overlay a virtual SDL *gamepad* (`SDLControllerManager.nativeAddJoystick`
+   + `onNativePadDown`) with A/B/X/Y/LB/RB/Start/Back. This matches the game's Xbox glyphs and its
+   pad bindings. Needs an ADR.
+2. **MIDI**: 8 BGM tracks are `.mid` (Alphabetta, Flash combat, Junglacid, …) → silent now.
+   Build FluidSynth + ship a SoundFont (`midiSoundFont`), new ADR.
+3. Custom-engine fidelity: extra wave modes, Plane waves, downscaling are approximated
+   (ADR 0018). Port the real C++ if the engine source becomes available.
+4. arm64-v8a (`abiFilters`, `make -C app/jni ABI=arm64-v8a`), real-device perf check.
+5. Release: app name/icon (still "RPG Runner"), release signing, AAB + asset pack (>200 MB).
+6. Keep playing deeper (battles, shops, world map, config screen) to flush remaining shim gaps.
+
+### Debug loop for compat.rb (no rebuild needed)
+Push `app/src/main/game-overlay/.` to `/data/local/tmp/ov/`, `run-as … cp -r` into `files/game/`,
+`am force-stop` + `am start`. Script errors appear in logcat tag `mkxp` (and in a dialog).
+
+## M7 — on-screen touch gamepad; playable with no keyboard ✅ DONE (2026-12-05)
+- ADR 0017. `TouchGamepadView` (overlay on SDL's `mLayout`): 8-way D-pad bottom-left,
+  OK (Enter→Input::C) / Cancel (Esc→Input::B) / A (LShift→Input::A) bottom-right, sized from the
+  short screen side. Keys go through **`KeyInjector`** → `SDLActivity.onNativeKeyDown/Up`,
+  each held ≥ 50 ms. Multitouch; D-pad pointer sticky; hides on physical-key input, returns on touch.
+- **Back = Esc (Input::B)** in `GameActivity.dispatchKeyEvent`; virtual keys released on
+  pause/focus loss. No engine patch.
+- **Verified on `rpgtest` with touch/`input` only:** tap Down moves exactly one row; OK → Save
+  writes `Save1.rxdata`; Load reads it; Back and Cancel → "Cancel pressed"; holding A → HUD
+  `held [A]`; holding Up → `held [U]` + auto-repeat, released on lift; physical key hides the
+  overlay; Quit by touch → process ends; relaunch (launcher) → Load by touch reads the old save;
+  landscape rotation fine (no restart, pad on the side bars). check-symbols PASS.
+- Touch coordinates on the 1080×1920 portrait AVD: D-pad centre (259,1535), Up (259,1400),
+  Down (259,1665), OK (929,1545), Cancel (767,1632), A (767,1459).
+
+## M6 — game baked into the APK; standalone; saves persist ✅ DONE (2026-12-05)
+- Game ships in **`app/src/main/assets/game/`** (fixture generated there by
+  `host-tools/bin/ruby tools/make-sample-game.rb app/src/main/assets/game`; the real game
+  replaces this dir at M8).
+- **`GameInstaller`** (ADR 0016), called from `GameActivity.getArguments()` (SDL thread, right
+  before `SDL_main`): copies assets/game → `files/game` when `files/game.stamp`
+  (`versionCode:lastUpdateTime`) differs; `files/game.manifest` tracks shipped files so updates
+  delete only stale shipped files; saves untouched. Crash-safe (stamp written last, `.part`
+  files renamed).
+- `androidResources.ignoreAssetsPattern` widened so `_dirs/` and dot-files get packaged.
+- **Verified on `rpgtest`:** uninstall → install → launcher icon → game runs (no sideload,
+  copy 29 ms); Save → Quit → relaunch ("game up to date") → Load OK; `install -r` v2 (new title +
+  extra file) re-extracts, save still loads; v3 drops the file → "removed stale Data/Probe.txt",
+  save kept; check-symbols PASS.
+
+## M5 — engine runs a sideloaded game; keyboard works ✅ DONE (2026-12-05)
+- Fixture: **self-authored RTP-free RGSS1 game** (ADR 0014): source `tools/sample-game/main.rb`,
+  packed by `host-tools/bin/ruby tools/make-sample-game.rb` → `build/sample-game/`
+  (`Game.ini` + `Data/Scripts.rxdata`). Menu + pulsing cursor + status line + debug HUD
+  (frame counter, held RGSS buttons).
+- Sideload: `adb push build/sample-game /data/local/tmp/` then
+  `adb shell "run-as com.rpgmakerrunner.app sh -c 'mkdir -p files/game && cp -r /data/local/tmp/sample-game/. files/game/'"`.
+- **Key injection gotcha:** `adb shell input keyevent` (even `--longpress`, API 30) sends
+  DOWN/UP in the same instant, and mkxp-z samples key *state* once per frame, so those taps are
+  mostly lost. `adb emu event send` never reaches the kernel on this AVD. Use
+  **`tools/keypress.sh DOWN ENTER ESC …`**: root `sendevent` to the `qwerty2` evdev device,
+  held 150 ms (real-keyboard-like). It needs `adb root`, and the script runs it itself.
+- **Verified on `rpgtest`:** RGSS1 detected, GL ES 3.0; title renders (embedded Liberation
+  font, 640×480 letterboxed); Down/Up move cursor, Enter selects, Esc = cancel; Save Test
+  writes `files/game/Save1.rxdata`, Load Test reads it back; Quit → clean shutdown.
+- **Bug found + fixed (ADR 0015):** relaunch after Quit reused the cached process → SIGSEGV in
+  `PHYSFS_init` (engine/Ruby are one-shot). `GameActivity.onDestroy()` now `System.exit(0)`s
+  after SDL's join → every relaunch is COLD; verified save persists across processes; Home →
+  resume (HOT) still works.
+- Pinned debug signing key `app/debug.keystore` (ADR 0015): the default key in `~/.android`
+  had been regenerated and `adb install` failed with
+  INSTALL_FAILED_UPDATE_INCOMPATIBLE (needed one uninstall).
+- check-symbols PASS on the final APK.
+
+## M4 — link mkxp-z `libmain.so` ✅ DONE (2026-12-04)
+- **Upstream mkxp-z dev @ `a8f9d9ee` (2026-11-22)**, not v2.4.2 (2023) nor the recipe's
+  fork — reasons in ADR 0013. Built by `app/jni/mkxp-z.mk` (module `main` → `libmain.so`)
+  against the M3 libs; theoraplay via `theoraplay.mk` (upstream's pinned tarball + SHA-256).
+- Generated sources: `app/jni/gen_mkxpz.py` (upstream's embedtool; lists read from upstream
+  meson) → `app/jni/gen-mkxp-z/`; run by `make -C app/jni`.
+- Patches (`app/jni/patches/mkxp-z/`, applied by `get_deps.sh`): 0001 NULL-safe
+  `getDefaultGameRoot` (SDL_GetBasePath is NULL on Android → crash), 0002 `PHYSFS_init(NULL)`
+  on Android (PhysFS treats argv0 as `PHYSFS_AndroidInit*` → crash).
+- `GameActivity` sets `SRCDIR=<filesDir>/game` (upstream reads it) — no engine patch needed.
+- New gate tool **`tools/check-symbols.py`**: all strong undefined symbols of every `.so`
+  resolve against the APK + **API-24** stubs; arch + 16 KB alignment. Weak `getentropy`
+  (OpenSSL, NULL-checked) is allowed.
+- **Verified on `rpgtest`:** check-symbols PASS; mkxp-z boots (RGSS1, OpenAL, GL ES 3.0,
+  PhysFS); shows "No script file has been specified" (correct: no game yet); OK → clean
+  shutdown, no crash.
+
+## M3 — cross-compile all binary deps ✅ DONE (2026-12-04)
+- Host tools: `tools/host-tools.sh` → `./host-tools/` (bison 3.8.2, Ruby 3.1.7). ADR 0012.
+- Sources: `app/jni/get_deps.sh` (14 deps, versions pinned = recipe's deps.json).
+- Pre-built (Makefile → `app/jni/build-x86_64/`): pixman, libiconv, OpenAL Soft (shared),
+  OpenSSL (static), Ruby 3.1.7 (`libruby.so`, static C exts inside).
+- ndk-build modules: ogg, vorbis, theora, uchardet, physfs (+ SDL2_image/ttf/sound's own
+  `Android.mk`); `prebuilt.mk` wraps the pre-built ones.
+- **Verified:** 7 `.so` + 14 `.a` all ELF64 x86-64; every `.so` 16 KB aligned, no
+  `libc++_shared`, no host libs. On `rpgtest`, `smoke/deps_check.c` → **14/14 checks pass**:
+  SDL2 2.32.10, SDL_image (decodes PNG), SDL_ttf (FreeType 2.13.2 / HarfBuzz 8.1.1),
+  SDL_sound (WAV/OGG/MP3/FLAC/MIDI-less), ogg, vorbis, theora, pixman (composites a pixel),
+  physfs (write+read in `filesDir`), iconv (SJIS→UTF-8), uchardet (detects SJIS),
+  OpenSSL 3.5.9, OpenAL (opens "OpenAL Soft" device via OpenSL), **Ruby 3.1.7 VM boots and
+  runs Zlib + Marshal + Shift_JIS + OpenSSL**. Screen green; Back exits cleanly.
+- Fixes vs the recipe (OpenAL host audio-backend leak, Ruby gems over HTTP, physfs 7z flag,
+  theora SIMD defines): see ADR 0012.
+- Gotchas learned: `PHYSFS_init()` must precede any PhysFS call (else SIGSEGV);
+  `PHYSFS_init(NULL)` is fine on Android.
+
+## M2 — SDL2 native smoke window ✅ DONE (2026-12-04)
+- Native build = ndk-build via Gradle `externalNativeBuild` (ADR 0011), mirroring the recipe:
+  `app/jni/{Application.mk,Android.mk,get_deps.sh}`, smoke module `app/jni/smoke/`.
+- SDL2 **release-2.32.10** fetched by `app/jni/get_deps.sh` into `app/jni/SDL2/` (gitignored);
+  SDL Java glue compiled from that tree via `sourceSets.main.java.srcDirs`.
+- `GameActivity` now extends `org.libsdl.app.SDLActivity`, loads `SDL2` + `main`. Manifest
+  follows SDL's template (GLES2, singleInstance, configChanges, optional input features).
+- **Verified on `rpgtest`:** `libSDL2.so` + `libmain.so` are ELF64 x86-64, LOAD align
+  `0x4000`, no `libc++_shared` dependency; `pm dump` → `primaryCpuAbi=x86_64`; logcat
+  `SDL_main started, SDL 2.32.10`, `renderer=opengles2`, ~60 fps; key (Space) and touch
+  events reach native; screenshots show the colour cycling + moving square; Back →
+  `SDL_main` returns cleanly, no crash.
+- Known/accepted: upstream SDL warnings (Java deprecation, one C warning).
+- **Fresh checkout needs** `app/jni/get_deps.sh` before `./gradlew assembleDebug`.
+
+## M1 — minimal APK pipeline ✅ DONE (2026-12-04)
+- Gradle project: `settings.gradle`, `build.gradle` (AGP 8.13.2), `app/build.gradle`
+  (compileSdk 36, minSdk 24, targetSdk 34, ndkVersion 25.2.9519653, abiFilters x86_64),
+  manifest, placeholder `GameActivity` (plain Activity, shows "RPG Runner — M1 OK").
+  Gradle wrapper 8.13. See ADR 0010.
+- Package / applicationId: `com.rpgmakerrunner.app`.
+- **Verified:** `./gradlew assembleDebug` BUILD SUCCESSFUL, zero deprecation warnings
+  (`--warning-mode all`); `adb install` Success; `am start -W` Status ok (COLD, 581 ms);
+  activity resumed; logcat `RPGRunner: GameActivity started`; screenshot shows the text.
+- `primaryCpuAbi=null` is expected — no native libs yet (x86_64 proof moves to M2).
+
+## M0 — Scaffold + toolchain + CLAUDE.md + ADRs ✅ DONE
+
+### Done ✅
+- SDK at `./android-sdk` (build-tools 36, platform android-36, cmake 3.22.1, emulator).
+- **NDK r25c (25.2.9519653)** at `android-sdk/ndk/25.2.9519653` — survived the move.
+- **System image `android-30;google_apis;x86_64` (rev 11) intact** — `system.img` 3.2 GB
+  present after the move; no reinstall needed.
+- JDK 17 for Gradle (ADR 0006).
+- `CLAUDE.md`, `gradle.properties`, `local.properties`, `.gitignore`, ADRs 0001–0009.
+- After relocation: `local.properties` `sdk.dir` re-pointed; `build-tools-venv` **recreated**
+  (old one had shebangs hard-coded to the old path) → meson 1.12.1 + ninja 1.13.2 OK;
+  AVD `rpgtest` re-pointed (`.avd/rpgtest.ini`), stale lock/launch-params removed.
+  `emulator -list-avds` (with `ANDROID_AVD_HOME=$PWD/.avd`) shows `rpgtest`.
+
+### KVM inside the Claude Code session ✅ (resolved 2026-12-04)
+Claude Code runs inside a sandbox, and KVM was not enabled there at first, so the emulator had
+no hardware acceleration. Once enabled, `emulator -accel-check` → "KVM (version 12) is
+installed and usable." If acceleration fails again, check that KVM is enabled in the sandbox.
+
+### Boot the test emulator
+```bash
+export ANDROID_HOME=$PWD/android-sdk ANDROID_AVD_HOME=$PWD/.avd
+$ANDROID_HOME/emulator/emulator -avd rpgtest -no-window -no-audio -no-snapshot -gpu swiftshader_indirect &
+$ANDROID_HOME/platform-tools/adb wait-for-device   # then poll getprop sys.boot_completed == 1
+```
+
+### M0 verify gate ✅ PASSED (2026-12-04)
+- NDK r25c ✅ · meson 1.12.1 / ninja 1.13.2 ✅ · system image ✅ · KVM ✅
+- `adb devices` → `emulator-5554 device`; `sys.boot_completed=1`; `ro.product.cpu.abi=x86_64`;
+  `ro.build.version.sdk=30` ✅
+
+## Reference recipes to mine (do NOT fork wholesale — ADR 0001)
+- `BookerRues9/mkxp-z-android-reworked` — `app/jni/{get_deps.sh,Makefile,make_xxd.sh}`,
+  Docker `build.sh`; uses NDK r25c; has x86_64.
+- `thehatkid/mkxp-z-android` — original native port.
+
+## Open follow-ups
+- **Fonts:** "Primary font not found: Arial" is harmless for Drekirokr (it sets its own
+  `Fonts/` faces); stock XP games would need a metric-compatible Arial.
+- Big real game: the extraction shows a black screen for its duration → progress UI if needed.
+- **MIDI music:** mkxp-z `dlopen`s `libfluidsynth.so` and currently logs "Midi playback is
+  disabled". RPG Maker XP BGM is often `.mid` → build FluidSynth (+ ship a SoundFont), or use
+  an OGG-only sample game. Decide at M5 (new ADR).
+- Ruby's pure-Ruby stdlib (`lib/*.rb`) isn't shipped (only C exts). Fine for stock RGSS;
+  if a game needs e.g. `require 'set'`, ship those `.rb` files (ADR 0012).
+- Licensing: ported recipe build files are GPL-3.0; app must be GPL-compatible (ADR 0012).
+- APK is ~30 MB debug (libruby 14.8 MB, libmain 8 MB unstripped in debug) — check release size.
+- Touch pad: no layout customisation / opacity setting; only C/B/A + arrows (add X/Y/Z/L/R
+  buttons if the real game uses them). Back = Input::B only, no exit prompt (ADR 0017).
+- Remove the fixture's debug HUD (or keep it behind a flag) before the real game.

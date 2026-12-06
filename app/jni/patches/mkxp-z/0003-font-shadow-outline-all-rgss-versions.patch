@@ -1,0 +1,99 @@
+diff --git a/binding/font-binding.cpp b/binding/font-binding.cpp
+index 6c94494..ac7e3d5 100644
+--- a/binding/font-binding.cpp
++++ b/binding/font-binding.cpp
+@@ -103,8 +103,8 @@ RB_METHOD(fontInitialize) {
+ 
+   wrapProperty(self, &f->getColor(), "color", ColorType);
+ 
+-  if (rgssVer >= 3)
+-    wrapProperty(self, &f->getOutColor(), "out_color", ColorType);
++  /* Android port: shadow/outline/out_color in every RGSS version (patch 0003). */
++  wrapProperty(self, &f->getOutColor(), "out_color", ColorType);
+ 
+   return self;
+ }
+@@ -125,8 +125,8 @@ RB_METHOD(fontInitializeCopy) {
+ 
+   wrapProperty(self, &f->getColor(), "color", ColorType);
+ 
+-  if (rgssVer >= 3)
+-    wrapProperty(self, &f->getOutColor(), "out_color", ColorType);
++  /* Android port: shadow/outline/out_color in every RGSS version (patch 0003). */
++  wrapProperty(self, &f->getOutColor(), "out_color", ColorType);
+ 
+   return self;
+ }
+@@ -270,9 +270,8 @@ void fontBindingInit() {
+ 
+   rb_iv_set(klass, "default_name", defNamesObj);
+ 
+-  if (rgssVer >= 3)
+-    wrapProperty(klass, &Font::getDefaultOutColor(), "default_out_color",
+-                 ColorType);
++  wrapProperty(klass, &Font::getDefaultOutColor(), "default_out_color",
++               ColorType);
+ 
+   INIT_KLASS_PROP_BIND(Font, DefaultName, "default_name");
+   INIT_KLASS_PROP_BIND(Font, DefaultSize, "default_size");
+@@ -280,14 +279,11 @@ void fontBindingInit() {
+   INIT_KLASS_PROP_BIND(Font, DefaultItalic, "default_italic");
+   INIT_KLASS_PROP_BIND(Font, DefaultColor, "default_color");
+ 
+-  if (rgssVer >= 2) {
+-    INIT_KLASS_PROP_BIND(Font, DefaultShadow, "default_shadow");
+-  }
+-
+-  if (rgssVer >= 3) {
+-    INIT_KLASS_PROP_BIND(Font, DefaultOutline, "default_outline");
+-    INIT_KLASS_PROP_BIND(Font, DefaultOutColor, "default_out_color");
+-  }
++  /* Android port (patch 0003): exposed for RGSS1 too, like the XPA engine builds. The
++   * defaults still follow rgssVer (RGSS1: no shadow, no outline). */
++  INIT_KLASS_PROP_BIND(Font, DefaultShadow, "default_shadow");
++  INIT_KLASS_PROP_BIND(Font, DefaultOutline, "default_outline");
++  INIT_KLASS_PROP_BIND(Font, DefaultOutColor, "default_out_color");
+ 
+   rb_define_class_method(klass, "exist?", fontDoesExist);
+ 
+@@ -300,12 +296,7 @@ void fontBindingInit() {
+   INIT_PROP_BIND(Font, Italic, "italic");
+   INIT_PROP_BIND(Font, Color, "color");
+ 
+-  if (rgssVer >= 2) {
+-    INIT_PROP_BIND(Font, Shadow, "shadow");
+-  }
+-
+-  if (rgssVer >= 3) {
+-    INIT_PROP_BIND(Font, Outline, "outline");
+-    INIT_PROP_BIND(Font, OutColor, "out_color");
+-  }
++  INIT_PROP_BIND(Font, Shadow, "shadow");
++  INIT_PROP_BIND(Font, Outline, "outline");
++  INIT_PROP_BIND(Font, OutColor, "out_color");
+ }
+diff --git a/src/display/font.cpp b/src/display/font.cpp
+index 69a623e..1cdeb33 100644
+--- a/src/display/font.cpp
++++ b/src/display/font.cpp
+@@ -938,16 +938,16 @@ void Font::initDynAttribs()
+ {
+ 	p->color = new Color(p->colorTmp);
+ 
+-	if (rgssVer >= 3)
+-		p->outColor = new Color(p->outColorTmp);;
++	/* Always: out_color is bound in every RGSS version (patch 0003). */
++	p->outColor = new Color(p->outColorTmp);
+ }
+ 
+ void Font::initDefaultDynAttribs()
+ {
+ 	FontPrivate::defaultColor = new Color(FontPrivate::defaultColorTmp);
+ 
+-	if (rgssVer >= 3)
+-		FontPrivate::defaultOutColor = new Color(FontPrivate::defaultOutColorTmp);
++	/* Always: default_out_color is bound in every RGSS version (patch 0003). */
++	FontPrivate::defaultOutColor = new Color(FontPrivate::defaultOutColorTmp);
+ }
+ 
+ void Font::initDefaults(const SharedFontState &sfs)

@@ -1,0 +1,6 @@
+{
+    // Added by the Android build (ADR 0018); not part of the original game.
+    "preloadScript": ["android/compat.rb"],
+    // Audio.amb_* (custom engine ambience channel) is emulated as BGM track 1.
+    "BGMTrackCount": 2
+}

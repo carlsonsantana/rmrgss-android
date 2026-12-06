@@ -1,0 +1,85 @@
+# ---------------------------------------------------------------------------
+# Machine-local toolchain (see CLAUDE.md "Environment contract")
+# ---------------------------------------------------------------------------
+# vendored Android SDK/NDK
+android-sdk/
+# meson + ninja venv
+build-tools-venv/
+# host bison + Ruby 3.1.7 (tools/host-tools.sh)
+host-tools/
+# emulator AVD images (multi-GB)
+.avd/
+# sdk.dir
+local.properties
+
+# ---------------------------------------------------------------------------
+# The game itself: user-supplied, third-party, never committed (ADR 0002/0018)
+# Baked into the APK at build time by Gradle's syncGameAssets.
+# ---------------------------------------------------------------------------
+/game/
+
+# ---------------------------------------------------------------------------
+# Gradle / Android build output
+# ---------------------------------------------------------------------------
+.gradle/
+.kotlin/
+# includes build/sample-game and app/build
+build/
+# ndk-build intermediates (externalNativeBuild)
+app/.cxx/
+app/src/main/jniLibs/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# ---------------------------------------------------------------------------
+# Native: fetched upstream sources (app/jni/get_deps.sh) — not tracked;
+# our changes live in app/jni/patches/
+# ---------------------------------------------------------------------------
+app/jni/SDL2/
+app/jni/SDL2_image/
+app/jni/SDL2_ttf/
+app/jni/SDL2_sound/
+app/jni/libogg/
+app/jni/libvorbis/
+app/jni/libtheora/
+app/jni/libiconv/
+app/jni/uchardet/
+app/jni/pixman/
+app/jni/physfs/
+app/jni/openal/
+app/jni/openssl/
+app/jni/ruby/
+app/jni/mkxp-z/
+app/jni/theoraplay/
+
+# Native: generated / pre-built output
+# make -C app/jni ABI=...
+app/jni/build-*/
+app/jni/obj-*/
+app/jni/obj/
+app/jni/libs/
+# gen_mkxpz.py output
+app/jni/gen-mkxp-z/
+*.o
+*.a
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+
+# ---------------------------------------------------------------------------
+# Editors / OS / logs
+# ---------------------------------------------------------------------------
+.idea/
+*.iml
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+*.log
