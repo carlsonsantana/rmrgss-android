@@ -23,6 +23,16 @@ ADR 0018 explains how it runs on upstream mkxp-z.
   `files/appdata/Drekirokr/Slots/Quickslot.rxdata`; cold restart → Continue → load OK.
   check-symbols PASS.
 
+### Done (2026-12-07, later): rotation polish — immersive fullscreen + adaptive pad (ADR 0023)
+- Rotation already worked (SDL `FULL_USER`). Now: **no system bars** (overlay `mkxp.json`
+  `fullscreen: true` + `org.libsdl.app.ImmersiveSDLActivity` forcing every SDL window style to
+  fullscreen), pad laid out in the **cutout-safe area**, in **landscape the pad shrinks into the
+  black side bars** (fully clear picture on 20:9; on 16:9 it overlaps and draws faint ~60 %).
+- Fixed: the editor's pause was undone by surface changes (bars flashing on pause, or a rotation):
+  `surfaceChanged` now hides focus from SDL while the editor is open.
+- Verified on `rpgtest` (sensor rotation, `wm size 1080x2400`, editor + rotate, Home/resume).
+  check-symbols PASS. Portrait tap coords moved +126 px (CLAUDE.md updated).
+
 ### Done (2026-12-07): touch pad editor — key mapping + layout (ADR 0022)
 - New **gear button** (portrait: between L and R at (540,423); landscape: under L). It opens an
   editor that **pauses the game** (SDL native pause): drag to move a control, tap it to change

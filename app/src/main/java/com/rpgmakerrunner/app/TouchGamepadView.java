@@ -14,10 +14,13 @@ import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.os.Build;
+import android.view.DisplayCutout;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.WindowInsets;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -61,6 +64,13 @@ final class TouchGamepadView extends View {
     private static final float SHOULDER_W = 0.95f, SHOULDER_H = 0.42f;
     /** The game picture's aspect (640x480): the engine letterboxes it, centred. */
     private static final float GAME_ASPECT = 4f / 3f;
+    /**
+     * Width, in units, of the widest default bottom group (face buttons: 3 columns, or the
+     * D-pad) including its margin: what a landscape side bar must hold for them to fit in it.
+     */
+    /** Opacity (of 255) of a control drawn over the game picture. */
+    private static final int OVER_GAME_ALPHA = 150;
+    private static final float CONTROLS_WIDTH = FACE_POS[0][0] + BTN_RADIUS + 0.25f + 0.05f;
 
     private final KeyInjector keys;
     private final GamepadConfig config;
@@ -72,6 +82,8 @@ final class TouchGamepadView extends View {
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path arrow = new Path();
     private final RectF pill = new RectF();
+    /** Area controls may use (screen minus cutout), and where the game picture is drawn. */
+    private final RectF safe = new RectF(), game = new RectF();
     private final float touchSlop;
 
     private float unit, margin, dpadR, btnR, setR;
@@ -138,33 +150,75 @@ final class TouchGamepadView extends View {
         layoutControls();
     }
 
-    /** Default places, then the user's saved ones for this orientation. */
+    /** Insets change after rotation (the cutout moves to another edge): lay out again. */
+    @Override
+    public WindowInsets onApplyWindowInsets(WindowInsets insets) {
+        post(this::layoutControls);
+        return super.onApplyWindowInsets(insets);
+    }
+
+    /**
+     * Safe area for controls: the view minus the display cutout (the window covers the cutout
+     * in fullscreen, ADR 0023). Fills {@link #safe}.
+     */
+    private void computeSafeArea(int w, int h) {
+        float l = 0, t = 0, r = 0, b = 0;
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowInsets in = getRootWindowInsets();
+            DisplayCutout cut = in == null ? null : in.getDisplayCutout();
+            if (cut != null) {
+                l = cut.getSafeInsetLeft();
+                t = cut.getSafeInsetTop();
+                r = cut.getSafeInsetRight();
+                b = cut.getSafeInsetBottom();
+            }
+        }
+        safe.set(l, t, w - r, h - b);
+    }
+
+    /**
+     * Default places, then the user's saved ones for this orientation (ADR 0022, 0023).
+     *
+     * Size: a unit is 1/5 of the short side. In landscape the controls go in the black bars
+     * beside the game picture: when the bars are wide enough (tall phones, ~19.5:9 and up)
+     * the unit shrinks a little so the D-pad and the face buttons fit inside them, leaving the
+     * picture clear; on squarer screens they can't fit at a usable size, so they overlap the
+     * picture and are drawn fainter there.
+     */
     void layoutControls() {
         int w = getWidth(), h = getHeight();
         if (w <= 0 || h <= 0) return;
-        unit = Math.min(w, h) / 5f;
+        computeSafeArea(w, h);
+        float sw = safe.width(), sh = safe.height();
+        float shortSide = Math.min(sw, sh);
+        unit = shortSide / 5f;
+        computeGameRect(w, h);
+        if (sw > sh) {
+            float bar = Math.min(game.left - safe.left, safe.right - game.right);
+            float fit = bar / CONTROLS_WIDTH;
+            unit = Math.max(shortSide / 6.5f, Math.min(unit, fit));
+        }
         margin = unit * 0.25f;
         dpadR = unit * DPAD_RADIUS;
         btnR = unit * BTN_RADIUS;
         setR = unit * SETTINGS_RADIUS;
-        cx[DPAD] = margin + dpadR;
-        cy[DPAD] = h - margin - dpadR;
+        cx[DPAD] = safe.left + margin + dpadR;
+        cy[DPAD] = safe.bottom - margin - dpadR;
         for (int i = 0; i < FACE_POS.length; i++) {
-            cx[i] = w - margin - unit * FACE_POS[i][0];
-            cy[i] = h - margin - unit * FACE_POS[i][1];
+            cx[i] = safe.right - margin - unit * FACE_POS[i][0];
+            cy[i] = safe.bottom - margin - unit * FACE_POS[i][1];
         }
         // L / R in the top corners, like real shoulder buttons, kept off the game picture:
         // in portrait just above it, in landscape at the top of the side bars.
         float hw = unit * SHOULDER_W / 2, hh = unit * SHOULDER_H / 2;
-        float gameTop = Math.max(0f, (h - w / GAME_ASPECT) / 2f);
-        float y = gameTop - margin - hh;
-        if (y < margin + hh) y = margin + hh;
-        cx[BTN_L] = margin + hw;
-        cx[BTN_R] = w - margin - hw;
+        float y = game.top - margin - hh;
+        if (y < safe.top + margin + hh) y = safe.top + margin + hh;
+        cx[BTN_L] = safe.left + margin + hw;
+        cx[BTN_R] = safe.right - margin - hw;
         cy[BTN_L] = cy[BTN_R] = y;
         // Gear: between L and R in portrait, under L (left side bar) in landscape.
-        if (h >= w) {
-            cx[SETTINGS] = w / 2f;
+        if (sh >= sw) {
+            cx[SETTINGS] = (safe.left + safe.right) / 2f;
             cy[SETTINGS] = y;
         } else {
             cx[SETTINGS] = cx[BTN_L];
@@ -185,6 +239,12 @@ final class TouchGamepadView extends View {
         invalidate();
     }
 
+    /** Where mkxp-z draws the picture: the largest centred GAME_ASPECT box (letterboxed). */
+    private void computeGameRect(int w, int h) {
+        float gw = Math.min(w, h * GAME_ASPECT), gh = gw / GAME_ASPECT;
+        game.set((w - gw) / 2f, (h - gh) / 2f, (w + gw) / 2f, (h + gh) / 2f);
+    }
+
     private float halfW(int c) {
         if (c == DPAD) return dpadR;
         if (c == SETTINGS) return setR;
@@ -196,11 +256,17 @@ final class TouchGamepadView extends View {
         return (c == BTN_L || c == BTN_R) ? unit * SHOULDER_H / 2 : halfW(c);
     }
 
-    /** Keep the whole control on screen. */
+    /** Keep the whole control in the safe area (on screen, off the cutout). */
     private void clamp(int c) {
         float hw = halfW(c), hh = halfH(c);
-        cx[c] = Math.max(hw, Math.min(getWidth() - hw, cx[c]));
-        cy[c] = Math.max(hh, Math.min(getHeight() - hh, cy[c]));
+        cx[c] = Math.max(safe.left + hw, Math.min(safe.right - hw, cx[c]));
+        cy[c] = Math.max(safe.top + hh, Math.min(safe.bottom - hh, cy[c]));
+    }
+
+    /** Does the control cover part of the game picture? Then it is drawn fainter. */
+    private boolean overGame(int c) {
+        return cx[c] + halfW(c) > game.left && cx[c] - halfW(c) < game.right
+                && cy[c] + halfH(c) > game.top && cy[c] - halfH(c) < game.bottom;
     }
 
     // ---- input ---------------------------------------------------------------------------
@@ -392,11 +458,22 @@ final class TouchGamepadView extends View {
         if (editing) c.drawColor(0x70000000);
         stroke.setColor(0x80FFFFFF);
 
-        if (config.isPresent(DPAD)) drawDpad(c);
-        for (int i = 0; i < BUTTON_COUNT; i++) {
-            if (config.isPresent(i)) drawButton(c, i);
+        for (int i = 0; i < COUNT; i++) {
+            if (!config.isPresent(i)) continue;
+            // Over the picture (landscape on squarer screens): fainter, so the game shows
+            // through. A pressed control stays fully visible as feedback.
+            boolean faint = !editing && overGame(i) && !isPressed(i);
+            if (faint) {
+                float pad = unit * 0.05f;
+                pill.set(cx[i] - halfW(i) - pad, cy[i] - halfH(i) - pad,
+                         cx[i] + halfW(i) + pad, cy[i] + halfH(i) + pad);
+                c.saveLayerAlpha(pill, OVER_GAME_ALPHA);
+            }
+            if (i == DPAD) drawDpad(c);
+            else if (i == SETTINGS) drawSettings(c);
+            else drawButton(c, i);
+            if (faint) c.restore();
         }
-        drawSettings(c);
 
         if (editing) {
             for (int i = 0; i < COUNT; i++) {
@@ -408,6 +485,15 @@ final class TouchGamepadView extends View {
                 c.drawRect(pill, dashed);
             }
         }
+    }
+
+    private boolean isPressed(int i) {
+        if (i == SETTINGS) return settingsPressed;
+        if (i == DPAD) {
+            return keys.isDown(KeyEvent.KEYCODE_DPAD_UP) || keys.isDown(KeyEvent.KEYCODE_DPAD_DOWN)
+                    || keys.isDown(KeyEvent.KEYCODE_DPAD_LEFT) || keys.isDown(KeyEvent.KEYCODE_DPAD_RIGHT);
+        }
+        return keys.isDown(config.key(i));
     }
 
     private void drawDpad(Canvas c) {

@@ -1,6 +1,9 @@
 {
     // Added by the Android build (ADR 0018); not part of the original game.
     "preloadScript": ["android/compat.rb"],
+    // Immersive fullscreen: SDL hides the status and navigation bars, so the picture and the
+    // touch pad get the whole screen in both orientations (ADR 0023).
+    "fullscreen": true,
     // Audio.amb_* (custom engine ambience channel) is emulated as BGM track 1.
     "BGMTrackCount": 2,
     // MIDI BGM/ME via FluidSynth; path is relative to the game folder (ADR 0021).

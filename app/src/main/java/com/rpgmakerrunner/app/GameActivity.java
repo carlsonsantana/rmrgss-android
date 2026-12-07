@@ -1,5 +1,6 @@
 package com.rpgmakerrunner.app;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.system.ErrnoException;
 import android.system.Os;
@@ -7,12 +8,15 @@ import android.util.Log;
 import android.view.InputDevice;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
+import android.view.SurfaceHolder;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import java.io.File;
 
+import org.libsdl.app.ImmersiveSDLActivity;
 import org.libsdl.app.SDLActivity;
+import org.libsdl.app.SDLSurface;
 
 /**
  * App entry point: a thin subclass of SDL's SDLActivity (ADR 0007).
@@ -21,7 +25,7 @@ import org.libsdl.app.SDLActivity;
  * (ADR 0008, 0016). A touch gamepad overlay makes it playable without a keyboard (ADR 0009, 0017);
  * its gear button opens a layout / key mapping editor that pauses the game (ADR 0022).
  */
-public class GameActivity extends SDLActivity {
+public class GameActivity extends ImmersiveSDLActivity {
     private static final String TAG = "RPGRunner";
 
     private final KeyInjector keys = new KeyInjector();
@@ -73,6 +77,28 @@ public class GameActivity extends SDLActivity {
         releaseVirtualKeys();
         SDLActivity.mNextNativeState = SDLActivity.NativeState.PAUSED;
         SDLActivity.handleNativeState();
+    }
+
+    /**
+     * SDL resumes the engine on every surface change (e.g. a rotation). While the editor is
+     * open the game must stay paused: SDL only resumes with window focus, so hide it from SDL
+     * for that call. The surface still gets its new size. ADR 0023.
+     */
+    @Override
+    protected SDLSurface createSDLSurface(Context context) {
+        return new SDLSurface(context) {
+            @Override
+            public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
+                boolean editing = editor != null && editor.isOpen();
+                boolean focus = SDLActivity.mHasFocus;
+                if (editing) SDLActivity.mHasFocus = false;
+                try {
+                    super.surfaceChanged(holder, format, width, height);
+                } finally {
+                    if (editing) SDLActivity.mHasFocus = focus;
+                }
+            }
+        };
     }
 
     /** SDL's own focus-gained path: resumes the engine (if we are resumed and focused). */

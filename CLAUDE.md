@@ -36,7 +36,7 @@ Do not assume global `$ANDROID_HOME`; export it per-shell: `export ANDROID_HOME=
 ```
 CLAUDE.md
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0022)
+docs/adr/                # MADR architecture decision records (0001-0023)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # JDK17 pin + AndroidX
 settings.gradle, build.gradle
@@ -47,6 +47,7 @@ app/
   src/main/java/.../GameInstaller.java  # assets/game -> filesDir/game, keeps saves (ADR 0016)
   src/main/java/.../TouchGamepadView.java, KeyInjector.java  # touch pad -> SDL keys (ADR 0017, 0020)
   src/main/java/.../GamepadConfig.java, GamepadEditor.java   # gear: user keys + layout (ADR 0022)
+  src/main/java/org/libsdl/app/ImmersiveSDLActivity.java     # always-immersive bridge (ADR 0023)
   src/main/game-overlay/                # mkxp.json + android/compat.rb, added to the game (ADR 0018)
   jni/                                  # native build: ndk-build via Gradle (ADR 0011)
     Application.mk                      # c++_static + 16KB page alignment
@@ -139,8 +140,9 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
 - **Touch buttons A B C X Y Z L R press VX Ace's default keys** LShift X Z A S D Q W (user's
   choice, all RGSS versions) — ADR 0020. On XP games mkxp-z reads Z as button **A**, so touch
   C ≠ RGSS C there; in Drekirokr touch can't confirm menus (known, accepted for now).
-  Portrait tap coords (default layout): C (948,1653) B (793,1653) A (637,1653) Z (948,1489)
-  Y (793,1489) X (637,1489) L (157,423) R (923,423) gear (540,423); D-pad centre (259,1535).
+  Portrait tap coords (default layout, immersive 1080x1920): C (948,1779) B (793,1779)
+  A (637,1779) Z (948,1615) Y (793,1615) X (637,1615) L (157,455) R (923,455) gear (540,455);
+  D-pad centre (259,1661). Landscape (1920x1080): gear (120,192), C (1818,970).
 - **The player can remap buttons and move/remove/add controls** via the gear (ADR 0022), saved in
   SharedPreferences `touch_pad`. Coordinates above assume the defaults: if taps miss, open the
   gear → Reset, or `pm clear` (also wipes `files/`, i.e. saves). The editor pauses SDL itself;
@@ -152,6 +154,11 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
   (ADR 0021). FluidSynth logs to logcat tag `fluidsynth`.
 - **ndk-build doesn't rebuild on flag changes:** after editing `LOCAL_CFLAGS` in `mkxp-z.mk`,
   delete `app/build/intermediates/cxx/*/*/obj/local/<abi>/objs/main` or the old objects are reused.
+- **Rotation / fullscreen (ADR 0023):** always immersive via `ImmersiveSDLActivity` (SDL drops
+  fullscreen on every pause → bars flash → surface change → SDL resumes). In landscape the pad
+  shrinks into the side bars when they're wide enough; controls over the picture draw faint.
+  Rotate the AVD with `adb emu sensor set acceleration 9.81:0:0` (landscape) / `0:9.81:0`
+  (portrait) after `settings put system accelerometer_rotation 1`; `wm size 1080x2400` = 20:9.
 - Ruby `$stderr`/`puts` from game scripts don't reach logcat; probes should write a file.
 - mkxp-z/physfs needs a **writable path** for saves/config → we use `filesDir` (ADR 0008).
 
