@@ -1,6 +1,7 @@
 # 0020. Touch pad buttons press RPG Maker VX Ace's default keys
 
-- Status: accepted (supersedes ADR 0019; extends ADR 0017)
+- Status: accepted (supersedes ADR 0019; extends ADR 0017). The keys are now the *defaults*;
+  the player can remap each button (ADR 0022).
 - Date: 2026-12-06
 
 ## Context and Problem Statement

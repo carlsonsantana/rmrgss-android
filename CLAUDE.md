@@ -36,7 +36,7 @@ Do not assume global `$ANDROID_HOME`; export it per-shell: `export ANDROID_HOME=
 ```
 CLAUDE.md
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0021)
+docs/adr/                # MADR architecture decision records (0001-0022)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # JDK17 pin + AndroidX
 settings.gradle, build.gradle
@@ -46,6 +46,7 @@ app/
   src/main/java/.../GameActivity.java   # thin, extends SDL's SDLActivity (ADR 0007)
   src/main/java/.../GameInstaller.java  # assets/game -> filesDir/game, keeps saves (ADR 0016)
   src/main/java/.../TouchGamepadView.java, KeyInjector.java  # touch pad -> SDL keys (ADR 0017, 0020)
+  src/main/java/.../GamepadConfig.java, GamepadEditor.java   # gear: user keys + layout (ADR 0022)
   src/main/game-overlay/                # mkxp.json + android/compat.rb, added to the game (ADR 0018)
   jni/                                  # native build: ndk-build via Gradle (ADR 0011)
     Application.mk                      # c++_static + 16KB page alignment
@@ -138,8 +139,12 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
 - **Touch buttons A B C X Y Z L R press VX Ace's default keys** LShift X Z A S D Q W (user's
   choice, all RGSS versions) — ADR 0020. On XP games mkxp-z reads Z as button **A**, so touch
   C ≠ RGSS C there; in Drekirokr touch can't confirm menus (known, accepted for now).
-  Portrait tap coords: C (948,1653) B (793,1653) A (637,1653) Z (948,1489) Y (793,1489)
-  X (637,1489) L (157,423) R (923,423); D-pad centre (259,1535).
+  Portrait tap coords (default layout): C (948,1653) B (793,1653) A (637,1653) Z (948,1489)
+  Y (793,1489) X (637,1489) L (157,423) R (923,423) gear (540,423); D-pad centre (259,1535).
+- **The player can remap buttons and move/remove/add controls** via the gear (ADR 0022), saved in
+  SharedPreferences `touch_pad`. Coordinates above assume the defaults: if taps miss, open the
+  gear → Reset, or `pm clear` (also wipes `files/`, i.e. saves). The editor pauses SDL itself;
+  `GameActivity.onWindowFocusChanged` must keep ignoring focus-gained while it is open.
 - **The game is a custom-mkxp-z Windows build:** never edit `game/`; fix incompatibilities in
   `app/src/main/game-overlay/android/compat.rb` (Ruby preload) — ADR 0018. Its saves live in
   `files/appdata/Drekirokr/` (APPDATA), not `files/game/`.

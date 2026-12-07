@@ -45,6 +45,7 @@ Input::Up/Down/Left/Right, C, B, A. No native code changed.
   extended input) may need extra buttons, which is a small change in `TouchGamepadView`.
 - Bad: no in-game way to exit except the game's own menu. Revisit if a game has no Quit.
 - Layout is fixed (proportional to the short side); no user customisation yet.
+  (Superseded: the player can edit the layout and keys, ADR 0022.)
 
 ## More Information
 

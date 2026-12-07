@@ -23,6 +23,16 @@ ADR 0018 explains how it runs on upstream mkxp-z.
   `files/appdata/Drekirokr/Slots/Quickslot.rxdata`; cold restart → Continue → load OK.
   check-symbols PASS.
 
+### Done (2026-12-07): touch pad editor — key mapping + layout (ADR 0022)
+- New **gear button** (portrait: between L and R at (540,423); landscape: under L). It opens an
+  editor that **pauses the game** (SDL native pause): drag to move a control, tap it to change
+  its key (buttons) or remove it; panel Add (only controls not on screen) / Reset / Done;
+  Back = Done. The gear can't be removed. Saved in SharedPreferences `touch_pad`, positions per
+  orientation. New classes `GamepadConfig`, `GamepadEditor`; `TouchGamepadView` reworked.
+- Verified on `rpgtest` (touch only): every editor action, pause/resume in logcat, cold restart
+  keeps the layout, landscape, reset. **With C → Enter, Drekirokr's title menu and dialogue work
+  by touch.** check-symbols PASS.
+
 ### Done (2026-12-06, evening): MIDI music via FluidSynth (ADR 0021)
 - FluidSynth 2.5.7 (upstream mkxp-z's pin) built static by `make -C app/jni fluidsynth`
   (all drivers off, `osal=embedded`), linked into `libmain.so` with `-DSHARED_FLUID`.

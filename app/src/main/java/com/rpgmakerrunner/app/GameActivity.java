@@ -8,6 +8,7 @@ import android.view.InputDevice;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 
 import java.io.File;
 
@@ -17,13 +18,15 @@ import org.libsdl.app.SDLActivity;
  * App entry point: a thin subclass of SDL's SDLActivity (ADR 0007).
  * SDL loads the libraries below in order, then calls SDL_main() in the last one (mkxp-z).
  * The game baked into assets/game/ is extracted to <filesDir>/game before the engine starts
- * (ADR 0008, 0016). A touch gamepad overlay makes it playable without a keyboard (ADR 0009, 0017).
+ * (ADR 0008, 0016). A touch gamepad overlay makes it playable without a keyboard (ADR 0009, 0017);
+ * its gear button opens a layout / key mapping editor that pauses the game (ADR 0022).
  */
 public class GameActivity extends SDLActivity {
     private static final String TAG = "RPGRunner";
 
     private final KeyInjector keys = new KeyInjector();
     private TouchGamepadView gamepad;
+    private GamepadEditor editor;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,10 +44,40 @@ public class GameActivity extends SDLActivity {
 
         // Touch gamepad above the SDL surface (mLayout is null if the libraries failed to load).
         if (mLayout != null) {
-            gamepad = new TouchGamepadView(this, keys);
-            mLayout.addView(gamepad, new ViewGroup.LayoutParams(
+            FrameLayout overlay = new FrameLayout(this);
+            gamepad = new TouchGamepadView(this, keys, new GamepadConfig(this));
+            overlay.addView(gamepad, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            editor = new GamepadEditor(this, overlay, gamepad, gamepad.config(),
+                    new GamepadEditor.Host() {
+                        @Override
+                        public void onEditorOpened() {
+                            pauseGameForEditor();
+                        }
+
+                        @Override
+                        public void onEditorClosed() {
+                            resumeGameAfterEditor();
+                        }
+                    });
+            mLayout.addView(overlay, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
+    }
+
+    /**
+     * The game is frozen while the editor is open: the same SDL pause as going to Home
+     * (SDL blocks the engine's event loop until resumed). ADR 0022.
+     */
+    private void pauseGameForEditor() {
+        releaseVirtualKeys();
+        SDLActivity.mNextNativeState = SDLActivity.NativeState.PAUSED;
+        SDLActivity.handleNativeState();
+    }
+
+    /** SDL's own focus-gained path: resumes the engine (if we are resumed and focused). */
+    private void resumeGameAfterEditor() {
+        super.onWindowFocusChanged(hasWindowFocus());
     }
 
     /**
@@ -59,6 +92,16 @@ public class GameActivity extends SDLActivity {
             return super.dispatchKeyEvent(event);
         }
         int code = event.getKeyCode();
+        if (editor != null && editor.isOpen()) {
+            // Game paused: Back = Done; other keys must not queue up in SDL meanwhile.
+            if (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN) {
+                return super.dispatchKeyEvent(event);
+            }
+            if (code == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
+                editor.close();
+            }
+            return true;
+        }
         if (code == KeyEvent.KEYCODE_BACK) {
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
                 keys.down(KeyEvent.KEYCODE_ESCAPE);
@@ -80,6 +123,10 @@ public class GameActivity extends SDLActivity {
     /** No key may stay held while we are not in front (SDL also drops its own key state). */
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
+        if (hasFocus && editor != null && editor.isOpen()) {
+            // Back from an editor dialog (or Home): stay paused; Done resumes. ADR 0022.
+            return;
+        }
         super.onWindowFocusChanged(hasFocus);
         if (!hasFocus) {
             releaseVirtualKeys();
