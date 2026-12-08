@@ -35,6 +35,8 @@ Do not assume global `$ANDROID_HOME`; export it per-shell: `export ANDROID_HOME=
 
 ```
 CLAUDE.md
+README.md                # public overview + credits (keep the Credits table in sync with get_deps.sh)
+LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
 PROGRESS.md              # resume state — READ THIS FIRST each session
 docs/adr/                # MADR architecture decision records (0001-0024)
 local.properties         # sdk.dir (machine-local, gitignored)

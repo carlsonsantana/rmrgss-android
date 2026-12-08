@@ -1,0 +1,86 @@
+# RPG Runner
+
+Turns one **RPG Maker XP / VX / VX Ace** game into a standalone Android app. The game is packed
+into the APK and starts directly: no file browser, no copying files to the phone.
+
+The engine is [mkxp-z](https://github.com/mkxp-z/mkxp-z), an open-source reimplementation of
+RGSS (the Ruby game runtime of RPG Maker), cross-compiled from upstream with the Android NDK.
+
+## Features
+
+- **The game is inside the APK.** On first launch it's extracted to the app's private storage.
+  Saves persist across updates.
+- **On-screen touch gamepad** (D-pad + A B C X Y Z L R). Players can remap buttons and move,
+  add or remove controls (gear button). A physical keyboard or controller also works.
+- **Portrait and landscape**, always fullscreen. In landscape the pad moves to the side bars.
+- **MIDI music** via FluidSynth and the GeneralUser GS SoundFont.
+- **Windows-only games**: a Ruby compatibility layer
+  ([`compat.rb`](app/src/main/game-overlay/android/compat.rb)) emulates common Win32API calls,
+  so the game's own files are never modified.
+- **All four Android ABIs**: arm64-v8a, armeabi-v7a, x86_64, x86. minSdk 24 (Android 7.0).
+
+## No game included
+
+This repository contains **no game**. Put your game's folder (with `Game.ini`, `Data/`,
+`Graphics/`, `Audio/` …) at `game/` in the repo root. That folder is gitignored and gets
+packed into the APK at build time.
+
+Only publish an APK with a game you have the rights to distribute. That includes any RPG
+Maker RTP assets it uses, which have their own license terms.
+
+## Building
+
+Requires Linux, JDK 17, the Android SDK with NDK r25c (25.2.9519653) and CMake 3.22.1, plus
+meson/ninja. [`CLAUDE.md`](CLAUDE.md) lists the exact toolchain and commands.
+
+```bash
+export ANDROID_HOME=/path/to/android-sdk
+tools/host-tools.sh          # host bison + Ruby 3.1 (needed to cross-compile Ruby)
+app/jni/get_deps.sh          # fetch the pinned native sources
+make -C app/jni all-abis     # pre-build OpenSSL, Ruby, OpenAL, FluidSynth, … for every ABI
+./gradlew assembleDebug      # APK -> app/build/outputs/apk/debug/
+python3 -I tools/check-symbols.py   # check the .so files load on minSdk, right arch, 16 KB aligned
+```
+
+To try it without a game, build the RTP-free sample game:
+
+```bash
+host-tools/bin/ruby tools/make-sample-game.rb build/sample-game
+./gradlew assembleDebug -Prpg.gameDir=build/sample-game
+```
+
+The reasons behind each design choice are in [`docs/adr/`](docs/adr/).
+
+## Credits
+
+This project builds on the work of others:
+
+| Project | Role here | License |
+|---|---|---|
+| [mkxp-z](https://github.com/mkxp-z/mkxp-z) (from Ancurio's [mkxp](https://github.com/Ancurio/mkxp)) | The engine, built from upstream with [small patches](app/jni/patches/mkxp-z/) | GPL-2.0-or-later |
+| [mkxp-z-android-reworked](https://github.com/BookerRues9/mkxp-z-android-reworked) by BookerRues9 | Reference recipe: the native dependency build (`app/jni/Makefile`, several `*.mk` files) and pinned dependency versions are ported from it | GPL |
+| [mkxp-z-android](https://github.com/thehatkid/mkxp-z-android) by thehatkid | The original Android port of mkxp-z, which the reworked recipe grew from | — |
+| [SDL2](https://github.com/libsdl-org/SDL), SDL_image, SDL_ttf, [SDL_sound](https://github.com/icculus/SDL_sound) | Window, input, audio, the Android Java layer | zlib |
+| [mkxp-z's Ruby 3.1](https://github.com/mkxp-z/ruby) | The RGSS scripting runtime | Ruby / BSD-2-Clause |
+| [FluidSynth](https://github.com/FluidSynth/fluidsynth) + [gcem](https://github.com/kthohr/gcem) | MIDI playback | LGPL-2.1+ / Apache-2.0 |
+| [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) by S. Christian Collins | MIDI SoundFont (fetched at build time, not in this repo) | GeneralUser GS License |
+| [OpenAL Soft](https://github.com/kcat/openal-soft) | Audio mixing | LGPL-2.0+ |
+| [OpenSSL](https://github.com/openssl/openssl) | Ruby's `openssl` extension | Apache-2.0 |
+| [PhysicsFS](https://github.com/icculus/physfs) | Game file system | zlib |
+| [pixman](https://gitlab.freedesktop.org/pixman/pixman), [libiconv](https://www.gnu.org/software/libiconv/), [uchardet](https://gitlab.freedesktop.org/uchardet/uchardet) | Graphics, text encoding | MIT / LGPL-2.1+ / MPL-1.1 |
+| [libogg, libvorbis, libtheora](https://xiph.org/), [theoraplay](https://github.com/icculus/theoraplay) | Ogg audio and video | BSD-3-Clause / zlib |
+
+None of these sources are stored in this repository. `app/jni/get_deps.sh` downloads them at
+their pinned versions, and each keeps its own license. If you distribute an APK, include their
+license notices and offer the corresponding source code, as the GPL requires.
+
+## License
+
+Copyright (C) 2026 Carlson Santana Cruz
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of
+the License, or (at your option) any later version. See [`LICENSE`](LICENSE).
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
