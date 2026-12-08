@@ -2,8 +2,6 @@ package com.rpgmakerrunner.app;
 
 import android.content.Context;
 import android.os.Bundle;
-import android.system.ErrnoException;
-import android.system.Os;
 import android.util.Log;
 import android.view.InputDevice;
 import android.view.KeyCharacterMap;
@@ -11,8 +9,6 @@ import android.view.KeyEvent;
 import android.view.SurfaceHolder;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-
-import java.io.File;
 
 import org.libsdl.app.ImmersiveSDLActivity;
 import org.libsdl.app.SDLActivity;
@@ -34,20 +30,21 @@ public class GameActivity extends ImmersiveSDLActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // mkxp-z reads the game directory from $SRCDIR (on __linux__, which includes Android)
-        // before falling back to SDL_GetBasePath(), which SDL2 doesn't support on Android.
-        // The game lives in <filesDir>/game (ADR 0008); it must be set before SDL_main runs.
-        File gameDir = GameInstaller.gameDir(this);
-        try {
-            Os.setenv("SRCDIR", gameDir.getAbsolutePath(), true);
-        } catch (ErrnoException e) {
-            Log.e(TAG, "setenv SRCDIR failed", e);
-        }
-        Log.i(TAG, "SRCDIR=" + gameDir.getAbsolutePath());
         super.onCreate(savedInstanceState);
 
-        // Touch gamepad above the SDL surface (mLayout is null if the libraries failed to load).
+        // mLayout is null if the native libraries failed to load.
         if (mLayout != null) {
+            // mkxp-z reads the game directory from $SRCDIR (on __linux__, which includes Android)
+            // before falling back to SDL_GetBasePath(), which SDL2 doesn't support on Android.
+            // The game lives in <filesDir>/game (ADR 0008); it must be set before SDL_main runs
+            // (SDL thread, after onCreate). Set through SDL's JNI, not android.system.Os.setenv:
+            // the variable must land in the environment of the libc the native libs use. Under
+            // ARM translation (native bridge) that is a separate guest libc (ADR 0024).
+            String gameDir = GameInstaller.gameDir(this).getAbsolutePath();
+            SDLActivity.nativeSetenv("SRCDIR", gameDir);
+            Log.i(TAG, "SRCDIR=" + gameDir);
+
+            // Touch gamepad above the SDL surface.
             FrameLayout overlay = new FrameLayout(this);
             gamepad = new TouchGamepadView(this, keys, new GamepadConfig(this));
             overlay.addView(gamepad, new FrameLayout.LayoutParams(

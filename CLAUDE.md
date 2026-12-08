@@ -25,7 +25,7 @@ We mine two existing ports **as reference recipes only**:
 | build-tools / platform | `36.0.0` / `android-36` |
 | Gradle / AGP | wrapper **8.13** / **8.13.2** — ADR 0010 · app id `com.rpgmakerrunner.app` |
 | Build JDK | **JDK 17**, picked by `gradle/gradle-daemon-jvm.properties` (`toolchainVersion=17`) — ADR 0006 |
-| Primary ABI | **x86_64** first (ADR 0004); add `arm64-v8a` later for phones |
+| ABIs | **all four**: x86_64, arm64-v8a, x86, armeabi-v7a (ADR 0024); x86_64 = dev/test ABI (ADR 0004) |
 | Test device | AVD `rpgtest` (android-30 google_apis x86_64), stored in `./.avd` → `export ANDROID_AVD_HOME="$PWD/.avd"` |
 | meson/ninja | meson 1.12.1 + ninja 1.13.2 in `./build-tools-venv` (put `./build-tools-venv/bin` on PATH) |
 
@@ -36,7 +36,7 @@ Do not assume global `$ANDROID_HOME`; export it per-shell: `export ANDROID_HOME=
 ```
 CLAUDE.md
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0023)
+docs/adr/                # MADR architecture decision records (0001-0024)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # JDK17 pin + AndroidX
 settings.gradle, build.gradle
@@ -53,7 +53,7 @@ app/
     Application.mk                      # c++_static + 16KB page alignment
     Android.mk                          # includes SDL2/Android.mk + per-dep *.mk + main module
     get_deps.sh                         # fetches pinned sources (versions = recipe deps.json)
-    Makefile                            # pre-builds autotools/CMake deps -> build-$(ABI)/ (ADR 0012)
+    Makefile                            # pre-builds autotools/CMake deps -> build-$(ABI)/ (ADR 0012, 0024)
     *.mk, prebuilt.mk, generated/       # per-dep ndk-build modules / wrappers of pre-built libs
     mkxp-z.mk, theoraplay.mk            # engine -> libmain.so (upstream dev, pinned; ADR 0013)
     gen_mkxpz.py -> gen-mkxp-z/         # embedded shaders/assets + git-hash.h (gitignored output)
@@ -62,7 +62,7 @@ app/
     SDL2/, ruby/, mkxp-z/, fluidsynth/, ...  # fetched sources (gitignored)
     soundfont/                          # GeneralUser GS .sf2 -> <game>/android/ (ADR 0021, gitignored)
 tools/host-tools.sh                     # builds ./host-tools (bison, Ruby 3.1.7), gitignored
-tools/check-symbols.py                  # APK gate: symbols resolve at minSdk, arch, 16KB align
+tools/check-symbols.py                  # APK gate (every ABI in the APK): symbols at minSdk, arch, 16KB align
 game/                                   # THE game (user-supplied, never modified) -> APK assets/game/
 tools/sample-game/*.rb + make-sample-game.rb  # RTP-free RGSS1 test fixture -> build/sample-game (ADR 0014)
 tools/keypress.sh                       # held key presses on the emulator (root sendevent)
@@ -76,10 +76,12 @@ export ANDROID_HOME="$PWD/android-sdk"
 # one-time setup (all three are required before the first Gradle build)
 tools/host-tools.sh                 # host bison + Ruby 3.1.7 -> ./host-tools (ADR 0012)
 app/jni/get_deps.sh                 # fetch pinned native sources
-make -C app/jni ABI=x86_64          # pre-build pixman/iconv/OpenAL/OpenSSL/FluidSynth/Ruby -> app/jni/build-x86_64
+make -C app/jni all-abis            # pre-build pixman/iconv/OpenAL/OpenSSL/FluidSynth/Ruby -> app/jni/build-<abi>
+                                    # (one ABI: make -C app/jni ABI=x86_64|arm64-v8a|x86|armeabi-v7a)
 # build everything (Java + ndk-build native) — APK lands in app/build/outputs/apk/debug/
-./gradlew assembleDebug
-# gate: every .so loadable on minSdk 24 (strong symbols resolve), x86_64, 16 KB aligned
+./gradlew assembleDebug                     # all four ABIs (ADR 0024)
+./gradlew assembleDebug -Prpg.abis=x86_64   # fast dev build: emulator ABI only
+# gate: every .so of every ABI loadable on minSdk 24 (strong symbols resolve), right arch, 16 KB aligned
 python3 -I tools/check-symbols.py
 # install + launch + logs
 $ANDROID_HOME/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -89,7 +91,7 @@ $ANDROID_HOME/platform-tools/adb logcat | grep -iE 'mkxp|SDL|RGSS|AndroidRuntime
 host-tools/bin/ruby tools/make-sample-game.rb build/sample-game && ./gradlew assembleDebug -Prpg.gameDir=build/sample-game
 tools/keypress.sh DOWN ENTER ESC                    # real held keys; NOT `adb shell input keyevent`
 # emulator
-$ANDROID_HOME/emulator/emulator -avd <name> &
+$ANDROID_HOME/emulator/emulator -avd rpgtest -no-window -no-audio &   # -no-window when there is no X display
 ```
 
 ## The working method: milestone ladder (test every step)
@@ -105,7 +107,7 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
 - **M5** engine runs sample game sideloaded; keyboard input works
 - **M6** bake game into `assets/`, first-launch extractor → `filesDir`, standalone + saves persist
 - **M7** on-screen touch gamepad; playable with no keyboard
-- **M8** (follow-on) real game + arm64-v8a
+- **M8** (follow-on) real game + arm64-v8a (all four ABIs build: ADR 0024)
 
 ## Known pitfalls
 
@@ -125,7 +127,14 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
 - 64-bit ABIs require **minSdk ≥ 21**. Recipe uses **`c++_static`** (not `libc++_shared`).
 - Reworked recipe enforces **16KB page alignment** via linker flags — keep them.
 - **compileSdk 36 → AGP 8.13.2 on Gradle 8.13** (ADR 0010), run under JDK 17 (not a newer JDK). Use `prop = value` syntax in Groovy DSL.
-- An **x86_64 engine only runs on an x86_64 device/emulator** — arm `.so` won't load here.
+- **ABIs (ADR 0024):** `rpgtest` runs x86_64 and x86 natively and ARM through `libndk_translation`,
+  which can't run our ARM builds far (arm64: unimplemented `fcvtzs`; armv7: random crashes). ARM
+  needs a real device. `adb install -r --abi X` does **not** change an installed app's ABI:
+  build a single-ABI APK (`-Prpg.abis=X`), back up data, `adb uninstall`, install, check
+  `dumpsys package … | grep primaryCpuAbi`.
+- **Env vars for native code:** set them with `SDLActivity.nativeSetenv` (after `super.onCreate`),
+  never `android.system.Os.setenv`. Under ARM translation the native libs have their own libc
+  environment, so mkxp-z wouldn't see `$SRCDIR` (ADR 0024).
 - **Key injection:** `adb shell input keyevent` (even `--longpress`) sends DOWN+UP at once and
   mkxp-z samples key state per frame, so taps are lost. Use `tools/keypress.sh` (root sendevent).
 - **mkxp-z is one-shot per process** (Ruby VM, PhysFS): `GameActivity.onDestroy` exits the

@@ -2,6 +2,17 @@ plugins {
     id 'com.android.application'
 }
 
+// ABIs packed into the APK (ADR 0024). Default: all four Android ABIs. Each needs its deps
+// pre-built first (`make -C app/jni ABI=<abi>`, or `make -C app/jni all-abis`).
+// Faster dev builds: -Prpg.abis=x86_64 (the emulator).
+def ALL_ABIS = ['x86_64', 'arm64-v8a', 'x86', 'armeabi-v7a']
+def rpgAbis = providers.gradleProperty('rpg.abis').getOrElse(ALL_ABIS.join(','))
+        .split(',').collect { it.trim() }.findAll { it }
+def badAbis = rpgAbis - ALL_ABIS
+if (badAbis || !rpgAbis) {
+    throw new GradleException("rpg.abis: unsupported ${badAbis ?: 'empty list'} (use ${ALL_ABIS.join(', ')})")
+}
+
 android {
     namespace = 'com.rpgmakerrunner.app'
     compileSdk = 36
@@ -15,7 +26,7 @@ android {
         versionName = "0.1"
 
         ndk {
-            abiFilters += 'x86_64'  // ADR 0004: x86_64 first; arm64-v8a at M8
+            abiFilters.addAll(rpgAbis)  // ADR 0004, 0024
         }
 
         externalNativeBuild {

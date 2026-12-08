@@ -2,12 +2,14 @@
 # OpenSSL's Configure) into app/jni/build-$(ABI)/{lib,include}. ndk-build then wraps them
 # as PREBUILT_* modules (pixman.mk, libiconv.mk, openal.mk, openssl.mk, ruby.mk). ADR 0012.
 #
-# Ported from BookerRues9/mkxp-z-android-reworked (GPL-3.0), trimmed to 64-bit ABIs.
+# Ported from BookerRues9/mkxp-z-android-reworked (GPL-3.0). ABIs: x86_64, arm64-v8a, x86,
+# armeabi-v7a (ADR 0024). `make all-abis` builds the four in turn.
 #
 # Usage (from repo root):
 #   tools/host-tools.sh                  # once: host bison + Ruby 3.1
 #   app/jni/get_deps.sh                  # once: fetch sources
-#   make -C app/jni ABI=x86_64           # or ABI=arm64-v8a (M8)
+#   make -C app/jni ABI=x86_64           # or arm64-v8a / x86 / armeabi-v7a
+#   make -C app/jni all-abis             # all four
 
 ROOT      := $(abspath $(CURDIR)/../..)
 SDK       ?= $(ROOT)/android-sdk
@@ -30,11 +32,23 @@ else ifeq ($(ABI), arm64-v8a)
 	HOST       := aarch64-linux-android
 	CROSSFLAGS := -march=armv8-a
 	OPENSSL_TARGET := android-arm64
+else ifeq ($(ABI), x86)
+	HOST       := i686-linux-android
+	# The Android x86 ABI guarantees SSSE3 (NDK default for i686 too).
+	CROSSFLAGS := -march=i686 -mssse3 -mfpmath=sse
+	OPENSSL_TARGET := android-x86
+else ifeq ($(ABI), armeabi-v7a)
+	# configure's --host triple; the NDK's clang wrappers are named armv7a-linux-androideabi*.
+	HOST       := arm-linux-androideabi
+	CLANG_TRIPLE := armv7a-linux-androideabi
+	CROSSFLAGS := -march=armv7-a -mthumb -mfloat-abi=softfp -mfpu=neon
+	OPENSSL_TARGET := android-arm
 else
-$(error Unsupported ABI '$(ABI)' (use x86_64 or arm64-v8a))
+$(error Unsupported ABI '$(ABI)' (use x86_64, arm64-v8a, x86 or armeabi-v7a))
 endif
+CLANG_TRIPLE ?= $(HOST)
 
-PREFIX       := $(HOST)$(API)
+PREFIX       := $(CLANG_TRIPLE)$(API)
 BUILD_PREFIX := $(CURDIR)/build-$(ABI)
 INCDIR       := $(BUILD_PREFIX)/include
 LIBDIR       := $(BUILD_PREFIX)/lib
@@ -130,9 +144,13 @@ RUBY_ARGS := \
 	--with-out-ext=readline,dbm,gdbm,win32,win32ole,fiddle \
 	--without-gmp
 
-.PHONY: all init check-host cpufeatures pixman iconv openal openssl fluidsynth ruby mkxpz-gen clean
+.PHONY: all all-abis init check-host cpufeatures pixman iconv openal openssl fluidsynth ruby mkxpz-gen clean
 
 all: pixman iconv openal openssl fluidsynth ruby mkxpz-gen
+
+ALL_ABIS := x86_64 arm64-v8a x86 armeabi-v7a
+all-abis:
+	for a in $(ALL_ABIS); do $(MAKE) ABI=$$a all || exit 1; done
 
 # -------------------- mkxp-z generated sources (ABI-independent) --------------------
 # Embedded shaders/assets + git-hash.h that upstream's meson would generate (ADR 0013).

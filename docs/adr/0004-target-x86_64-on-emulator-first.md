@@ -1,6 +1,6 @@
 # 0004. Target x86_64 first and verify on the existing emulator
 
-- Status: accepted
+- Status: accepted; extended by ADR 0024 (all four ABIs built, x86_64 still the dev/test ABI)
 - Date: 2026-12-03
 
 ## Context and Problem Statement

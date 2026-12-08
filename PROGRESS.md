@@ -23,6 +23,18 @@ ADR 0018 explains how it runs on upstream mkxp-z.
   `files/appdata/Drekirokr/Slots/Quickslot.rxdata`; cold restart → Continue → load OK.
   check-symbols PASS.
 
+### Done (2026-12-07, evening): all four ABIs — x86_64, arm64-v8a, x86, armeabi-v7a (ADR 0024)
+- `make -C app/jni all-abis` pre-builds deps for all four (new x86 / armeabi-v7a cases in the
+  Makefile). Gradle packs all four by default; `-Prpg.abis=x86_64` for fast dev builds.
+  `check-symbols.py` checks every ABI in the APK (ELF32 for 32-bit). APK ~338 MB (was ~250).
+- Fix: `$SRCDIR` now set via `SDLActivity.nativeSetenv` (was `Os.setenv`), so it reaches the
+  engine under ARM translation (separate guest libc environment).
+- Verified on `rpgtest`: check-symbols PASS ×4. x86_64 boots the game; **x86 (32-bit, native)**:
+  title → Continue → save loads → map + dialogue. ARM runs only through the emulator's
+  `libndk_translation`: armeabi-v7a boots and draws the welcome screen, then crashes at random
+  (translator); arm64 boots the engine, then the translator hits unimplemented `fcvtzs`.
+  **ARM still needs a real device test.**
+
 ### Done (2026-12-07, later): rotation polish — immersive fullscreen + adaptive pad (ADR 0023)
 - Rotation already worked (SDL `FULL_USER`). Now: **no system bars** (overlay `mkxp.json`
   `fullscreen: true` + `org.libsdl.app.ImmersiveSDLActivity` forcing every SDL window style to
@@ -83,7 +95,8 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 1. ~~MIDI~~ done (ADR 0021). Listen to it on real hardware.
 2. Custom-engine fidelity: extra wave modes, Plane waves, downscaling are approximated
    (ADR 0018). Port the real C++ if the engine source becomes available.
-3. arm64-v8a (`abiFilters`, `make -C app/jni ABI=arm64-v8a`), real-device perf check.
+3. ~~arm64-v8a~~ all four ABIs build (ADR 0024). Left: run arm64-v8a / armeabi-v7a on a real
+   phone (the emulator's ARM translator can't), real-device perf check.
 4. Release: app name/icon (still "RPG Runner"), release signing, AAB + asset pack (>200 MB).
 5. Keep playing deeper (battles, shops, world map, config screen) to flush remaining shim gaps.
 
