@@ -40,7 +40,8 @@ LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recip
 PROGRESS.md              # resume state — READ THIS FIRST each session
 docs/adr/                # MADR architecture decision records (0001-0024)
 local.properties         # sdk.dir (machine-local, gitignored)
-gradle.properties        # JDK17 pin + AndroidX
+gradle.properties        # daemon + AndroidX settings
+gradle/gradle-daemon-jvm.properties  # daemon runs on JDK 17 (ADR 0006)
 settings.gradle, build.gradle
 app/
   build.gradle
@@ -128,7 +129,7 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
   to `build-$(ABI)/lib/pkgconfig` and disable desktop backends (OpenAL).
 - 64-bit ABIs require **minSdk ≥ 21**. Recipe uses **`c++_static`** (not `libc++_shared`).
 - Reworked recipe enforces **16KB page alignment** via linker flags — keep them.
-- **compileSdk 36 → AGP 8.13.2 on Gradle 8.13** (ADR 0010), run under JDK 17 (not a newer JDK). Use `prop = value` syntax in Groovy DSL.
+- **compileSdk 36 → AGP 8.13.2 on Gradle 8.13** (ADR 0010), run under JDK 17 (the daemon finds an installed JDK 17 itself, whatever `JAVA_HOME` is). Use `prop = value` syntax in Groovy DSL.
 - **ABIs (ADR 0024):** `rpgtest` runs x86_64 and x86 natively and ARM through `libndk_translation`,
   which can't run our ARM builds far (arm64: unimplemented `fcvtzs`; armv7: random crashes). ARM
   needs a real device. `adb install -r --abi X` does **not** change an installed app's ABI:

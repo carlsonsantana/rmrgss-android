@@ -26,6 +26,9 @@ criteria (`toolchainVersion=17` in `gradle/gradle-daemon-jvm.properties`, Gradle
 daemon run on any locally installed JDK 17, whatever the system default or `JAVA_HOME` is, so a
 change of default JDK doesn't silently break builds and the repo holds no machine-specific path.
 
+Revised 2026-12-08: originally pinned with `org.gradle.java.home=<absolute JDK path>` in
+`gradle.properties`; replaced because that path differs per machine (and per distro).
+
 ### Consequences
 
 - Good: stable, well-supported AGP builds; insulated from system JDK drift.
@@ -34,4 +37,5 @@ change of default JDK doesn't silently break builds and the repo holds no machin
 
 ## More Information
 
-Set in `gradle/gradle-daemon-jvm.properties`: `toolchainVersion=17`.
+Set in `gradle/gradle-daemon-jvm.properties`: `toolchainVersion=17`. Verified 2026-12-08:
+launched with `JAVA_HOME` set to a newer JDK, the daemon still runs on JDK 17 and `assembleDebug` passes.
