@@ -35,6 +35,23 @@ ADR 0018 explains how it runs on upstream mkxp-z.
   (translator); arm64 boots the engine, then the translator hits unimplemented `fcvtzs`.
   **ARM still needs a real device test.** → done 2026-12-10, see below.
 
+### Done (2026-12-10): second game — Casia (stock RPG Maker XP, RGSS 1.04)
+- User replaced `game/` with **Casia** (stock XP scripts + community scripts, 103 MIDI files)
+  to test MIDI. Two generic fixes in `compat.rb`:
+  - `ENV["SystemRoot"]`/`WINDIR` → `files/windows`, its `Fonts` → symlink to the game's `Fonts/`.
+    Wachunga's "Auto font install" crashed on `nil + '\Fonts\\'` before the title.
+  - `Object#type` (Ruby 1.8 alias of `#class`) restored when `RGSS_VERSION` is undefined (XP/VX).
+    The caterpillar script's `nil.type` crashed on the first step/menu.
+- Verified on `rpgtest`, touch only: title → New Game → intro choice → dialogue → walk →
+  menu (B) → save screen (opened by probe, like a save-point event) → `files/game/Save1.rxdata`
+  → cold restart → Continue → loads at the saved tile. On this XP game touch **C confirms** menus.
+  **MIDI:** probe teleport to the Beach (map 22) → autoplay `020-Field03.mid`, `Audio.bgm_pos`
+  advances in real time, no FluidSynth errors. MIDI first appears at the Pub (map 8) / Beach;
+  early scenes use MP3/OGG. check-symbols PASS ×4.
+- Docs (`CLAUDE.md`, ADR 0020 notes) still describe Drekirokr as THE game.
+- **Real phone (Galaxy A32):** Casia's MIDI game-over ME (`006-Defeat02.mid`) plays — FluidSynth +
+  GeneralUser GS confirmed by ear.
+
 ### Done (2026-12-10): runs on a real ARM phone
 - User tested on a **Samsung Galaxy A32** (arm64 SoC; installs the arm64-v8a libs from the
   four-ABI APK): **the game runs.** armeabi-v7a on real hardware is still untested.
@@ -68,7 +85,8 @@ ADR 0018 explains how it runs on upstream mkxp-z.
   real time, no FluidSynth errors; A/B with a missing `.sf2` logs "Failed to load SoundFont" +
   "No preset found" and RSS 169 vs 228 MB → SoundFont is loaded. Real game boots normally.
   check-symbols PASS. APK ~250 MB, extraction ~3.5–4.3 s.
-- Not verified by ear: the emulator runs `-no-audio`. Listen on a real device.
+- ~~Not verified by ear~~ → **heard on a real phone** (Galaxy A32, Casia's `006-Defeat02.mid`
+  game-over ME, 2026-12-10).
 
 ### Done (2026-12-06, later): touch buttons press VX Ace default keys (ADR 0020, supersedes 0019)
 - User: goal is *any* RPG Maker game, not Drekirokr-specific input. Buttons now press
@@ -96,7 +114,7 @@ ADR 0018 explains how it runs on upstream mkxp-z.
   skipping the intro. Earlier presses are (correctly) ignored.
 
 ### Next
-1. ~~MIDI~~ done (ADR 0021). Listen to it on real hardware.
+1. ~~MIDI~~ done (ADR 0021), heard on a real phone (Galaxy A32, 2026-12-10).
 2. Custom-engine fidelity: extra wave modes, Plane waves, downscaling are approximated
    (ADR 0018). Port the real C++ if the engine source becomes available.
 3. ~~arm64-v8a~~ all four ABIs build (ADR 0024); **arm64-v8a runs on a real phone** (Galaxy A32,

@@ -157,6 +157,23 @@ ENV["APPDATA"] ||= File.expand_path("../appdata", Dir.pwd)
 ENV["LOCALAPPDATA"] ||= ENV["APPDATA"]
 Dir.mkdir(ENV["APPDATA"]) unless File.directory?(ENV["APPDATA"])
 
+# %SystemRoot% / %WINDIR% -> <filesDir>/windows. "Auto font install" scripts copy the game's
+# Fonts/*.ttf into %SystemRoot%\Fonts unless already there (and crash on a nil SystemRoot).
+# Its Fonts entry links to the game's own Fonts/ folder, which mkxp-z already loads, so those
+# fonts count as installed and the Windows install is skipped.
+ENV["SystemRoot"] ||= File.expand_path("../windows", Dir.pwd)
+ENV["WINDIR"] ||= ENV["SystemRoot"]
+begin
+  win = ENV["SystemRoot"]
+  Dir.mkdir(win) unless File.directory?(win)
+  fonts = File.join(win, "Fonts")
+  unless File.exist?(fonts) || File.symlink?(fonts)
+    game_fonts = File.expand_path("Fonts", Dir.pwd)
+    File.directory?(game_fonts) ? File.symlink(game_fonts, fonts) : Dir.mkdir(fonts)
+  end
+rescue SystemCallError
+end
+
 # Replaces mkxp-z's MiniFFI-based Win32API (absent on Android). Constructor/call signature
 # matches RGSS: Win32API.new(dll, func, imports, export).call(*args).
 class Win32API
@@ -178,6 +195,18 @@ class Win32API
   alias Call call
 end
 MiniFFI = Win32API unless defined?(MiniFFI)
+
+# Ruby 1.8 (RPG Maker XP / VX) had Object#type, an alias of #class, removed in 1.9. XP scripts
+# still call it, e.g. a caterpillar script's `case @move_list[i].type` on empty (nil) slots:
+# NilClass on 1.8, NoMethodError here. mkxp-z defines RGSS_VERSION only for VX Ace (Ruby 1.9).
+# Classes with their own #type (Weather#type, ...) override this one.
+unless defined?(RGSS_VERSION)
+  class Object
+    def type
+      self.class
+    end
+  end
+end
 
 # ---------------------------------------------------------------------------------------------
 # Engine extensions of the game's custom Windows mkxp-z build, missing from upstream (ADR 0018).
