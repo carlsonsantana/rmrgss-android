@@ -52,6 +52,11 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - **Real phone (Galaxy A32):** Casia's MIDI game-over ME (`006-Defeat02.mid`) plays — FluidSynth +
   GeneralUser GS confirmed by ear.
 
+### Done (2026-12-12): M3 smoke test removed
+- Last run of `app/jni/smoke/deps_check.c` (x86_64, sources unchanged, built outside the tree):
+  **14/14 pass**. Then removed (user's call): the game + `check-symbols.py` cover it; a new,
+  targeted check gets written if a dependency breaks. Old one in git history (ADR 0013 note).
+
 ### Done (2026-12-10): runs on a real ARM phone
 - User tested on a **Samsung Galaxy A32** (arm64 SoC; installs the arm64-v8a libs from the
   four-ABI APK): **the game runs.** armeabi-v7a → done 2026-12-12, see below.

@@ -17,8 +17,4 @@ include $(L_PATH)/theoraplay.mk
 include $(L_PATH)/prebuilt.mk
 
 # libmain.so = the mkxp-z engine (ADR 0013).
-# The M2/M3 smoke test (app/jni/smoke/) can replace it for debugging: swap the two lines.
 include $(L_PATH)/mkxp-z.mk
-
-# Touch pad helper: F13-F20 key events for the RPG Maker buttons (ADR 0019)
-# include $(L_PATH)/smoke/Android.mk

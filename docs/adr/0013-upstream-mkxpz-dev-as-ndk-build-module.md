@@ -116,3 +116,7 @@ allowed and reported. A negative run at API 21 correctly flags real misses.
 
 Related: 0001 (upstream), 0007 (SDLActivity), 0008 (filesDir), 0011 (ndk-build), 0012 (deps).
 The M2/M3 smoke test stays in `app/jni/smoke/` and can be swapped back in via `Android.mk`.
+
+**Update (2026-12-12):** the smoke test was removed. Its last run (x86_64, unchanged sources)
+passed 14/14; the game itself and `tools/check-symbols.py` cover the same ground day to day.
+If a dependency breaks, write a targeted check for that problem (the old one is in git history).

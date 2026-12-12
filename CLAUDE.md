@@ -61,7 +61,6 @@ app/
     mkxp-z.mk, theoraplay.mk            # engine -> libmain.so (upstream dev, pinned; ADR 0013)
     gen_mkxpz.py -> gen-mkxp-z/         # embedded shaders/assets + git-hash.h (gitignored output)
     patches/mkxp-z/*.patch              # our minimal Android fixes, applied by get_deps.sh
-    smoke/                              # M2/M3 smoke-test libmain.so (swap in via Android.mk to debug)
     SDL2/, ruby/, mkxp-z/, fluidsynth/, ...  # fetched sources (gitignored)
     soundfont/                          # GeneralUser GS .sf2 -> <game>/android/ (ADR 0021, gitignored)
 tools/host-tools.sh                     # builds ./host-tools (bison, Ruby 3.1.7), gitignored
