@@ -1,4 +1,4 @@
-package com.rpgmakerrunner.app;
+package br.com.carlsonsantana.gamedev.rmrgss;
 
 import android.content.Context;
 import android.content.SharedPreferences;

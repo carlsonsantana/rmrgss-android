@@ -68,7 +68,7 @@ arm64, x86 and arm".
   keeps the old ABI pinned (a v7a-only APK then fails with "Error deriving application ABI").
   What works: build a single-ABI APK (`-Prpg.abis=armeabi-v7a`), then `adb uninstall` (wipes
   data: back up `files/appdata` + `shared_prefs` first) and `adb install`. Check with
-  `dumpsys package com.rpgmakerrunner.app | grep primaryCpuAbi`.
+  `dumpsys package br.com.carlsonsantana.gamedev.rmrgss | grep primaryCpuAbi`.
 - The headless emulator needs `-no-window` here (no X auth). Wake it with
   `input keyevent KEYCODE_WAKEUP` or the activity gets paused right after launch.
 

@@ -11,7 +11,7 @@ bg.bitmap = Bitmap.new(W, H)
 H.times { |y| bg.bitmap.fill_rect(0, y, W, 1, Color.new(20, 30, 60 + y * 120 / H)) }
 bg.bitmap.font.size = 40
 bg.bitmap.font.bold = true
-bg.bitmap.draw_text(0, 70, W, 50, "RPG Runner Test Fixture", 1)
+bg.bitmap.draw_text(0, 70, W, 50, "RM RGSS Test Fixture", 1)
 bg.bitmap.font.size = 18
 bg.bitmap.font.bold = false
 bg.bitmap.draw_text(0, 125, W, 24, "Arrows: move   Enter/Space: select   Esc: cancel", 1)

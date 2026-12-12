@@ -1,4 +1,4 @@
-package com.rpgmakerrunner.app;
+package br.com.carlsonsantana.gamedev.rmrgss;
 
 import android.os.Handler;
 import android.os.Looper;

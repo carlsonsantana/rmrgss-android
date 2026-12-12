@@ -1,10 +1,10 @@
-package com.rpgmakerrunner.app;
+package br.com.carlsonsantana.gamedev.rmrgss;
 
-import static com.rpgmakerrunner.app.GamepadConfig.BUTTON_COUNT;
-import static com.rpgmakerrunner.app.GamepadConfig.COUNT;
-import static com.rpgmakerrunner.app.GamepadConfig.DPAD;
-import static com.rpgmakerrunner.app.GamepadConfig.LABELS;
-import static com.rpgmakerrunner.app.GamepadConfig.SETTINGS;
+import static br.com.carlsonsantana.gamedev.rmrgss.GamepadConfig.BUTTON_COUNT;
+import static br.com.carlsonsantana.gamedev.rmrgss.GamepadConfig.COUNT;
+import static br.com.carlsonsantana.gamedev.rmrgss.GamepadConfig.DPAD;
+import static br.com.carlsonsantana.gamedev.rmrgss.GamepadConfig.LABELS;
+import static br.com.carlsonsantana.gamedev.rmrgss.GamepadConfig.SETTINGS;
 
 import android.app.Activity;
 import android.app.AlertDialog;

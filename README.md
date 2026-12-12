@@ -1,4 +1,4 @@
-# RPG Runner
+# RM RGSS
 
 Turns one **RPG Maker XP / VX / VX Ace** game into a standalone Android app. The game is packed
 into the APK and starts directly: no file browser, no copying files to the phone.

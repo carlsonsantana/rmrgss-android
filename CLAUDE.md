@@ -1,4 +1,4 @@
-# CLAUDE.md — rpgmaker-runner
+# CLAUDE.md — rmrgss-android
 
 Guidance for Claude Code (and humans) working in this repo.
 
@@ -23,7 +23,7 @@ We mine two existing ports **as reference recipes only**:
 | NDK | `25.2.9519653` (r25c) — see ADR 0005 |
 | CMake | `android-sdk/cmake/3.22.1` |
 | build-tools / platform | `36.0.0` / `android-36` |
-| Gradle / AGP | wrapper **8.13** / **8.13.2** — ADR 0010 · app id `com.rpgmakerrunner.app` |
+| Gradle / AGP | wrapper **8.13** / **8.13.2** — ADR 0010 · app id `br.com.carlsonsantana.gamedev.rmrgss` |
 | Build JDK | **JDK 17**, picked by `gradle/gradle-daemon-jvm.properties` (`toolchainVersion=17`) — ADR 0006 |
 | ABIs | **all four**: x86_64, arm64-v8a, x86, armeabi-v7a (ADR 0024); x86_64 = dev/test ABI (ADR 0004) |
 | Test device | AVD `rpgtest` (android-30 google_apis x86_64), stored in `./.avd` → `export ANDROID_AVD_HOME="$PWD/.avd"` |

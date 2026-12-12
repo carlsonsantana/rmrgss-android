@@ -1,4 +1,4 @@
-package com.rpgmakerrunner.app;
+package br.com.carlsonsantana.gamedev.rmrgss;
 
 import android.content.Context;
 import android.os.Bundle;
@@ -22,7 +22,7 @@ import org.libsdl.app.SDLSurface;
  * its gear button opens a layout / key mapping editor that pauses the game (ADR 0022).
  */
 public class GameActivity extends ImmersiveSDLActivity {
-    private static final String TAG = "RPGRunner";
+    private static final String TAG = "rmrgss";
 
     private final KeyInjector keys = new KeyInjector();
     private TouchGamepadView gamepad;

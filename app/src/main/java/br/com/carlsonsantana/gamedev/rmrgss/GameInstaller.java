@@ -1,4 +1,4 @@
-package com.rpgmakerrunner.app;
+package br.com.carlsonsantana.gamedev.rmrgss;
 
 import android.content.Context;
 import android.content.pm.PackageInfo;
@@ -34,7 +34,7 @@ import java.util.Set;
  * - Crash-safe: the stamp is written last, so an interrupted extraction is redone next launch.
  */
 final class GameInstaller {
-    private static final String TAG = "RPGRunner";
+    private static final String TAG = "rmrgss";
     private static final String ASSET_ROOT = "game";
     /** Bookkeeping files live next to the game dir, not inside it, so the game can't see them. */
     private static final String STAMP = "game.stamp";

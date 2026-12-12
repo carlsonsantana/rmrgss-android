@@ -24,7 +24,7 @@ JDK 17 (ADR 0006), and a build-script language.
 
 Chosen: **AGP 8.13.2 + Gradle 8.13 (wrapper, `-bin`)**, Groovy DSL with `prop = value`
 assignment syntax (the space syntax is deprecated for Gradle 10). App namespace /
-applicationId **`com.rpgmakerrunner.app`**; plain `android.app.Activity`, **no AndroidX
+applicationId **`br.com.carlsonsantana.gamedev.rmrgss`**; plain `android.app.Activity`, **no AndroidX
 libraries** (SDLActivity doesn't need them).
 
 ### Consequences

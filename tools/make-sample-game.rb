@@ -19,5 +19,5 @@ FileUtils.mkdir_p(File.join(out, "Data"))
 File.binwrite(File.join(out, "Data", "Scripts.rxdata"), Marshal.dump(scripts))
 File.binwrite(File.join(out, "Game.ini"),
               "[Game]\r\nLibrary=RGSS104E.dll\r\nScripts=Data\\Scripts.rxdata\r\n" \
-              "Title=RPG Runner Test Fixture\r\nRTP1=\r\nRTP2=\r\nRTP3=\r\n")
+              "Title=RM RGSS Test Fixture\r\nRTP1=\r\nRTP2=\r\nRTP3=\r\n")
 puts "wrote #{out} (#{scripts.size} script(s))"

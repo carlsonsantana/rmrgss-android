@@ -125,7 +125,7 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 3. ~~arm64-v8a~~ all four ABIs build (ADR 0024); **arm64-v8a runs on a real phone** (Galaxy A32,
    2026-12-10); **armeabi-v7a runs on a real phone** (SM-G531H, 2026-12-12; old GPU drops some
    text/tiles, accepted). Left: real-device perf check.
-4. Release: app name/icon (still "RPG Runner"), release signing, AAB + asset pack (>200 MB).
+4. Release: app name/icon (still "RM RGSS"), release signing, AAB + asset pack (>200 MB).
 5. Keep playing deeper (battles, shops, world map, config screen) to flush remaining shim gaps.
 
 ### User answers (2026-12-06)
@@ -175,7 +175,7 @@ Ruby `$stderr`/`puts` do **not** reach logcat: for probes, write a file in `file
   (`Game.ini` + `Data/Scripts.rxdata`). Menu + pulsing cursor + status line + debug HUD
   (frame counter, held RGSS buttons).
 - Sideload: `adb push build/sample-game /data/local/tmp/` then
-  `adb shell "run-as com.rpgmakerrunner.app sh -c 'mkdir -p files/game && cp -r /data/local/tmp/sample-game/. files/game/'"`.
+  `adb shell "run-as br.com.carlsonsantana.gamedev.rmrgss sh -c 'mkdir -p files/game && cp -r /data/local/tmp/sample-game/. files/game/'"`.
 - **Key injection gotcha:** `adb shell input keyevent` (even `--longpress`, API 30) sends
   DOWN/UP in the same instant, and mkxp-z samples key *state* once per frame, so those taps are
   mostly lost. `adb emu event send` never reaches the kernel on this AVD. Use
@@ -249,7 +249,7 @@ Ruby `$stderr`/`puts` do **not** reach logcat: for probes, write a file in `file
   (compileSdk 36, minSdk 24, targetSdk 34, ndkVersion 25.2.9519653, abiFilters x86_64),
   manifest, placeholder `GameActivity` (plain Activity, shows "RPG Runner — M1 OK").
   Gradle wrapper 8.13. See ADR 0010.
-- Package / applicationId: `com.rpgmakerrunner.app`.
+- Package / applicationId: `br.com.carlsonsantana.gamedev.rmrgss`.
 - **Verified:** `./gradlew assembleDebug` BUILD SUCCESSFUL, zero deprecation warnings
   (`--warning-mode all`); `adb install` Success; `am start -W` Status ok (COLD, 581 ms);
   activity resumed; logcat `RPGRunner: GameActivity started`; screenshot shows the text.

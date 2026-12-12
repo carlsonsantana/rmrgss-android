@@ -14,12 +14,12 @@ if (badAbis || !rpgAbis) {
 }
 
 android {
-    namespace = 'com.rpgmakerrunner.app'
+    namespace = 'br.com.carlsonsantana.gamedev.rmrgss'
     compileSdk = 36
     ndkVersion = "25.2.9519653"   // ADR 0005
 
     defaultConfig {
-        applicationId = "com.rpgmakerrunner.app"
+        applicationId = "br.com.carlsonsantana.gamedev.rmrgss"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
