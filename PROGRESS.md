@@ -54,7 +54,12 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 
 ### Done (2026-12-10): runs on a real ARM phone
 - User tested on a **Samsung Galaxy A32** (arm64 SoC; installs the arm64-v8a libs from the
-  four-ABI APK): **the game runs.** armeabi-v7a on real hardware is still untested.
+  four-ABI APK): **the game runs.** armeabi-v7a → done 2026-12-12, see below.
+
+### Done (2026-12-12): armeabi-v7a runs on a real phone
+- User tested on a **Samsung SM-G531H** (32-bit ARM): **the game runs.** Some text and some
+  tiles don't draw — a limit of that phone's old GPU, accepted as is (user: status done).
+  All four ABIs have now run on real or emulated hardware.
 
 ### Done (2026-12-07, later): rotation polish — immersive fullscreen + adaptive pad (ADR 0023)
 - Rotation already worked (SDL `FULL_USER`). Now: **no system bars** (overlay `mkxp.json`
@@ -118,7 +123,8 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 2. Custom-engine fidelity: extra wave modes, Plane waves, downscaling are approximated
    (ADR 0018). Port the real C++ if the engine source becomes available.
 3. ~~arm64-v8a~~ all four ABIs build (ADR 0024); **arm64-v8a runs on a real phone** (Galaxy A32,
-   2026-12-10). Left: armeabi-v7a on real hardware, real-device perf check.
+   2026-12-10); **armeabi-v7a runs on a real phone** (SM-G531H, 2026-12-12; old GPU drops some
+   text/tiles, accepted). Left: real-device perf check.
 4. Release: app name/icon (still "RPG Runner"), release signing, AAB + asset pack (>200 MB).
 5. Keep playing deeper (battles, shops, world map, config screen) to flush remaining shim gaps.
 
