@@ -52,6 +52,10 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - **Real phone (Galaxy A32):** Casia's MIDI game-over ME (`006-Defeat02.mid`) plays — FluidSynth +
   GeneralUser GS confirmed by ear.
 
+### Done (2026-12-13): sample-game fixture removed
+- `tools/sample-game/` + `tools/make-sample-game.rb` (ADR 0014) removed (user's call): unused since
+  M8, no build step needs it; the real game covers what it tested. `-Prpg.gameDir` stays.
+
 ### Done (2026-12-12): M3 smoke test removed
 - Last run of `app/jni/smoke/deps_check.c` (x86_64, sources unchanged, built outside the tree):
   **14/14 pass**. Then removed (user's call): the game + `check-symbols.py` cover it; a new,
@@ -306,4 +310,4 @@ $ANDROID_HOME/platform-tools/adb wait-for-device   # then poll getprop sys.boot_
 - APK is ~30 MB debug (libruby 14.8 MB, libmain 8 MB unstripped in debug) — check release size.
 - Touch pad: no layout customisation / opacity setting. 8 RPG Maker buttons (VX Ace keys) + arrows,
   ADR 0020. Back = Esc only, no exit prompt (ADR 0017).
-- Remove the fixture's debug HUD (or keep it behind a flag) before the real game.
+- ~~Remove the fixture's debug HUD~~ → the fixture itself was removed (2026-12-13).

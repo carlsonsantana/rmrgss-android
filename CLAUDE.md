@@ -66,7 +66,6 @@ app/
 tools/host-tools.sh                     # builds ./host-tools (bison, Ruby 3.1.7), gitignored
 tools/check-symbols.py                  # APK gate (every ABI in the APK): symbols at minSdk, arch, 16KB align
 game/                                   # THE game (user-supplied, never modified) -> APK assets/game/
-tools/sample-game/*.rb + make-sample-game.rb  # RTP-free RGSS1 test fixture -> build/sample-game (ADR 0014)
 tools/keypress.sh                       # held key presses on the emulator (root sendevent)
 app/debug.keystore                      # pinned debug signing key (ADR 0015)
 ```
@@ -88,9 +87,7 @@ python3 -I tools/check-symbols.py
 # install + launch + logs
 $ANDROID_HOME/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
 $ANDROID_HOME/platform-tools/adb logcat | grep -iE 'mkxp|SDL|RGSS|AndroidRuntime'
-# test fixture + driving it (M5+)
-# the APK bakes <repo>/game (Gradle syncGameAssets); to bake the fixture instead:
-host-tools/bin/ruby tools/make-sample-game.rb build/sample-game && ./gradlew assembleDebug -Prpg.gameDir=build/sample-game
+# driving the game (M5+); the APK bakes <repo>/game (Gradle syncGameAssets; another folder: -Prpg.gameDir=<dir>)
 tools/keypress.sh DOWN ENTER ESC                    # real held keys; NOT `adb shell input keyevent`
 # emulator
 $ANDROID_HOME/emulator/emulator -avd rpgtest -no-window -no-audio &   # -no-window when there is no X display

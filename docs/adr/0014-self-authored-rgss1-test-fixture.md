@@ -1,6 +1,6 @@
 # 0014. Self-authored RGSS1 test fixture instead of a third-party sample game
 
-- Status: accepted (refines 0003)
+- Status: superseded — fixture removed 2026-12-13 (see the note at the end); refined 0003
 - Date: 2026-12-05
 
 ## Context and Problem Statement
@@ -42,3 +42,7 @@ a status line and a debug HUD (frame counter + held RGSS buttons).
 - Bad: doesn't cover the default RGSS scripts (Window_*, Scene_*, maps, audio). Those are
   tested when the real game arrives (M8); add a freely licensed real project earlier if a
   milestone needs it.
+
+**Update (2026-12-13):** the fixture (`tools/sample-game/`, `tools/make-sample-game.rb`) was
+removed. The real game (M8) now covers rendering, input, saves and restarts, and no build step
+used it. `-Prpg.gameDir=<dir>` still bakes any other game folder. Old files: git history.

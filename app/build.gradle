@@ -93,8 +93,7 @@ android {
 }
 
 // The game baked into the APK (ADR 0002, 0018): the folder named by the Gradle property
-// rpg.gameDir (default: <repo>/game, the real game; the test fixture is
-// -Prpg.gameDir=build/sample-game), minus Windows-only binaries, plus our Android overlay
+// rpg.gameDir (default: <repo>/game, the real game), minus Windows-only binaries, plus our Android overlay
 // (src/main/game-overlay: mkxp.json + android/compat.rb). Generated into build/, so the game's
 // own folder is never modified. GameInstaller copies assets/game/ to <filesDir>/game (ADR 0016).
 def gameSrcDir = rootProject.file(providers.gradleProperty('rpg.gameDir').getOrElse('game'))
@@ -104,7 +103,7 @@ def syncGameAssets = tasks.register('syncGameAssets', Sync) {
     doFirst {
         if (!new File(gameSrcDir, 'Game.ini').isFile()) {
             throw new GradleException("No game at ${gameSrcDir} (Game.ini missing). Put the game in " +
-                "<repo>/game or pass -Prpg.gameDir=<dir> (fixture: build/sample-game).")
+                "<repo>/game or pass -Prpg.gameDir=<dir>.")
         }
         if (!new File(soundFontDir, 'GeneralUser-GS.sf2').isFile()) {
             throw new GradleException("MIDI SoundFont missing: run app/jni/get_deps.sh")

@@ -23,7 +23,7 @@ local.properties
 # ---------------------------------------------------------------------------
 .gradle/
 .kotlin/
-# includes build/sample-game and app/build
+# includes app/build
 build/
 # ndk-build intermediates (externalNativeBuild)
 app/.cxx/

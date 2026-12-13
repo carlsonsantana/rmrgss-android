@@ -42,13 +42,6 @@ make -C app/jni all-abis     # pre-build OpenSSL, Ruby, OpenAL, FluidSynth, … 
 python3 -I tools/check-symbols.py   # check the .so files load on minSdk, right arch, 16 KB aligned
 ```
 
-To try it without a game, build the RTP-free sample game:
-
-```bash
-host-tools/bin/ruby tools/make-sample-game.rb build/sample-game
-./gradlew assembleDebug -Prpg.gameDir=build/sample-game
-```
-
 The reasons behind each design choice are in [`docs/adr/`](docs/adr/).
 
 ## Credits
