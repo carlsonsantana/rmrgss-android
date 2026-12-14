@@ -6,7 +6,7 @@
 # the emulated keyboard as root does work. Needs `adb root` (google_apis image is fine).
 # Usage: tools/keypress.sh DOWN ENTER ESC UP ...      (HOLD=0.3 GAP=0.5 to tune)
 set -euo pipefail
-ADB="${ADB:-$(dirname "$0")/../android-sdk/platform-tools/adb}"
+ADB="${ADB:-${ANDROID_HOME:-$(dirname "$0")/../android-sdk}/platform-tools/adb}"
 HOLD="${HOLD:-0.15}" GAP="${GAP:-0.4}"
 declare -A CODE=([UP]=103 [DOWN]=108 [LEFT]=105 [RIGHT]=106 [ENTER]=28 [SPACE]=57
                  [ESC]=1 [D]=32 [Z]=44 [X]=45 [C]=46 [A]=30 [S]=31 [SHIFT]=42 [F12]=88)

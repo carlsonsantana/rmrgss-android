@@ -19,17 +19,18 @@ We mine two existing ports **as reference recipes only**:
 | Thing | Value |
 |---|---|
 | Repo root | the clone (all paths below are relative to it) |
-| Android SDK | `./android-sdk` (vendored in-repo; see `local.properties`) |
+| Android SDK | `$ANDROID_HOME`, else `./android-sdk` (gitignored; installed with `sdkmanager`, see README) |
 | NDK | `25.2.9519653` (r25c) — see ADR 0005 |
-| CMake | `android-sdk/cmake/3.22.1` |
+| CMake | `cmake;3.22.1` in the SDK |
 | build-tools / platform | `36.0.0` / `android-36` |
 | Gradle / AGP | wrapper **8.13** / **8.13.2** — ADR 0010 · app id `br.com.carlsonsantana.gamedev.rmrgss` |
 | Build JDK | **JDK 17**, picked by `gradle/gradle-daemon-jvm.properties` (`toolchainVersion=17`) — ADR 0006 |
 | ABIs | **all four**: x86_64, arm64-v8a, x86, armeabi-v7a (ADR 0024); x86_64 = dev/test ABI (ADR 0004) |
 | Test device | AVD `rpgtest` (android-30 google_apis x86_64), stored in `./.avd` → `export ANDROID_AVD_HOME="$PWD/.avd"` |
-| meson/ninja | meson 1.12.1 + ninja 1.13.2 in `./build-tools-venv` (put `./build-tools-venv/bin` on PATH) |
 
 Do not assume global `$ANDROID_HOME`; export it per-shell: `export ANDROID_HOME="$PWD/android-sdk"`.
+The `app/jni` Makefile, `tools/check-symbols.py` and `tools/keypress.sh` use it too (else `./android-sdk`).
+meson/ninja are **not** needed: `gen_mkxpz.py` replaces mkxp-z's meson step (ADR 0013).
 
 ## Repo layout (target)
 
@@ -98,7 +99,7 @@ $ANDROID_HOME/emulator/emulator -avd rpgtest -no-window -no-audio &   # -no-wind
 **Rule: a milestone is "done" only when its check passes on the x86_64 emulator.** Never
 advance to the next milestone on unverified work. See PROGRESS.md for the live status.
 
-- **M0** scaffold + toolchain (NDK r25c, meson/ninja) + this file + ADRs
+- **M0** scaffold + toolchain (NDK r25c) + this file + ADRs
 - **M1** empty APK installs & launches (proves Gradle/AGP/JDK17/SDK36/x86_64)
 - **M2** SDL2 native smoke window (proves NDK cross-compile + JNI load)
 - **M3** cross-compile all binary deps; verify arch of each `.a`/`.so` (`llvm-readelf`)

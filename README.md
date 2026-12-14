@@ -30,17 +30,55 @@ Maker RTP assets it uses, which have their own license terms.
 
 ## Building
 
-Requires Linux, JDK 17, the Android SDK with NDK r25c (25.2.9519653) and CMake 3.22.1, plus
-meson/ninja. [`CLAUDE.md`](CLAUDE.md) lists the exact toolchain and commands.
+Builds on Linux x86_64. [`CLAUDE.md`](CLAUDE.md) lists the exact toolchain.
+
+### 1. System packages
+
+JDK 17, git, curl, unzip, python3, a C/C++ compiler with make, autoconf, automake,
+libtool and perl. On Debian/Ubuntu, for example:
 
 ```bash
-export ANDROID_HOME=/path/to/android-sdk
-tools/host-tools.sh          # host bison + Ruby 3.1 (needed to cross-compile Ruby)
-app/jni/get_deps.sh          # fetch the pinned native sources
-make -C app/jni all-abis     # pre-build OpenSSL, Ruby, OpenAL, FluidSynth, … for every ABI
-./gradlew assembleDebug      # APK -> app/build/outputs/apk/debug/
-python3 -I tools/check-symbols.py   # check the .so files load on minSdk, right arch, 16 KB aligned
+sudo apt install openjdk-17-jdk git curl unzip python3 build-essential autoconf automake libtool perl
 ```
+
+### 2. Android SDK
+
+Download the "command line tools only" package from
+<https://developer.android.com/studio#command-line-tools-only>. Unzip it so that
+`android-sdk/cmdline-tools/latest/bin/sdkmanager` exists in the repo root (`android-sdk/` is
+gitignored), then install the pinned packages:
+
+```bash
+export ANDROID_HOME="$PWD/android-sdk"
+SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --sdk_root=$ANDROID_HOME"
+yes | $SDKM --licenses
+$SDKM "platform-tools" "platforms;android-36" "build-tools;36.0.0" \
+      "ndk;25.2.9519653" "cmake;3.22.1"
+```
+
+If you already have an SDK elsewhere, point `ANDROID_HOME` at it instead and install the
+same packages there. Gradle, the `app/jni` Makefile and `tools/` all read `ANDROID_HOME`, and
+fall back to `<repo>/android-sdk` when it isn't set.
+
+### 3. The game
+
+Copy your game folder to `game/` (see [No game included](#no-game-included)). The build
+stops if it's missing.
+
+### 4. Build
+
+```bash
+export ANDROID_HOME="$PWD/android-sdk"   # in every new shell
+tools/host-tools.sh          # downloads and builds host bison + Ruby 3.1 (needed to cross-compile Ruby)
+app/jni/get_deps.sh          # downloads the pinned native sources, applies our patches
+make -C app/jni all-abis     # pre-builds OpenSSL, Ruby, OpenAL, FluidSynth, … for every ABI
+./gradlew assembleDebug      # APK -> app/build/outputs/apk/debug/app-debug.apk
+python3 -I tools/check-symbols.py   # checks the .so files load on minSdk, right arch, 16 KB aligned
+```
+
+The first three steps only run once, or again when a pinned dependency changes. After that, a
+code change needs only `./gradlew assembleDebug`. To build just the emulator ABI (much faster),
+use `make -C app/jni ABI=x86_64` and `./gradlew assembleDebug -Prpg.abis=x86_64`.
 
 The reasons behind each design choice are in [`docs/adr/`](docs/adr/).
 

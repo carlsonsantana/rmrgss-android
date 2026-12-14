@@ -12,7 +12,8 @@
 #   make -C app/jni all-abis             # all four
 
 ROOT      := $(abspath $(CURDIR)/../..)
-SDK       ?= $(ROOT)/android-sdk
+# The Android SDK: $ANDROID_HOME if set, else <repo>/android-sdk (override: make SDK=<dir>).
+SDK       ?= $(or $(ANDROID_HOME),$(ROOT)/android-sdk)
 NDK       ?= $(SDK)/ndk/25.2.9519653
 TOOLCHAIN := $(NDK)/toolchains/llvm/prebuilt/linux-x86_64
 CMAKE_BIN ?= $(SDK)/cmake/3.22.1/bin/cmake

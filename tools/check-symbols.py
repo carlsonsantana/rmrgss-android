@@ -25,7 +25,8 @@ import tempfile
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NDK = os.path.join(ROOT, "android-sdk", "ndk", "25.2.9519653")
+SDK = os.environ.get("ANDROID_HOME") or os.path.join(ROOT, "android-sdk")
+NDK = os.path.join(SDK, "ndk", "25.2.9519653")
 TC = os.path.join(NDK, "toolchains", "llvm", "prebuilt", "linux-x86_64")
 NM = os.path.join(TC, "bin", "llvm-nm")
 READELF = os.path.join(TC, "bin", "llvm-readelf")
