@@ -6,8 +6,8 @@
 # armeabi-v7a (ADR 0024). `make all-abis` builds the four in turn.
 #
 # Usage (from repo root):
-#   tools/host-tools.sh                  # once: host bison + Ruby 3.1
-#   app/jni/get_deps.sh                  # once: fetch sources
+#   tools/host-tools.sh                  # once: host bison, Ruby 3.1, gperf, Autoconf/automake for libiconv
+#   app/jni/get_deps.sh                  # once: fetch sources (git submodules, ADR 0025)
 #   make -C app/jni ABI=x86_64           # or arm64-v8a / x86 / armeabi-v7a
 #   make -C app/jni all-abis             # all four
 
@@ -19,6 +19,8 @@ TOOLCHAIN := $(NDK)/toolchains/llvm/prebuilt/linux-x86_64
 CMAKE_BIN ?= $(SDK)/cmake/3.22.1/bin/cmake
 HOST_TOOLS ?= $(ROOT)/host-tools
 HOST_RUBY ?= $(HOST_TOOLS)/bin/ruby
+# Autoconf 2.72 + automake 1.17 for libiconv's autogen.sh only (pixman uses the system ones)
+HOST_AUTOTOOLS ?= $(HOST_TOOLS)/autotools
 NPROC     := $(shell nproc 2>/dev/null || echo 4)
 
 # minSdk of the app (app/build.gradle). Must match, or the .so files may use newer APIs.
@@ -165,6 +167,8 @@ check-host:
 	@test -x "$(HOST_RUBY)" || { echo "Missing host Ruby 3.1: run tools/host-tools.sh"; exit 1; }
 	@test -x "$(HOST_TOOLS)/bin/bison" || { echo "Missing bison: run tools/host-tools.sh"; exit 1; }
 	@test -x "$(CMAKE_BIN)" || { echo "Missing CMake at $(CMAKE_BIN)"; exit 1; }
+	@test -x "$(HOST_TOOLS)/bin/gperf" -a -x "$(HOST_AUTOTOOLS)/bin/automake-1.17" || \
+		{ echo "Missing gperf / automake 1.17: run tools/host-tools.sh"; exit 1; }
 
 # -------------------- Android cpufeatures (pixman needs it) --------------------
 cpufeatures: init $(LIBDIR)/libcpufeatures.a
@@ -188,13 +192,22 @@ pixman/configure: pixman/configure.ac
 	cd pixman && NOCONFIGURE=1 autoreconf -fi
 
 # -------------------- libiconv (autotools, static) --------------------
-iconv: init $(LIBDIR)/libiconv.a
-$(LIBDIR)/libiconv.a:
+iconv: init check-host $(LIBDIR)/libiconv.a
+$(LIBDIR)/libiconv.a: libiconv/libcharset/configure
 	rm -rf $(OBJ)/libiconv && mkdir -p $(OBJ)/libiconv
 	cd $(OBJ)/libiconv && $(CONFIGURE_ENV) $(CURDIR)/libiconv/configure $(CONFIGURE_ARGS) \
 		--enable-static --disable-shared --disable-nls
 	$(MAKE) -C $(OBJ)/libiconv -j$(NPROC)
 	$(MAKE) -C $(OBJ)/libiconv install
+# The git checkout has no configure: generate it like the 1.18 release tarball was (Autoconf
+# 2.72, automake 1.17, gperf; gnulib from our pinned submodule), once for all ABIs. It writes
+# into the libiconv tree (`ignore = dirty` in .gitmodules). The HTML man pages it also generates
+# would need groff -Thtml; we never ship them, so MAN2HTML=cat. libcharset's Makefile.devel
+# names aclocal-1.16: its autogen.sh accepts 1.11..1.17, so it gets our aclocal-1.17 (ADR 0025).
+# Target = the last file autogen.sh writes, so an interrupted bootstrap runs again.
+libiconv/libcharset/configure: libiconv/configure.ac
+	cd libiconv && PATH="$(HOST_AUTOTOOLS)/bin:$$PATH" GNULIB_SRCDIR="$(CURDIR)/gnulib" \
+		MAKEFLAGS="MAN2HTML=cat ACLOCAL=aclocal-1.17" ./autogen.sh
 
 # -------------------- OpenAL Soft (CMake, shared) --------------------
 openal: init check-host $(LIBDIR)/libopenal.so

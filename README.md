@@ -69,12 +69,17 @@ stops if it's missing.
 
 ```bash
 export ANDROID_HOME="$PWD/android-sdk"   # in every new shell
-tools/host-tools.sh          # downloads and builds host bison + Ruby 3.1 (needed to cross-compile Ruby)
-app/jni/get_deps.sh          # downloads the pinned native sources, applies our patches
+tools/host-tools.sh          # builds host bison, Ruby 3.1, gperf, Autoconf 2.72, automake 1.17
+app/jni/get_deps.sh          # fetches the native sources (git submodules), applies our patches
 make -C app/jni all-abis     # pre-builds OpenSSL, Ruby, OpenAL, FluidSynth, … for every ABI
 ./gradlew assembleDebug      # APK -> app/build/outputs/apk/debug/app-debug.apk
 python3 -I tools/check-symbols.py   # checks the .so files load on minSdk, right arch, 16 KB aligned
 ```
+
+The native sources are git submodules, each pinned to a commit. Fetch them with
+`app/jni/get_deps.sh`, not `git submodule update --init --recursive`: the script makes
+depth-1 copies and skips nested submodules we don't build (OpenSSL's test suites,
+SDL_image's optional image libraries, about 0.7 GB).
 
 The first three steps only run once, or again when a pinned dependency changes. After that, a
 code change needs only `./gradlew assembleDebug`. To build just the emulator ABI (much faster),
@@ -94,16 +99,19 @@ This project builds on the work of others:
 | [SDL2](https://github.com/libsdl-org/SDL), SDL_image, SDL_ttf, [SDL_sound](https://github.com/icculus/SDL_sound) | Window, input, audio, the Android Java layer | zlib |
 | [mkxp-z's Ruby 3.1](https://github.com/mkxp-z/ruby) | The RGSS scripting runtime | Ruby / BSD-2-Clause |
 | [FluidSynth](https://github.com/FluidSynth/fluidsynth) + [gcem](https://github.com/kthohr/gcem) | MIDI playback | LGPL-2.1+ / Apache-2.0 |
-| [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) by S. Christian Collins | MIDI SoundFont (fetched at build time, not in this repo) | GeneralUser GS License |
+| [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) by S. Christian Collins | MIDI SoundFont | GeneralUser GS License |
 | [OpenAL Soft](https://github.com/kcat/openal-soft) | Audio mixing | LGPL-2.0+ |
 | [OpenSSL](https://github.com/openssl/openssl) | Ruby's `openssl` extension | Apache-2.0 |
 | [PhysicsFS](https://github.com/icculus/physfs) | Game file system | zlib |
-| [pixman](https://gitlab.freedesktop.org/pixman/pixman), [libiconv](https://www.gnu.org/software/libiconv/), [uchardet](https://gitlab.freedesktop.org/uchardet/uchardet) | Graphics, text encoding | MIT / LGPL-2.1+ / MPL-1.1 |
+| [pixman](https://gitlab.freedesktop.org/pixman/pixman), [libiconv](https://www.gnu.org/software/libiconv/) (+ [gnulib](https://www.gnu.org/software/gnulib/) to bootstrap it), [uchardet](https://gitlab.freedesktop.org/uchardet/uchardet) | Graphics, text encoding | MIT / LGPL-2.1+ / MPL-1.1 |
 | [libogg, libvorbis, libtheora](https://xiph.org/), [theoraplay](https://github.com/icculus/theoraplay) | Ogg audio and video | BSD-3-Clause / zlib |
 
-None of these sources are stored in this repository. `app/jni/get_deps.sh` downloads them at
-their pinned versions, and each keeps its own license. If you distribute an APK, include their
-license notices and offer the corresponding source code, as the GPL requires.
+None of these sources are stored in this repository. They are git submodules
+([`.gitmodules`](.gitmodules)): the repository records only each one's URL and pinned commit,
+`app/jni/get_deps.sh` fetches them, and each keeps its own license. If you distribute an APK,
+include their license notices and offer the corresponding source code, as the GPL requires.
+GitHub's automatic "Source code" archives leave out submodule contents, so they are not enough
+for that: publish a source bundle that includes the fetched submodules.
 
 ## License
 

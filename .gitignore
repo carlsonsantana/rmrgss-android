@@ -35,27 +35,9 @@ captures/
 *.dex
 
 # ---------------------------------------------------------------------------
-# Native: fetched upstream sources (app/jni/get_deps.sh) — not tracked;
-# our changes live in app/jni/patches/
+# Native: upstream sources are git submodules (.gitmodules, ADR 0025), fetched by
+# app/jni/get_deps.sh; our changes live in app/jni/patches/
 # ---------------------------------------------------------------------------
-app/jni/SDL2/
-app/jni/SDL2_image/
-app/jni/SDL2_ttf/
-app/jni/SDL2_sound/
-app/jni/libogg/
-app/jni/libvorbis/
-app/jni/libtheora/
-app/jni/libiconv/
-app/jni/uchardet/
-app/jni/pixman/
-app/jni/physfs/
-app/jni/openal/
-app/jni/openssl/
-app/jni/ruby/
-app/jni/mkxp-z/
-app/jni/theoraplay/
-app/jni/fluidsynth/
-app/jni/soundfont/
 
 # Native: generated / pre-built output
 # make -C app/jni ABI=...

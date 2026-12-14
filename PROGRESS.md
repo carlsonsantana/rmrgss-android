@@ -52,6 +52,19 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - **Real phone (Galaxy A32):** Casia's MIDI game-over ME (`006-Defeat02.mid`) plays — FluidSynth +
   GeneralUser GS confirmed by ear.
 
+### Done (2026-12-14): native sources are git submodules (ADR 0025)
+- 19 submodules under `app/jni/` (`.gitmodules`: shallow, `ignore = dirty`, release named in a
+  comment), pinned at the commits the old tags/branches/tarballs pointed to. New: `gnulib`
+  (stable-202501), used to bootstrap libiconv from git. `get_deps.sh` = init at depth 1 + only
+  the nested submodules we build (gcem, freetype, harfbuzz) + mkxp-z patches. Don't use `--recursive`.
+- `host-tools.sh` also builds gperf 3.2 and Autoconf 2.72 + automake 1.17 (`host-tools/autotools`,
+  libiconv only). The Makefile generates libiconv's `configure` (rule `libiconv/libcharset/configure`).
+- Gradle ships only the `.sf2` and the license from the SoundFont repo.
+- **Clean build verified:** fetched sources, host-tools and all build outputs moved aside
+  and rebuilt. 8 of 10 pre-built libs per ABI are byte-identical (libiconv too);
+  libcrypto differs only by build date, libruby only in debug info. APK: same entries and native
+  lib sizes. check-symbols PASS ×4. `rpgtest`: fresh install → title → New Game → first map.
+
 ### Done (2026-12-13): sample-game fixture removed
 - `tools/sample-game/` + `tools/make-sample-game.rb` (ADR 0014) removed (user's call): unused since
   M8, no build step needs it; the real game covers what it tested. `-Prpg.gameDir` stays.

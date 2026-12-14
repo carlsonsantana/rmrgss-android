@@ -36,10 +36,11 @@ meson/ninja are **not** needed: `gen_mkxpz.py` replaces mkxp-z's meson step (ADR
 
 ```
 CLAUDE.md
-README.md                # public overview + credits (keep the Credits table in sync with get_deps.sh)
+README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0024)
+docs/adr/                # MADR architecture decision records (0001-0025)
+.gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
 gradle/gradle-daemon-jvm.properties  # daemon runs on JDK 17 (ADR 0006)
@@ -56,15 +57,15 @@ app/
   jni/                                  # native build: ndk-build via Gradle (ADR 0011)
     Application.mk                      # c++_static + 16KB page alignment
     Android.mk                          # includes SDL2/Android.mk + per-dep *.mk + main module
-    get_deps.sh                         # fetches pinned sources (versions = recipe deps.json)
+    get_deps.sh                         # inits the submodules (depth 1, chosen nested ones) + patches
     Makefile                            # pre-builds autotools/CMake deps -> build-$(ABI)/ (ADR 0012, 0024)
     *.mk, prebuilt.mk, generated/       # per-dep ndk-build modules / wrappers of pre-built libs
     mkxp-z.mk, theoraplay.mk            # engine -> libmain.so (upstream dev, pinned; ADR 0013)
     gen_mkxpz.py -> gen-mkxp-z/         # embedded shaders/assets + git-hash.h (gitignored output)
     patches/mkxp-z/*.patch              # our minimal Android fixes, applied by get_deps.sh
-    SDL2/, ruby/, mkxp-z/, fluidsynth/, ...  # fetched sources (gitignored)
-    soundfont/                          # GeneralUser GS .sf2 -> <game>/android/ (ADR 0021, gitignored)
-tools/host-tools.sh                     # builds ./host-tools (bison, Ruby 3.1.7), gitignored
+    SDL2/, ruby/, mkxp-z/, fluidsynth/, gnulib/, ...  # git submodules (versions = recipe deps.json)
+    soundfont/                          # GeneralUser GS submodule: .sf2 + license -> <game>/android/ (ADR 0021)
+tools/host-tools.sh                     # builds ./host-tools (bison, Ruby 3.1.7, gperf, autotools/), gitignored
 tools/check-symbols.py                  # APK gate (every ABI in the APK): symbols at minSdk, arch, 16KB align
 game/                                   # THE game (user-supplied, never modified) -> APK assets/game/
 tools/keypress.sh                       # held key presses on the emulator (root sendevent)
@@ -76,8 +77,8 @@ app/debug.keystore                      # pinned debug signing key (ADR 0015)
 ```bash
 export ANDROID_HOME="$PWD/android-sdk"
 # one-time setup (all three are required before the first Gradle build)
-tools/host-tools.sh                 # host bison + Ruby 3.1.7 -> ./host-tools (ADR 0012)
-app/jni/get_deps.sh                 # fetch pinned native sources
+tools/host-tools.sh                 # host bison, Ruby 3.1.7, gperf, Autoconf 2.72/automake 1.17 -> ./host-tools (ADR 0012, 0025)
+app/jni/get_deps.sh                 # fetch the native submodules + apply patches (ADR 0025)
 make -C app/jni all-abis            # pre-build pixman/iconv/OpenAL/OpenSSL/FluidSynth/Ruby -> app/jni/build-<abi>
                                     # (one ABI: make -C app/jni ABI=x86_64|arm64-v8a|x86|armeabi-v7a)
 # build everything (Java + ndk-build native) — APK lands in app/build/outputs/apk/debug/
@@ -121,7 +122,14 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
 - **Emulator is API 30, minSdk is 24:** a lib can load here and fail on old devices. Always
   run `tools/check-symbols.py`, not just "it launched".
 - Changing mkxp-z: edit in `app/jni/mkxp-z`, then save as a new `patches/mkxp-z/NNNN-*.patch`
-  (`git -C app/jni/mkxp-z diff`) — the checkout itself is not tracked.
+  (`git -C app/jni/mkxp-z diff`) — only the submodule's commit is tracked, its edits are not.
+- **Native sources are submodules (ADR 0025):** fetch with `app/jni/get_deps.sh`, never
+  `--recursive` (OpenSSL / SDL_image nested submodules = ~0.7 GB unused). `ignore = dirty`, so
+  `git status` won't show edits inside them. Bump a pin: fetch + checkout the tag in the
+  submodule, `git add app/jni/<dep>`, update its comment in `.gitmodules` and README Credits.
+- **libiconv from git has no configure:** the Makefile generates it with `host-tools/autotools`
+  (Autoconf 2.72 + automake 1.17, what the 1.18 release used; its autogen.sh rejects newer),
+  gperf 3.2 and the pinned `gnulib` submodule. pixman keeps using the system autotools.
 - CMake deps can pick up **host** packages via pkg-config — always set `PKG_CONFIG_LIBDIR`
   to `build-$(ABI)/lib/pkgconfig` and disable desktop backends (OpenAL).
 - 64-bit ABIs require **minSdk ≥ 21**. Recipe uses **`c++_static`** (not `libc++_shared`).

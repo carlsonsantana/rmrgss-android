@@ -43,7 +43,8 @@ def embed(src_dir, name, prefix):
 
 
 def main():
-    if not os.path.isdir(SRC):
+    # an uninitialised submodule is an empty directory: look for a file in it
+    if not os.path.isfile(os.path.join(SRC, "meson.build")):
         sys.exit("gen_mkxpz: %s missing, run app/jni/get_deps.sh" % SRC)
     os.makedirs(OUT, exist_ok=True)
 
