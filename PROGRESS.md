@@ -52,6 +52,13 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - **Real phone (Galaxy A32):** Casia's MIDI game-over ME (`006-Defeat02.mid`) plays — FluidSynth +
   GeneralUser GS confirmed by ear.
 
+### Done (2026-12-15): libmain.so exports only SDL_main (ADR 0034)
+- Version script `app/jni/libmain.map` (passed in `mkxp-z.mk`): ~5,430 exported symbols (libc++,
+  pixman, PhysFS, Vorbis, mkxp-z classes, ...) → 1. `--gc-sections` now drops the unreferenced
+  code: stripped `libmain.so` is 13–15% smaller (x86_64 5699 → 4878 KB, ~2.9 MB over four ABIs).
+- All four ABIs rebuilt, check-symbols PASS. On `rpgtest`, SDL finds `SDL_main` and Casia boots
+  to its title.
+
 ### Done (2026-12-15): FreeType with only the .ttf/.otf modules (ADR 0033)
 - `app/jni/SDL2_ttf.mk` + `freetype.mk` replace SDL_ttf's `Android.mk`. Kept: truetype, sfnt,
   cff (+ psaux/pshinter/psnames), autofit, smooth, raster and gzip. Registered modules:

@@ -71,5 +71,7 @@ LOCAL_SRC_FILES += $(addprefix binding/, \
 LOCAL_SHARED_LIBRARIES := SDL2 SDL2_image SDL2_ttf SDL2_sound openal ruby
 LOCAL_STATIC_LIBRARIES := theoraplay libtheora libvorbis libogg physfs pixman uchardet libiconv fluidsynth
 LOCAL_LDLIBS := -lGLESv2 -lz -llog -ldl -lm -landroid -latomic
+# Export only SDL_main (the symbol SDL2 dlsym's); the rest stays local and --gc-sections can drop it.
+LOCAL_LDFLAGS := -Wl,--version-script,$(LOCAL_PATH)/../libmain.map
 
 include $(BUILD_SHARED_LIBRARY)

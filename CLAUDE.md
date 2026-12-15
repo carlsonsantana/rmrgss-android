@@ -39,7 +39,7 @@ CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0033)
+docs/adr/                # MADR architecture decision records (0001-0034)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -61,6 +61,7 @@ app/
     Makefile                            # pre-builds autotools/CMake deps -> build-$(ABI)/ (ADR 0012, 0024)
     *.mk, prebuilt.mk, generated/       # per-dep ndk-build modules / wrappers of pre-built libs
     mkxp-z.mk, theoraplay.mk            # engine -> libmain.so (upstream dev, pinned; ADR 0013)
+    libmain.map                         # version script: libmain.so exports only SDL_main (ADR 0034)
     gen_mkxpz.py -> gen-mkxp-z/         # embedded shaders/assets + git-hash.h (gitignored output)
     patches/mkxp-z/*.patch              # our minimal Android fixes, applied by get_deps.sh
     SDL2/, ruby/, mkxp-z/, fluidsynth/, gnulib/, ...  # git submodules (versions = recipe deps.json)
@@ -194,6 +195,9 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
 - **FreeType has only the TrueType, CFF, sfnt, autofit, smooth and raster modules** (ADR 0033):
   `SDL2_ttf.mk` + `freetype.mk` replace SDL_ttf's `Android.mk`, and the registered modules are in
   `generated/freetype/ftmodule.h`. `raster` must stay because `solidFonts` renders monochrome.
+- **`libmain.so` exports only `SDL_main`** (ADR 0034, `app/jni/libmain.map`): SDL2 `dlsym`s it. Anything
+  else that must be found from outside (a `JNI_OnLoad`, `Java_*` functions) has to be added to the
+  map. Re-check when bumping the mkxp-z or SDL2 pin.
 - mkxp-z/physfs needs a **writable path** for saves/config → we use `filesDir` (ADR 0008).
 
 ## Conventions

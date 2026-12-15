@@ -1,0 +1,5 @@
+/* libmain.so is only dlopen'ed by SDL2, which looks up SDL_main: export nothing else. */
+{
+  global: SDL_main;
+  local: *;
+};
