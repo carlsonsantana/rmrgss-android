@@ -139,7 +139,7 @@ RUBY_ARGS := \
 	--disable-rubygems \
 	--disable-jit-support \
 	--with-static-linked-ext \
-	--with-out-ext=readline,dbm,gdbm,win32,win32ole,fiddle,openssl \
+	--with-out-ext=readline,dbm,gdbm,win32,win32ole,fiddle,openssl,socket \
 	--without-gmp
 
 .PHONY: all all-abis init check-host cpufeatures pixman iconv openal fluidsynth ruby mkxpz-gen clean
@@ -223,6 +223,7 @@ $(LIBDIR)/libfluidsynth.a:
 # -------------------- Ruby 3.1 (mkxp-z branch; autotools, cross) --------------------
 # LIBRUBY_SONAME: Android only packages "lib*.so", so no ".so.3.1" suffix.
 # No openssl ext: no RGSS runtime has OpenSSL, games never need it (ADR 0026).
+# No socket ext: no RGSS runtime has sockets, and the app has no INTERNET permission (ADR 0028).
 ruby: init check-host $(LIBDIR)/libruby.so
 $(LIBDIR)/libruby.so: ruby/configure
 	rm -rf $(OBJ)/ruby && mkdir -p $(OBJ)/ruby

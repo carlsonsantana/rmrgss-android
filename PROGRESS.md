@@ -52,6 +52,13 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - **Real phone (Galaxy A32):** Casia's MIDI game-over ME (`006-Defeat02.mid`) plays — FluidSynth +
   GeneralUser GS confirmed by ear.
 
+### Done (2026-12-15): Ruby built without the socket extension (ADR 0028)
+- `socket` added to Ruby's `--with-out-ext`, next to `openssl`; no RGSS runtime has sockets and
+  the app has no `INTERNET` permission. Rebuilt `libruby.so` for **all four ABIs** (x86_64
+  14.5 → 14.2 MB); no `Init_socket`/`rsock_*` symbols left.
+- check-symbols PASS. On `rpgtest`, a probe got `LoadError` for `require 'socket'`, and Casia
+  boots to its title.
+
 ### Done (2026-12-15): mkxp-z without HTTPLite, OpenSSL removed (ADR 0027)
 - Patch 0004 drops the `HTTPLite` Ruby module (moves `json2rb`/`rb2json`, which `CFG` uses, into
   `binding-mri.cpp`). `mkxp-z.mk` skips `http-binding.cpp` + `src/net/`, no `-DMKXPZ_SSL`.

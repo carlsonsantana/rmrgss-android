@@ -39,7 +39,7 @@ CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0027)
+docs/adr/                # MADR architecture decision records (0001-0028)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -179,6 +179,8 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
 - Ruby `$stderr`/`puts` from game scripts don't reach logcat; probes should write a file.
 - **No HTTPLite, no OpenSSL** (ADR 0027): patch 0004 drops mkxp-z's `HTTPLite` module and
   `mkxp-z.mk` skips `http-binding.cpp` + `src/net/`. Re-check both when bumping the mkxp-z pin.
+- **Ruby has no `openssl` and no `socket` ext** (ADR 0026, 0028): both are in `--with-out-ext`;
+  `require 'socket'` raises `LoadError`. The app has no `INTERNET` permission.
 - mkxp-z/physfs needs a **writable path** for saves/config → we use `filesDir` (ADR 0008).
 
 ## Conventions
