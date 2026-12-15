@@ -52,6 +52,14 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - **Real phone (Galaxy A32):** Casia's MIDI game-over ME (`006-Defeat02.mid`) plays — FluidSynth +
   GeneralUser GS confirmed by ear.
 
+### Done (2026-12-15): SDL_image with only PNG, JPG, BMP and GIF loaders (ADR 0032)
+- `app/jni/SDL2_image.mk` replaces the submodule's `Android.mk`. TGA, LBM, PCX, PNM, SVG, XCF,
+  XPM, XV, QOI and ICO/CUR are stubs now. GIF stays because `IMG_isGIF` routes GIFs to mkxp-z's
+  libnsgif. PNG/JPG saving (`Bitmap#to_file`) is still on. Stripped `libSDL2_image.so` is ~45%
+  smaller (x86_64 213 → 120 KB).
+- All four ABIs rebuilt, check-symbols PASS. On `rpgtest`, Casia shows its title. A probe
+  loaded BMP/GIF/PNG/JPG (TGA fails as expected) and saved valid PNG/JPG files.
+
 ### Done (2026-12-15): PhysicsFS with only folder and ZIP archives (ADR 0031)
 - 7Z, WAD, QPAK, ISO9660 and VDF turned off in `physfs.mk`. RPG Maker's encrypted archives use
   mkxp-z's own readers, and ZIP stays for RTPs, patches and `System.mount`. Stripped `libmain.so`

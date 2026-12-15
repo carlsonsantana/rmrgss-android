@@ -39,7 +39,7 @@ CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0031)
+docs/adr/                # MADR architecture decision records (0001-0032)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -187,6 +187,8 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
   `ALC_HRTF_SOFT, ALC_FALSE`. When bumping the mkxp-z pin, check that it still does.
 - **PhysicsFS reads only folders and ZIP** (ADR 0031). The RGSSAD/RGSS2A/RGSS3A readers are mkxp-z's
   own. An RTP or a patch for `mkxp.json` must be a folder or a zip (no 7z).
+- **SDL_image loads only PNG, JPG, BMP and GIF** (ADR 0032): our `SDL2_image.mk` replaces the
+  submodule's `Android.mk`. GIF must stay: `IMG_isGIF` sends GIFs to mkxp-z's libnsgif.
 - mkxp-z/physfs needs a **writable path** for saves/config → we use `filesDir` (ADR 0008).
 
 ## Conventions
