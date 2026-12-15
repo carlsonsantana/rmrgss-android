@@ -52,6 +52,13 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - **Real phone (Galaxy A32):** Casia's MIDI game-over ME (`006-Defeat02.mid`) plays — FluidSynth +
   GeneralUser GS confirmed by ear.
 
+### Done (2026-12-15): OpenAL without embedded HRTF data (ADR 0030)
+- `-DALSOFT_EMBED_HRTF_DATA=OFF`: mkxp-z always creates its context with HRTF off, and RGSS has no
+  positional audio. `libopenal.so` is ~160 KB smaller per ABI (x86_64 stripped 1722 → 1557 KB),
+  so the APK is ~640 KB smaller.
+- All four ABIs rebuilt, check-symbols PASS. On `rpgtest` the game plays audio (`ALC_HRTF_SOFT = 0`,
+  stereo rendering, active output track).
+
 ### Done (2026-12-15): SDL_sound with only WAV, MP3 and Vorbis decoders (ADR 0029)
 - `app/jni/SDL2_sound.mk` replaces the submodule's `Android.mk`. FLAC, ModPlug, Shorten, AIFF,
   AU, VOC, RAW and CoreAudio are no longer built, and Timidity MIDI stays off. OGG/MIDI BGM go

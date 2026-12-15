@@ -39,7 +39,7 @@ CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0029)
+docs/adr/                # MADR architecture decision records (0001-0030)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -183,6 +183,8 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
   `require 'socket'` raises `LoadError`. The app has no `INTERNET` permission.
 - **SDL_sound has only WAV, MP3 and Vorbis decoders** (ADR 0029): our `SDL2_sound.mk` replaces the
   submodule's `Android.mk`. SEs (OGG too) decode through it. Another format → enable its decoder there.
+- **OpenAL has no HRTF data**, not even embedded (ADR 0030): mkxp-z creates its context with
+  `ALC_HRTF_SOFT, ALC_FALSE`. When bumping the mkxp-z pin, check that it still does.
 - mkxp-z/physfs needs a **writable path** for saves/config → we use `filesDir` (ADR 0008).
 
 ## Conventions
