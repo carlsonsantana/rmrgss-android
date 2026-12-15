@@ -52,6 +52,14 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - **Real phone (Galaxy A32):** Casia's MIDI game-over ME (`006-Defeat02.mid`) plays — FluidSynth +
   GeneralUser GS confirmed by ear.
 
+### Done (2026-12-15): Ruby built without the openssl extension (ADR 0026)
+- `openssl` added to Ruby's `--with-out-ext`; no RGSS runtime has OpenSSL. The OpenSSL library
+  stays, for mkxp-z's `HTTPLite` (`-DMKXPZ_SSL`). `libruby.so` x86_64 22.9 → 14.5 MB.
+- Rebuilt for **x86_64 only**: run `make -C app/jni ABI=<abi> ruby` after deleting
+  `app/jni/build-<abi>/lib/libruby.so*` for arm64-v8a, x86, armeabi-v7a (target only depends
+  on `configure`, so it won't rebuild by itself).
+- check-symbols PASS; Casia boots to its title on `rpgtest`.
+
 ### Done (2026-12-14): native sources are git submodules (ADR 0025)
 - 19 submodules under `app/jni/` (`.gitmodules`: shallow, `ignore = dirty`, release named in a
   comment), pinned at the commits the old tags/branches/tarballs pointed to. New: `gnulib`

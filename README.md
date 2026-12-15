@@ -101,7 +101,7 @@ This project builds on the work of others:
 | [FluidSynth](https://github.com/FluidSynth/fluidsynth) + [gcem](https://github.com/kthohr/gcem) | MIDI playback | LGPL-2.1+ / Apache-2.0 |
 | [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) by S. Christian Collins | MIDI SoundFont | GeneralUser GS License |
 | [OpenAL Soft](https://github.com/kcat/openal-soft) | Audio mixing | LGPL-2.0+ |
-| [OpenSSL](https://github.com/openssl/openssl) | Ruby's `openssl` extension | Apache-2.0 |
+| [OpenSSL](https://github.com/openssl/openssl) | HTTPS in mkxp-z's `HTTPLite` | Apache-2.0 |
 | [PhysicsFS](https://github.com/icculus/physfs) | Game file system | zlib |
 | [pixman](https://gitlab.freedesktop.org/pixman/pixman), [libiconv](https://www.gnu.org/software/libiconv/) (+ [gnulib](https://www.gnu.org/software/gnulib/) to bootstrap it), [uchardet](https://gitlab.freedesktop.org/uchardet/uchardet) | Graphics, text encoding | MIT / LGPL-2.1+ / MPL-1.1 |
 | [libogg, libvorbis, libtheora](https://xiph.org/), [theoraplay](https://github.com/icculus/theoraplay) | Ogg audio and video | BSD-3-Clause / zlib |

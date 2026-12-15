@@ -136,7 +136,6 @@ FLUIDSYNTH_ARGS := \
 RUBY_ARGS := \
 	--prefix="$(BUILD_PREFIX)" \
 	--with-baseruby="$(HOST_RUBY)" \
-	--with-openssl-dir="$(BUILD_PREFIX)" \
 	--enable-shared \
 	--enable-static \
 	--enable-install-static-library \
@@ -144,7 +143,7 @@ RUBY_ARGS := \
 	--disable-rubygems \
 	--disable-jit-support \
 	--with-static-linked-ext \
-	--with-out-ext=readline,dbm,gdbm,win32,win32ole,fiddle \
+	--with-out-ext=readline,dbm,gdbm,win32,win32ole,fiddle,openssl \
 	--without-gmp
 
 .PHONY: all all-abis init check-host cpufeatures pixman iconv openal openssl fluidsynth ruby mkxpz-gen clean
@@ -238,7 +237,8 @@ $(LIBDIR)/libssl.a:
 
 # -------------------- Ruby 3.1 (mkxp-z branch; autotools, cross) --------------------
 # LIBRUBY_SONAME: Android only packages "lib*.so", so no ".so.3.1" suffix.
-ruby: init check-host openssl $(LIBDIR)/libruby.so
+# No openssl ext: no RGSS runtime has OpenSSL, games never need it (ADR 0026).
+ruby: init check-host $(LIBDIR)/libruby.so
 $(LIBDIR)/libruby.so: ruby/configure
 	rm -rf $(OBJ)/ruby && mkdir -p $(OBJ)/ruby
 	cd $(OBJ)/ruby && DLDFLAGS="-Wl,-soname,libruby.so $(PAGE_LDFLAGS)" LIBS="-latomic" \
