@@ -5,7 +5,7 @@ L_PATH := $(call my-dir)
 include $(L_PATH)/SDL2/Android.mk
 include $(L_PATH)/SDL2_image/Android.mk
 include $(L_PATH)/SDL2_ttf/Android.mk
-include $(L_PATH)/SDL2_sound/Android.mk
+include $(L_PATH)/SDL2_sound.mk
 include $(L_PATH)/libogg.mk
 include $(L_PATH)/libvorbis.mk
 include $(L_PATH)/libtheora.mk

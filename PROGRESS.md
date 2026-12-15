@@ -52,6 +52,14 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - **Real phone (Galaxy A32):** Casia's MIDI game-over ME (`006-Defeat02.mid`) plays — FluidSynth +
   GeneralUser GS confirmed by ear.
 
+### Done (2026-12-15): SDL_sound with only WAV, MP3 and Vorbis decoders (ADR 0029)
+- `app/jni/SDL2_sound.mk` replaces the submodule's `Android.mk`. FLAC, ModPlug, Shorten, AIFF,
+  AU, VOC, RAW and CoreAudio are no longer built, and Timidity MIDI stays off. OGG/MIDI BGM go
+  to libvorbis/FluidSynth, but SEs (OGG too) decode through SDL_sound.
+  `libSDL2_sound.so` x86_64 (stripped): 418 → 119 KB.
+- All four ABIs build, check-symbols PASS. On `rpgtest`, a probe played WAV/MP3/OGG SEs, a WAV BGS and
+  an MP3 BGM (`bgm_pos` advancing), with no decode errors.
+
 ### Done (2026-12-15): Ruby built without the socket extension (ADR 0028)
 - `socket` added to Ruby's `--with-out-ext`, next to `openssl`; no RGSS runtime has sockets and
   the app has no `INTERNET` permission. Rebuilt `libruby.so` for **all four ABIs** (x86_64
