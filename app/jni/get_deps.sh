@@ -4,8 +4,8 @@
 # reference recipe's deps.json (BookerRues9/mkxp-z-android-reworked, GPL-3.0; ADR 0001, 0012).
 #
 # Use this, not `git submodule update --init --recursive` / `git clone --recurse-submodules`:
-# it fetches depth-1 copies and starts only the nested submodules we build. OpenSSL's and
-# SDL_image's nested ones (test suites, unused image libraries) are ~0.7 GB we never compile.
+# it fetches depth-1 copies and starts only the nested submodules we build. SDL_image's
+# nested ones (unused image libraries) are a lot of source we never compile.
 # Then it applies our patches to mkxp-z. Safe to run again (e.g. after a pin bump).
 set -euo pipefail
 cd "$(dirname "$0")"

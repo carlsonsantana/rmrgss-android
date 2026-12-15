@@ -39,7 +39,7 @@ CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0026)
+docs/adr/                # MADR architecture decision records (0001-0027)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -79,7 +79,7 @@ export ANDROID_HOME="$PWD/android-sdk"
 # one-time setup (all three are required before the first Gradle build)
 tools/host-tools.sh                 # host bison, Ruby 3.1.7, gperf, Autoconf 2.72/automake 1.17 -> ./host-tools (ADR 0012, 0025)
 app/jni/get_deps.sh                 # fetch the native submodules + apply patches (ADR 0025)
-make -C app/jni all-abis            # pre-build pixman/iconv/OpenAL/OpenSSL/FluidSynth/Ruby -> app/jni/build-<abi>
+make -C app/jni all-abis            # pre-build pixman/iconv/OpenAL/FluidSynth/Ruby -> app/jni/build-<abi>
                                     # (one ABI: make -C app/jni ABI=x86_64|arm64-v8a|x86|armeabi-v7a)
 # build everything (Java + ndk-build native) — APK lands in app/build/outputs/apk/debug/
 ./gradlew assembleDebug                     # all four ABIs (ADR 0024)
@@ -124,7 +124,7 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
 - Changing mkxp-z: edit in `app/jni/mkxp-z`, then save as a new `patches/mkxp-z/NNNN-*.patch`
   (`git -C app/jni/mkxp-z diff`) — only the submodule's commit is tracked, its edits are not.
 - **Native sources are submodules (ADR 0025):** fetch with `app/jni/get_deps.sh`, never
-  `--recursive` (OpenSSL / SDL_image nested submodules = ~0.7 GB unused). `ignore = dirty`, so
+  `--recursive` (SDL_image's nested submodules are unused). `ignore = dirty`, so
   `git status` won't show edits inside them. Bump a pin: fetch + checkout the tag in the
   submodule, `git add app/jni/<dep>`, update its comment in `.gitmodules` and README Credits.
 - **libiconv from git has no configure:** the Makefile generates it with `host-tools/autotools`
@@ -177,6 +177,8 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
   Rotate the AVD with `adb emu sensor set acceleration 9.81:0:0` (landscape) / `0:9.81:0`
   (portrait) after `settings put system accelerometer_rotation 1`; `wm size 1080x2400` = 20:9.
 - Ruby `$stderr`/`puts` from game scripts don't reach logcat; probes should write a file.
+- **No HTTPLite, no OpenSSL** (ADR 0027): patch 0004 drops mkxp-z's `HTTPLite` module and
+  `mkxp-z.mk` skips `http-binding.cpp` + `src/net/`. Re-check both when bumping the mkxp-z pin.
 - mkxp-z/physfs needs a **writable path** for saves/config → we use `filesDir` (ADR 0008).
 
 ## Conventions

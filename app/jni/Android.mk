@@ -13,7 +13,7 @@ include $(L_PATH)/uchardet.mk
 include $(L_PATH)/physfs.mk
 include $(L_PATH)/theoraplay.mk
 
-# Pre-built by app/jni/Makefile: pixman, libiconv, OpenSSL, OpenAL, Ruby
+# Pre-built by app/jni/Makefile: pixman, libiconv, OpenAL, FluidSynth, Ruby
 include $(L_PATH)/prebuilt.mk
 
 # libmain.so = the mkxp-z engine (ADR 0013).

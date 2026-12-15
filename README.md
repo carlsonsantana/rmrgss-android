@@ -71,15 +71,15 @@ stops if it's missing.
 export ANDROID_HOME="$PWD/android-sdk"   # in every new shell
 tools/host-tools.sh          # builds host bison, Ruby 3.1, gperf, Autoconf 2.72, automake 1.17
 app/jni/get_deps.sh          # fetches the native sources (git submodules), applies our patches
-make -C app/jni all-abis     # pre-builds OpenSSL, Ruby, OpenAL, FluidSynth, … for every ABI
+make -C app/jni all-abis     # pre-builds Ruby, OpenAL, FluidSynth, … for every ABI
 ./gradlew assembleDebug      # APK -> app/build/outputs/apk/debug/app-debug.apk
 python3 -I tools/check-symbols.py   # checks the .so files load on minSdk, right arch, 16 KB aligned
 ```
 
 The native sources are git submodules, each pinned to a commit. Fetch them with
 `app/jni/get_deps.sh`, not `git submodule update --init --recursive`: the script makes
-depth-1 copies and skips nested submodules we don't build (OpenSSL's test suites,
-SDL_image's optional image libraries, about 0.7 GB).
+depth-1 copies and skips nested submodules we don't build (SDL_image's optional image
+libraries).
 
 The first three steps only run once, or again when a pinned dependency changes. After that, a
 code change needs only `./gradlew assembleDebug`. To build just the emulator ABI (much faster),
@@ -101,7 +101,6 @@ This project builds on the work of others:
 | [FluidSynth](https://github.com/FluidSynth/fluidsynth) + [gcem](https://github.com/kthohr/gcem) | MIDI playback | LGPL-2.1+ / Apache-2.0 |
 | [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) by S. Christian Collins | MIDI SoundFont | GeneralUser GS License |
 | [OpenAL Soft](https://github.com/kcat/openal-soft) | Audio mixing | LGPL-2.0+ |
-| [OpenSSL](https://github.com/openssl/openssl) | HTTPS in mkxp-z's `HTTPLite` | Apache-2.0 |
 | [PhysicsFS](https://github.com/icculus/physfs) | Game file system | zlib |
 | [pixman](https://gitlab.freedesktop.org/pixman/pixman), [libiconv](https://www.gnu.org/software/libiconv/) (+ [gnulib](https://www.gnu.org/software/gnulib/) to bootstrap it), [uchardet](https://gitlab.freedesktop.org/uchardet/uchardet) | Graphics, text encoding | MIT / LGPL-2.1+ / MPL-1.1 |
 | [libogg, libvorbis, libtheora](https://xiph.org/), [theoraplay](https://github.com/icculus/theoraplay) | Ogg audio and video | BSD-3-Clause / zlib |

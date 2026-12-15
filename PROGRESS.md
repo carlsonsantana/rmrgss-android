@@ -52,9 +52,16 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - **Real phone (Galaxy A32):** Casia's MIDI game-over ME (`006-Defeat02.mid`) plays — FluidSynth +
   GeneralUser GS confirmed by ear.
 
+### Done (2026-12-15): mkxp-z without HTTPLite, OpenSSL removed (ADR 0027)
+- Patch 0004 drops the `HTTPLite` Ruby module (moves `json2rb`/`rb2json`, which `CFG` uses, into
+  `binding-mri.cpp`). `mkxp-z.mk` skips `http-binding.cpp` + `src/net/`, no `-DMKXPZ_SSL`.
+- OpenSSL is gone: submodule, Makefile target, `prebuilt.mk` modules, README credit.
+- Verified: all four ABIs build, check-symbols PASS, no SSL/httplib symbols in `libmain.so`.
+  On `rpgtest`, Casia boots to its title screen. A probe confirmed `HTTPLite` is undefined and `CFG[]`, `CFG[]=` and `to_hash` work.
+
 ### Done (2026-12-15): Ruby built without the openssl extension (ADR 0026)
 - `openssl` added to Ruby's `--with-out-ext`; no RGSS runtime has OpenSSL. The OpenSSL library
-  stays, for mkxp-z's `HTTPLite` (`-DMKXPZ_SSL`). `libruby.so` x86_64 22.9 → 14.5 MB.
+  stayed for mkxp-z's `HTTPLite` (removed later, ADR 0027). `libruby.so` x86_64 22.9 → 14.5 MB.
 - Rebuilt for **x86_64 only**: run `make -C app/jni ABI=<abi> ruby` after deleting
   `app/jni/build-<abi>/lib/libruby.so*` for arm64-v8a, x86, armeabi-v7a (target only depends
   on `configure`, so it won't rebuild by itself).

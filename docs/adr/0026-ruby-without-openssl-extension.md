@@ -1,6 +1,6 @@
 # 0026. Ruby without the openssl extension
 
-- Status: accepted (changes ADR 0012's Ruby build)
+- Status: accepted (changes ADR 0012's Ruby build). The OpenSSL library was removed later, ADR 0027.
 - Date: 2026-12-15
 
 ## Context and Problem Statement

@@ -1,6 +1,6 @@
-# Pre-builds the dependencies that ndk-build can't compile directly (autotools / CMake /
-# OpenSSL's Configure) into app/jni/build-$(ABI)/{lib,include}. ndk-build then wraps them
-# as PREBUILT_* modules (pixman.mk, libiconv.mk, openal.mk, openssl.mk, ruby.mk). ADR 0012.
+# Pre-builds the dependencies that ndk-build can't compile directly (autotools / CMake)
+# into app/jni/build-$(ABI)/{lib,include}. ndk-build then wraps them as PREBUILT_* modules
+# (prebuilt.mk). ADR 0012.
 #
 # Ported from BookerRues9/mkxp-z-android-reworked (GPL-3.0). ABIs: x86_64, arm64-v8a, x86,
 # armeabi-v7a (ADR 0024). `make all-abis` builds the four in turn.
@@ -30,22 +30,18 @@ ABI ?= x86_64
 ifeq ($(ABI), x86_64)
 	HOST       := x86_64-linux-android
 	CROSSFLAGS := -march=x86-64 -msse4.2 -mpopcnt
-	OPENSSL_TARGET := android-x86_64
 else ifeq ($(ABI), arm64-v8a)
 	HOST       := aarch64-linux-android
 	CROSSFLAGS := -march=armv8-a
-	OPENSSL_TARGET := android-arm64
 else ifeq ($(ABI), x86)
 	HOST       := i686-linux-android
 	# The Android x86 ABI guarantees SSSE3 (NDK default for i686 too).
 	CROSSFLAGS := -march=i686 -mssse3 -mfpmath=sse
-	OPENSSL_TARGET := android-x86
 else ifeq ($(ABI), armeabi-v7a)
 	# configure's --host triple; the NDK's clang wrappers are named armv7a-linux-androideabi*.
 	HOST       := arm-linux-androideabi
 	CLANG_TRIPLE := armv7a-linux-androideabi
 	CROSSFLAGS := -march=armv7-a -mthumb -mfloat-abi=softfp -mfpu=neon
-	OPENSSL_TARGET := android-arm
 else
 $(error Unsupported ABI '$(ABI)' (use x86_64, arm64-v8a, x86 or armeabi-v7a))
 endif
@@ -146,9 +142,9 @@ RUBY_ARGS := \
 	--with-out-ext=readline,dbm,gdbm,win32,win32ole,fiddle,openssl \
 	--without-gmp
 
-.PHONY: all all-abis init check-host cpufeatures pixman iconv openal openssl fluidsynth ruby mkxpz-gen clean
+.PHONY: all all-abis init check-host cpufeatures pixman iconv openal fluidsynth ruby mkxpz-gen clean
 
-all: pixman iconv openal openssl fluidsynth ruby mkxpz-gen
+all: pixman iconv openal fluidsynth ruby mkxpz-gen
 
 ALL_ABIS := x86_64 arm64-v8a x86 armeabi-v7a
 all-abis:
@@ -223,17 +219,6 @@ $(LIBDIR)/libfluidsynth.a:
 	cd $(OBJ)/fluidsynth && PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" $(CMAKE_BIN) $(CURDIR)/fluidsynth $(CMAKE_ARGS) $(FLUIDSYNTH_ARGS)
 	$(MAKE) -C $(OBJ)/fluidsynth -j$(NPROC) libfluidsynth
 	$(MAKE) -C $(OBJ)/fluidsynth install
-
-# -------------------- OpenSSL (own Configure, static) --------------------
-openssl: init $(LIBDIR)/libssl.a
-$(LIBDIR)/libssl.a:
-	rm -rf $(OBJ)/openssl && mkdir -p $(OBJ)/openssl
-	cd $(OBJ)/openssl && CFLAGS="-Wno-macro-redefined -O2 -fPIC" \
-		$(CURDIR)/openssl/Configure $(OPENSSL_TARGET) \
-		no-shared no-tests no-docs no-apps -D__ANDROID_API__=$(API) \
-		--prefix="$(BUILD_PREFIX)" --libdir=lib --openssldir="$(BUILD_PREFIX)/ssl"
-	$(MAKE) -C $(OBJ)/openssl -j$(NPROC)
-	$(MAKE) -C $(OBJ)/openssl install_sw
 
 # -------------------- Ruby 3.1 (mkxp-z branch; autotools, cross) --------------------
 # LIBRUBY_SONAME: Android only packages "lib*.so", so no ".so.3.1" suffix.

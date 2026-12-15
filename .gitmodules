@@ -97,13 +97,6 @@
 	shallow = true
 	ignore = dirty
 
-# OpenSSL openssl-3.5.9 (3.5 LTS; its nested submodules are test suites, not used)
-[submodule "app/jni/openssl"]
-	path = app/jni/openssl
-	url = https://github.com/openssl/openssl
-	shallow = true
-	ignore = dirty
-
 # mkxp-z's patched Ruby, branch mkxp-z-3.1.7
 [submodule "app/jni/ruby"]
 	path = app/jni/ruby
