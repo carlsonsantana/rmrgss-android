@@ -197,14 +197,8 @@ public class GameActivity extends ImmersiveSDLActivity {
 
     @Override
     protected String[] getLibraries() {
-        return new String[] {
-            "SDL2",
-            "SDL2_image",
-            "SDL2_ttf",
-            "SDL2_sound",
-            "openal",
-            "ruby",
-            "main",   // mkxp-z; must be last: SDL runs SDL_main() from it
-        };
+        // One library: mkxp-z with SDL2, SDL_image/ttf/sound, OpenAL and Ruby linked in
+        // statically (ADR 0035). SDL runs SDL_main() from the last (here, only) entry.
+        return new String[] { "main" };
     }
 }

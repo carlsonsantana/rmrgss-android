@@ -1,5 +1,7 @@
-/* libmain.so is only dlopen'ed by SDL2, which looks up SDL_main: export nothing else. */
+/* libmain.so is the app's only native library (ADR 0034, 0035). Export only what is found
+ * from outside: SDL_main (dlsym'ed by SDL), JNI_OnLoad (SDL registers its natives there) and
+ * the Java_* natives the JVM looks up by name (SDL's HIDDeviceManager). */
 {
-  global: SDL_main;
+  global: SDL_main; JNI_OnLoad; Java_org_libsdl_app_*;
   local: *;
 };

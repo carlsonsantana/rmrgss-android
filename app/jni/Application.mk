@@ -3,6 +3,10 @@
 
 APP_OPTIM := release
 
+# Build only libmain.so: SDL2's Android.mk also defines the shared libSDL2, which nothing uses
+# now that everything is linked statically into libmain.so (ADR 0035).
+APP_MODULES := main
+
 # Static libc++: every .so we ship is built by us, so all are 16 KB aligned
 # (NDK r25's prebuilt libc++_shared.so is not).
 APP_STL      := c++_static

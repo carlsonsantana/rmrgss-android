@@ -68,10 +68,13 @@ LOCAL_SRC_FILES += $(addprefix binding/, \
 	audio-binding.cpp module_rpg.cpp filesystem-binding.cpp windowvx-binding.cpp \
 	tilemapvx-binding.cpp)
 
-LOCAL_SHARED_LIBRARIES := SDL2 SDL2_image SDL2_ttf SDL2_sound openal ruby
-LOCAL_STATIC_LIBRARIES := theoraplay libtheora libvorbis libogg physfs pixman uchardet libiconv fluidsynth
-LOCAL_LDLIBS := -lGLESv2 -lz -llog -ldl -lm -landroid -latomic
-# Export only SDL_main (the symbol SDL2 dlsym's); the rest stays local and --gc-sections can drop it.
+# Everything is static: libmain.so is the app's only native library (ADR 0035).
+LOCAL_STATIC_LIBRARIES := SDL2_image SDL2_ttf SDL2_sound SDL2_static openal ruby \
+	theoraplay libtheora libvorbis libogg physfs pixman uchardet libiconv fluidsynth
+# -lOpenSLES: SDL's audio driver (SDL2_static exports the other SDL libs, not this one).
+LOCAL_LDLIBS := -lGLESv2 -lOpenSLES -lz -llog -ldl -lm -landroid -latomic
+# Export only what is looked up from outside (libmain.map); the rest stays local and
+# --gc-sections can drop it.
 LOCAL_LDFLAGS := -Wl,--version-script,$(LOCAL_PATH)/../libmain.map
 
 include $(BUILD_SHARED_LIBRARY)

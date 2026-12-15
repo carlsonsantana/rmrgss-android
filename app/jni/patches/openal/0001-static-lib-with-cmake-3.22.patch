@@ -1,0 +1,28 @@
+From: rmrgss-android
+Subject: [PATCH] Static OpenAL Soft with CMake 3.22
+
+LIBTYPE=STATIC links the alsoft.fmt object library through
+$<BUILD_LOCAL_INTERFACE:...>, a generator expression added in CMake 3.26; the
+Android SDK CMake we use is 3.22.1. Put the fmt objects into the archive
+directly instead (ADR 0035).
+---
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 060a740..5765fbb 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1428,10 +1428,12 @@ add_custom_target(clang-tidy-check ${CLANG_TIDY_EXECUTABLE} -format-style=file -
+ 
+ # Build main library
+ if(LIBTYPE STREQUAL "STATIC")
+-    add_library(${IMPL_TARGET} STATIC ${COMMON_OBJS} ${OPENAL_OBJS} ${ALC_OBJS} ${CORE_OBJS})
++    add_library(${IMPL_TARGET} STATIC ${COMMON_OBJS} ${OPENAL_OBJS} ${ALC_OBJS} ${CORE_OBJS}
++        $<TARGET_OBJECTS:alsoft.fmt>)
+     target_compile_definitions(${IMPL_TARGET} PUBLIC AL_LIBTYPE_STATIC)
+-    target_link_libraries(${IMPL_TARGET} PRIVATE ${LINKER_FLAGS} ${EXTRA_LIBS} ${MATH_LIB}
+-        $<BUILD_LOCAL_INTERFACE:alsoft::fmt>)
++    target_include_directories(${IMPL_TARGET}
++        PRIVATE $<TARGET_PROPERTY:alsoft.fmt,INTERFACE_INCLUDE_DIRECTORIES>)
++    target_link_libraries(${IMPL_TARGET} PRIVATE ${LINKER_FLAGS} ${EXTRA_LIBS} ${MATH_LIB})
+ 
+     if(WIN32)
+         # This option is for static linking OpenAL Soft into another project

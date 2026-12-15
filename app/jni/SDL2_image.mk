@@ -1,4 +1,4 @@
-# SDL_image (shared): decodes the game's pictures. Replaces the submodule's own Android.mk,
+# SDL_image (static, linked into libmain.so: ADR 0035): decodes the game's pictures. Replaces the submodule's own Android.mk,
 # which turned on every loader (TGA, LBM, PCX, PNM, SVG, XCF, XPM, XV, QOI, …); ADR 0032.
 # RPG Maker's picture formats are PNG, JPG and BMP: PNG/JPG through the built-in stb_image,
 # BMP through IMG_bmp.c. GIF stays: mkxp-z calls IMG_isGIF to send GIFs to its own libnsgif.
@@ -16,5 +16,5 @@ LOCAL_SRC_FILES := \
 LOCAL_C_INCLUDES := $(LOCAL_PATH)/include
 LOCAL_CFLAGS := -DUSE_STBIMAGE -DLOAD_PNG -DLOAD_JPG -DLOAD_BMP -DLOAD_GIF
 LOCAL_EXPORT_C_INCLUDES := $(LOCAL_PATH)/include
-LOCAL_SHARED_LIBRARIES := SDL2
-include $(BUILD_SHARED_LIBRARY)
+LOCAL_STATIC_LIBRARIES := SDL2_static
+include $(BUILD_STATIC_LIBRARY)

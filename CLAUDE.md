@@ -39,7 +39,7 @@ CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0034)
+docs/adr/                # MADR architecture decision records (0001-0035)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -61,9 +61,9 @@ app/
     Makefile                            # pre-builds autotools/CMake deps -> build-$(ABI)/ (ADR 0012, 0024)
     *.mk, prebuilt.mk, generated/       # per-dep ndk-build modules / wrappers of pre-built libs
     mkxp-z.mk, theoraplay.mk            # engine -> libmain.so (upstream dev, pinned; ADR 0013)
-    libmain.map                         # version script: libmain.so exports only SDL_main (ADR 0034)
+    libmain.map                         # version script: what libmain.so exports (ADR 0034, 0035)
     gen_mkxpz.py -> gen-mkxp-z/         # embedded shaders/assets + git-hash.h (gitignored output)
-    patches/mkxp-z/*.patch              # our minimal Android fixes, applied by get_deps.sh
+    patches/<dep>/*.patch               # our minimal fixes (mkxp-z, openal), applied by get_deps.sh
     SDL2/, ruby/, mkxp-z/, fluidsynth/, gnulib/, ...  # git submodules (versions = recipe deps.json)
     soundfont/                          # GeneralUser GS submodule: .sf2 + license -> <game>/android/ (ADR 0021)
 tools/host-tools.sh                     # builds ./host-tools (bison, Ruby 3.1.7, gperf, autotools/), gitignored
@@ -80,7 +80,7 @@ export ANDROID_HOME="$PWD/android-sdk"
 # one-time setup (all three are required before the first Gradle build)
 tools/host-tools.sh                 # host bison, Ruby 3.1.7, gperf, Autoconf 2.72/automake 1.17 -> ./host-tools (ADR 0012, 0025)
 app/jni/get_deps.sh                 # fetch the native submodules + apply patches (ADR 0025)
-make -C app/jni all-abis            # pre-build pixman/iconv/OpenAL/FluidSynth/Ruby -> app/jni/build-<abi>
+make -C app/jni all-abis            # pre-build pixman/iconv/OpenAL/FluidSynth/Ruby (static) -> app/jni/build-<abi>
                                     # (one ABI: make -C app/jni ABI=x86_64|arm64-v8a|x86|armeabi-v7a)
 # build everything (Java + ndk-build native) — APK lands in app/build/outputs/apk/debug/
 ./gradlew assembleDebug                     # all four ABIs (ADR 0024)
@@ -122,8 +122,9 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
   set by `GameActivity` to `<filesDir>/game`.
 - **Emulator is API 30, minSdk is 24:** a lib can load here and fail on old devices. Always
   run `tools/check-symbols.py`, not just "it launched".
-- Changing mkxp-z: edit in `app/jni/mkxp-z`, then save as a new `patches/mkxp-z/NNNN-*.patch`
-  (`git -C app/jni/mkxp-z diff`) — only the submodule's commit is tracked, its edits are not.
+- Changing mkxp-z (or another dep): edit in `app/jni/<dep>`, then save as a new
+  `patches/<dep>/NNNN-*.patch` (`git -C app/jni/<dep> diff`) — only the submodule's commit is
+  tracked, its edits are not.
 - **Native sources are submodules (ADR 0025):** fetch with `app/jni/get_deps.sh`, never
   `--recursive` (SDL_image's nested submodules are unused). `ignore = dirty`, so
   `git status` won't show edits inside them. Bump a pin: fetch + checkout the tag in the
@@ -195,9 +196,14 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
 - **FreeType has only the TrueType, CFF, sfnt, autofit, smooth and raster modules** (ADR 0033):
   `SDL2_ttf.mk` + `freetype.mk` replace SDL_ttf's `Android.mk`, and the registered modules are in
   `generated/freetype/ftmodule.h`. `raster` must stay because `solidFonts` renders monochrome.
-- **`libmain.so` exports only `SDL_main`** (ADR 0034, `app/jni/libmain.map`): SDL2 `dlsym`s it. Anything
-  else that must be found from outside (a `JNI_OnLoad`, `Java_*` functions) has to be added to the
-  map. Re-check when bumping the mkxp-z or SDL2 pin.
+- **One native library (ADR 0035):** SDL2 (+image/ttf/sound), OpenAL and Ruby are static in
+  `libmain.so`; `getLibraries()` is `{ "main" }`, `APP_MODULES := main`. Ruby's archive is
+  `libruby-android.a` (interpreter + static exts + encodings, assembled by the Makefile). OpenAL's
+  static build needs `patches/openal/0001-*` while the SDK CMake is < 3.26.
+- **`libmain.so` exports only `SDL_main`, `JNI_OnLoad` and `Java_org_libsdl_app_*`** (ADR 0034,
+  0035, `app/jni/libmain.map`): SDL2 `dlsym`s `SDL_main`, registers its natives in `JNI_OnLoad`, and
+  the JVM finds the HIDAPI natives by name. Anything else that must be found from outside has to be
+  added to the map. Re-check when bumping the mkxp-z or SDL2 pin.
 - mkxp-z/physfs needs a **writable path** for saves/config → we use `filesDir` (ADR 0008).
 
 ## Conventions

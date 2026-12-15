@@ -103,8 +103,9 @@ export PATH := $(TOOLCHAIN)/bin:$(HOST_TOOLS)/bin:$(PATH)
 # Desktop backends are forced OFF and CMake gets our PKG_CONFIG_LIBDIR: otherwise it finds
 # the host's desktop audio headers and builds a desktop backend into the Android .so (ADR 0012).
 # No HRTF data, not even embedded: mkxp-z always creates its context with HRTF off (ADR 0030).
+# Static, linked into libmain.so (ADR 0035).
 OPENAL_ARGS := \
-	-DLIBTYPE=SHARED \
+	-DLIBTYPE=STATIC -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
 	-DALSOFT_REQUIRE_OPENSL=ON \
 	-DALSOFT_BACKEND_OBOE=OFF \
 	-DALSOFT_BACKEND_PIPEWIRE=OFF -DALSOFT_BACKEND_PULSEAUDIO=OFF \
@@ -133,7 +134,7 @@ FLUIDSYNTH_ARGS := \
 RUBY_ARGS := \
 	--prefix="$(BUILD_PREFIX)" \
 	--with-baseruby="$(HOST_RUBY)" \
-	--enable-shared \
+	--disable-shared \
 	--enable-static \
 	--enable-install-static-library \
 	--disable-install-doc \
@@ -205,9 +206,9 @@ libiconv/libcharset/configure: libiconv/configure.ac
 	cd libiconv && PATH="$(HOST_AUTOTOOLS)/bin:$$PATH" GNULIB_SRCDIR="$(CURDIR)/gnulib" \
 		MAKEFLAGS="MAN2HTML=cat ACLOCAL=aclocal-1.17" ./autogen.sh
 
-# -------------------- OpenAL Soft (CMake, shared) --------------------
-openal: init check-host $(LIBDIR)/libopenal.so
-$(LIBDIR)/libopenal.so:
+# -------------------- OpenAL Soft (CMake, static) --------------------
+openal: init check-host $(LIBDIR)/libopenal.a
+$(LIBDIR)/libopenal.a:
 	rm -rf $(OBJ)/openal && mkdir -p $(OBJ)/openal
 	cd $(OBJ)/openal && PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" $(CMAKE_BIN) $(CURDIR)/openal $(CMAKE_ARGS) $(OPENAL_ARGS)
 	$(MAKE) -C $(OBJ)/openal -j$(NPROC)
@@ -221,19 +222,30 @@ $(LIBDIR)/libfluidsynth.a:
 	$(MAKE) -C $(OBJ)/fluidsynth -j$(NPROC) libfluidsynth
 	$(MAKE) -C $(OBJ)/fluidsynth install
 
-# -------------------- Ruby 3.1 (mkxp-z branch; autotools, cross) --------------------
-# LIBRUBY_SONAME: Android only packages "lib*.so", so no ".so.3.1" suffix.
+# -------------------- Ruby 3.1 (mkxp-z branch; autotools, cross, static) --------------------
 # No openssl ext: no RGSS runtime has OpenSSL, games never need it (ADR 0026).
 # No socket ext: no RGSS runtime has sockets, and the app has no INTERNET permission (ADR 0028).
-ruby: init check-host $(LIBDIR)/libruby.so
-$(LIBDIR)/libruby.so: ruby/configure
+# Static, linked into libmain.so (ADR 0035). libruby-static.a holds only the interpreter, with
+# dummy Init_ext/Init_enc (dmyext.o, dmyenc.o); the static C extensions and encodings stay in
+# the build tree for the `ruby` executable. libruby-android.a = all of them in one archive,
+# what libruby.so used to contain: the interpreter minus the dummies, ext/extinit.o + every
+# ext/*/*.a (exts.mk's EXTOBJS), enc/encinit.o + enc/libenc.a + enc/libtrans.a (ENCOBJS).
+RUBY_A := $(LIBDIR)/libruby-android.a
+ruby: init check-host $(RUBY_A)
+$(RUBY_A): ruby/configure
 	rm -rf $(OBJ)/ruby && mkdir -p $(OBJ)/ruby
-	cd $(OBJ)/ruby && DLDFLAGS="-Wl,-soname,libruby.so $(PAGE_LDFLAGS)" LIBS="-latomic" \
+	cd $(OBJ)/ruby && LIBS="-latomic" \
 		$(CONFIGURE_ENV) $(CURDIR)/ruby/configure $(CONFIGURE_ARGS) $(RUBY_ARGS)
-	$(MAKE) -C $(OBJ)/ruby -j$(NPROC) LIBRUBY_SONAME=libruby.so
+	$(MAKE) -C $(OBJ)/ruby -j$(NPROC)
 	# install-local + install-ext, NOT "install": that also downloads the bundled gems
 	# (over plain HTTP, since the host Ruby has no openssl) and we never ship them.
-	$(MAKE) -C $(OBJ)/ruby install-local install-ext LIBRUBY_SONAME=libruby.so
+	$(MAKE) -C $(OBJ)/ruby install-local install-ext
+	cd $(OBJ)/ruby && rm -f $@.tmp && cp libruby-static.a $@.tmp && \
+		$(AR) d $@.tmp dmyext.o dmyenc.o && \
+		exts=$$(printf 'print-%%:\n\t@echo $$($$*)\n' | $(MAKE) -s -f exts.mk -f - print-EXTOBJS) && \
+		$(AR) q $@.tmp ext/extinit.o enc/encinit.o && \
+		$(AR) qL $@.tmp $$(echo $$exts | tr ' ' '\n' | grep '\.a$$') enc/libenc.a enc/libtrans.a && \
+		$(RANLIB) $@.tmp && mv $@.tmp $@
 ruby/configure: ruby/configure.ac
 	cd ruby && PATH="$(HOST_TOOLS)/bin:$$PATH" autoreconf -fi
 

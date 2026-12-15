@@ -59,6 +59,19 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - All four ABIs rebuilt, check-symbols PASS. On `rpgtest`, SDL finds `SDL_main` and Casia boots
   to its title.
 
+
+### Done (2026-12-15): one native library (ADR 0035)
+- SDL2 (+image/ttf/sound), OpenAL and Ruby are now static in `libmain.so`, the APK's only `.so`.
+  `getLibraries()` = `{ "main" }`, `APP_MODULES := main`, `libmain.map` also exports
+  `JNI_OnLoad` + `Java_org_libsdl_app_*`. Ruby: `--disable-shared`, the Makefile assembles
+  `libruby-android.a` (interpreter + static exts + encodings). OpenAL: `LIBTYPE=STATIC` + new
+  `patches/openal/0001-*` (SDK CMake 3.22 < 3.26); `get_deps.sh` now patches any `patches/<dep>/`.
+- Native code ~11% smaller (68.7 → 61.3 MB over four ABIs; debug APK 288.6 → 273.8 MB).
+- Existing checkouts: run `app/jni/get_deps.sh` (OpenAL patch), then `make -C app/jni all-abis`
+  rebuilds OpenAL and Ruby (new target names). Old `libruby.so*`/`libopenal.so` left in
+  `build-<abi>/lib` are unused.
+- check-symbols PASS ×4. On `rpgtest` (x86_64) Casia boots → title → New Game → intro choice.
+- LTO not enabled. Possible later for release only (ADR 0035, "Possible next step").
 ### Done (2026-12-15): FreeType with only the .ttf/.otf modules (ADR 0033)
 - `app/jni/SDL2_ttf.mk` + `freetype.mk` replace SDL_ttf's `Android.mk`. Kept: truetype, sfnt,
   cff (+ psaux/pshinter/psnames), autofit, smooth, raster and gzip. Registered modules:

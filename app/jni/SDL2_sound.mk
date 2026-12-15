@@ -1,4 +1,4 @@
-# SDL_sound (shared): decodes what mkxp-z doesn't handle itself. Replaces the submodule's own
+# SDL_sound (static, linked into libmain.so: ADR 0035): decodes what mkxp-z doesn't handle itself. Replaces the submodule's own
 # Android.mk, which built every decoder (ModPlug, FLAC, SHN, AIFF, …); ADR 0029.
 # mkxp-z streams OGG BGM/BGS through libvorbis and MIDI through FluidSynth, by file signature;
 # everything else, and every SE/ME sound effect (OGG included), goes through SDL_sound.
@@ -15,5 +15,5 @@ LOCAL_CFLAGS := \
 LOCAL_C_INCLUDES := $(LOCAL_PATH)/src
 LOCAL_EXPORT_C_INCLUDES := $(LOCAL_C_INCLUDES)
 LOCAL_SRC_FILES := src/SDL_sound.c src/SDL_sound_wav.c src/SDL_sound_mp3.c src/SDL_sound_vorbis.c
-LOCAL_SHARED_LIBRARIES := SDL2
-include $(BUILD_SHARED_LIBRARY)
+LOCAL_STATIC_LIBRARIES := SDL2_static
+include $(BUILD_STATIC_LIBRARY)
