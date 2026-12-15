@@ -4,7 +4,7 @@ L_PATH := $(call my-dir)
 # Built from source by ndk-build
 include $(L_PATH)/SDL2/Android.mk
 include $(L_PATH)/SDL2_image.mk
-include $(L_PATH)/SDL2_ttf/Android.mk
+include $(L_PATH)/SDL2_ttf.mk
 include $(L_PATH)/SDL2_sound.mk
 include $(L_PATH)/libogg.mk
 include $(L_PATH)/libvorbis.mk

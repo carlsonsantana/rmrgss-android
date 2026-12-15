@@ -52,6 +52,13 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - **Real phone (Galaxy A32):** Casia's MIDI game-over ME (`006-Defeat02.mid`) plays — FluidSynth +
   GeneralUser GS confirmed by ear.
 
+### Done (2026-12-15): FreeType with only the .ttf/.otf modules (ADR 0033)
+- `app/jni/SDL2_ttf.mk` + `freetype.mk` replace SDL_ttf's `Android.mk`. Kept: truetype, sfnt,
+  cff (+ psaux/pshinter/psnames), autofit, smooth, raster and gzip. Registered modules:
+  `generated/freetype/ftmodule.h`. Stripped `libSDL2_ttf.so` is ~6% smaller (x86_64 2173 → 2034 KB).
+- All four ABIs rebuilt, check-symbols PASS. On `rpgtest`, Casia's title text renders. A probe
+  drew a CFF `.otf` font, the game's `.ttf` fonts and a `solidFonts` (monochrome) font.
+
 ### Done (2026-12-15): SDL_image with only PNG, JPG, BMP and GIF loaders (ADR 0032)
 - `app/jni/SDL2_image.mk` replaces the submodule's `Android.mk`. TGA, LBM, PCX, PNM, SVG, XCF,
   XPM, XV, QOI and ICO/CUR are stubs now. GIF stays because `IMG_isGIF` routes GIFs to mkxp-z's

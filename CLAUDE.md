@@ -39,7 +39,7 @@ CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0032)
+docs/adr/                # MADR architecture decision records (0001-0033)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -171,6 +171,8 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
   (ADR 0021). FluidSynth logs to logcat tag `fluidsynth`.
 - **ndk-build doesn't rebuild on flag changes:** after editing `LOCAL_CFLAGS` in `mkxp-z.mk`,
   delete `app/build/intermediates/cxx/*/*/obj/local/<abi>/objs/main` or the old objects are reused.
+  The same goes for a dependency whose source list or flags change: delete its `objs/<module>`, and
+  its `lib<module>.a`/`.so` there too (for example `freetype` + `SDL2_ttf`).
 - **Rotation / fullscreen (ADR 0023):** always immersive via `ImmersiveSDLActivity` (SDL drops
   fullscreen on every pause → bars flash → surface change → SDL resumes). In landscape the pad
   shrinks into the side bars when they're wide enough; controls over the picture draw faint.
@@ -189,6 +191,9 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
   own. An RTP or a patch for `mkxp.json` must be a folder or a zip (no 7z).
 - **SDL_image loads only PNG, JPG, BMP and GIF** (ADR 0032): our `SDL2_image.mk` replaces the
   submodule's `Android.mk`. GIF must stay: `IMG_isGIF` sends GIFs to mkxp-z's libnsgif.
+- **FreeType has only the TrueType, CFF, sfnt, autofit, smooth and raster modules** (ADR 0033):
+  `SDL2_ttf.mk` + `freetype.mk` replace SDL_ttf's `Android.mk`, and the registered modules are in
+  `generated/freetype/ftmodule.h`. `raster` must stay because `solidFonts` renders monochrome.
 - mkxp-z/physfs needs a **writable path** for saves/config → we use `filesDir` (ADR 0008).
 
 ## Conventions
