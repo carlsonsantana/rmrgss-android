@@ -52,6 +52,13 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - **Real phone (Galaxy A32):** Casia's MIDI game-over ME (`006-Defeat02.mid`) plays — FluidSynth +
   GeneralUser GS confirmed by ear.
 
+### Done (2026-12-15): PhysicsFS with only folder and ZIP archives (ADR 0031)
+- 7Z, WAD, QPAK, ISO9660 and VDF turned off in `physfs.mk`. RPG Maker's encrypted archives use
+  mkxp-z's own readers, and ZIP stays for RTPs, patches and `System.mount`. Stripped `libmain.so`
+  is 31–58 KB smaller per ABI.
+- All four ABIs rebuilt, check-symbols PASS. On `rpgtest`, Casia boots to its title, and a probe
+  mounted a zip with `System.mount` and read it with `load_data`.
+
 ### Done (2026-12-15): OpenAL without embedded HRTF data (ADR 0030)
 - `-DALSOFT_EMBED_HRTF_DATA=OFF`: mkxp-z always creates its context with HRTF off, and RGSS has no
   positional audio. `libopenal.so` is ~160 KB smaller per ABI (x86_64 stripped 1722 → 1557 KB),
