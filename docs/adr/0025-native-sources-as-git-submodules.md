@@ -1,6 +1,7 @@
 # 0025. Native sources as git submodules pinned by commit
 
-- Status: accepted (changes how ADR 0011, 0012, 0013 and 0021 fetch their sources)
+- Status: accepted (changes how ADR 0011, 0012, 0013 and 0021 fetch their sources); how the
+  submodules are fetched is superseded by ADR 0037 (recursive clone, `get_deps.sh` only patches)
 - Date: 2026-12-14
 
 ## Context and Problem Statement

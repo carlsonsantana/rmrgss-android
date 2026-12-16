@@ -52,6 +52,14 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - **Real phone (Galaxy A32):** Casia's MIDI game-over ME (`006-Defeat02.mid`) plays — FluidSynth +
   GeneralUser GS confirmed by ear.
 
+### Done (2026-12-16): native sources fetched by a recursive clone (ADR 0037)
+- Setup is now `git clone --recurse-submodules --shallow-submodules` (existing checkouts:
+  `git submodule update --init --recursive --depth 1`). `app/jni/get_deps.sh` only applies
+  `patches/`.
+- Cost: ~630 MB of unused nested submodules (SDL_image's image libs, FluidSynth test data).
+- Verified: fresh recursive clone → all pins checked out → `get_deps.sh` applies all 5 patches.
+  No build change (same sources, same commits).
+
 ### Done (2026-12-16): Ruby without developer/terminal extensions (ADR 0036)
 - `cgi/escape`, `coverage`, `io/console`, `objspace`, `pty`, `racc/cparse`, `ripper`, `syslog`
   added to `--with-out-ext`: no RGSS runtime has them, Casia's only `require` is its own
@@ -142,7 +150,7 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - 19 submodules under `app/jni/` (`.gitmodules`: shallow, `ignore = dirty`, release named in a
   comment), pinned at the commits the old tags/branches/tarballs pointed to. New: `gnulib`
   (stable-202501), used to bootstrap libiconv from git. `get_deps.sh` = init at depth 1 + only
-  the nested submodules we build (gcem, freetype, harfbuzz) + mkxp-z patches. Don't use `--recursive`.
+  the nested submodules we build (gcem, freetype, harfbuzz) + mkxp-z patches. (Now `--recursive`: ADR 0037.)
 - `host-tools.sh` also builds gperf 3.2 and Autoconf 2.72 + automake 1.17 (`host-tools/autotools`,
   libiconv only). The Makefile generates libiconv's `configure` (rule `libiconv/libcharset/configure`).
 - Gradle ships only the `.sf2` and the license from the SoundFont repo.

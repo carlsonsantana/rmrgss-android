@@ -45,7 +45,7 @@ def embed(src_dir, name, prefix):
 def main():
     # an uninitialised submodule is an empty directory: look for a file in it
     if not os.path.isfile(os.path.join(SRC, "meson.build")):
-        sys.exit("gen_mkxpz: %s missing, run app/jni/get_deps.sh" % SRC)
+        sys.exit("gen_mkxpz: %s missing, run git submodule update --init --recursive --depth 1" % SRC)
     os.makedirs(OUT, exist_ok=True)
 
     shaders = meson_list(os.path.join(SRC, "shader", "meson.build"), "embedded_shaders")

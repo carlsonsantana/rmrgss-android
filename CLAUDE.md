@@ -39,7 +39,7 @@ CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0036)
+docs/adr/                # MADR architecture decision records (0001-0037)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -57,7 +57,7 @@ app/
   jni/                                  # native build: ndk-build via Gradle (ADR 0011)
     Application.mk                      # c++_static + 16KB page alignment
     Android.mk                          # includes SDL2/Android.mk + per-dep *.mk + main module
-    get_deps.sh                         # inits the submodules (depth 1, chosen nested ones) + patches
+    get_deps.sh                         # applies patches/ to the submodules (fetched by git; ADR 0037)
     Makefile                            # pre-builds autotools/CMake deps -> build-$(ABI)/ (ADR 0012, 0024)
     *.mk, prebuilt.mk, generated/       # per-dep ndk-build modules / wrappers of pre-built libs
     mkxp-z.mk, theoraplay.mk            # engine -> libmain.so (upstream dev, pinned; ADR 0013)
@@ -77,9 +77,10 @@ app/debug.keystore                      # pinned debug signing key (ADR 0015)
 
 ```bash
 export ANDROID_HOME="$PWD/android-sdk"
-# one-time setup (all three are required before the first Gradle build)
+# one-time setup (all required before the first Gradle build)
+git submodule update --init --recursive --depth 1   # unless cloned with --recurse-submodules --shallow-submodules (ADR 0037)
 tools/host-tools.sh                 # host bison, Ruby 3.1.7, gperf, Autoconf 2.72/automake 1.17 -> ./host-tools (ADR 0012, 0025)
-app/jni/get_deps.sh                 # fetch the native submodules + apply patches (ADR 0025)
+app/jni/get_deps.sh                 # apply patches/<dep>/*.patch to the submodules (ADR 0025, 0037)
 make -C app/jni all-abis            # pre-build pixman/iconv/OpenAL/FluidSynth/Ruby (static) -> app/jni/build-<abi>
                                     # (one ABI: make -C app/jni ABI=x86_64|arm64-v8a|x86|armeabi-v7a)
 # build everything (Java + ndk-build native) — APK lands in app/build/outputs/apk/debug/
@@ -125,8 +126,9 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
 - Changing mkxp-z (or another dep): edit in `app/jni/<dep>`, then save as a new
   `patches/<dep>/NNNN-*.patch` (`git -C app/jni/<dep> diff`) — only the submodule's commit is
   tracked, its edits are not.
-- **Native sources are submodules (ADR 0025):** fetch with `app/jni/get_deps.sh`, never
-  `--recursive` (SDL_image's nested submodules are unused). `ignore = dirty`, so
+- **Native sources are submodules (ADR 0025, 0037):** fetch recursively (`git clone
+  --recurse-submodules --shallow-submodules`, or `git submodule update --init --recursive --depth 1`),
+  then `app/jni/get_deps.sh` applies the patches. `ignore = dirty`, so
   `git status` won't show edits inside them. Bump a pin: fetch + checkout the tag in the
   submodule, `git add app/jni/<dep>`, update its comment in `.gitmodules` and README Credits.
 - **libiconv from git has no configure:** the Makefile generates it with `host-tools/autotools`

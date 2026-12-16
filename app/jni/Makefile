@@ -7,7 +7,8 @@
 #
 # Usage (from repo root):
 #   tools/host-tools.sh                  # once: host bison, Ruby 3.1, gperf, Autoconf/automake for libiconv
-#   app/jni/get_deps.sh                  # once: fetch sources (git submodules, ADR 0025)
+#   git submodule update --init --recursive --depth 1   # once, unless cloned --recurse-submodules (ADR 0037)
+#   app/jni/get_deps.sh                  # once: apply our patches to the sources
 #   make -C app/jni ABI=x86_64           # or arm64-v8a / x86 / armeabi-v7a
 #   make -C app/jni all-abis             # all four
 

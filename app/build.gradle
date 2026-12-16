@@ -37,7 +37,7 @@ android {
     }
 
     // Native code: ndk-build driven by Gradle, like the reference recipe (ADR 0011).
-    // Sources come from app/jni/get_deps.sh (run it once before building).
+    // Sources are git submodules (clone --recurse-submodules; ADR 0037), patched by app/jni/get_deps.sh.
     externalNativeBuild {
         ndkBuild {
             path = file('jni/Android.mk')
@@ -97,7 +97,7 @@ android {
 // (src/main/game-overlay: mkxp.json + android/compat.rb). Generated into build/, so the game's
 // own folder is never modified. GameInstaller copies assets/game/ to <filesDir>/game (ADR 0016).
 def gameSrcDir = rootProject.file(providers.gradleProperty('rpg.gameDir').getOrElse('game'))
-// MIDI SoundFont: the GeneralUser GS submodule (app/jni/get_deps.sh). Only the .sf2 and its
+// MIDI SoundFont: the GeneralUser GS submodule (app/jni/soundfont). Only the .sf2 and its
 // license ship, as <game>/android/ (ADR 0021, 0025); the repo's demo MIDIs and docs don't.
 def soundFontDir = file('jni/soundfont')
 def syncGameAssets = tasks.register('syncGameAssets', Sync) {
@@ -107,7 +107,7 @@ def syncGameAssets = tasks.register('syncGameAssets', Sync) {
                 "<repo>/game or pass -Prpg.gameDir=<dir>.")
         }
         if (!new File(soundFontDir, 'GeneralUser-GS.sf2').isFile()) {
-            throw new GradleException("MIDI SoundFont missing: run app/jni/get_deps.sh")
+            throw new GradleException("MIDI SoundFont missing: run git submodule update --init --recursive --depth 1")
         }
     }
     from(gameSrcDir) {

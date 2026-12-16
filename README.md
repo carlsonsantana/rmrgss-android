@@ -32,7 +32,19 @@ Maker RTP assets it uses, which have their own license terms.
 
 Builds on Linux x86_64. [`CLAUDE.md`](CLAUDE.md) lists the exact toolchain.
 
-### 1. System packages
+### 1. Clone with the submodules
+
+The native sources are git submodules, each pinned to a commit. Clone recursively (depth-1
+copies are enough):
+
+```bash
+git clone --recurse-submodules --shallow-submodules https://github.com/carlsonsantana/rmrgss-android.git
+```
+
+Already cloned without them, or a pinned dependency changed after a pull:
+`git submodule update --init --recursive --depth 1`.
+
+### 2. System packages
 
 JDK 17, git, curl, unzip, python3, a C/C++ compiler with make, autoconf, automake,
 libtool and perl. On Debian/Ubuntu, for example:
@@ -41,7 +53,7 @@ libtool and perl. On Debian/Ubuntu, for example:
 sudo apt install openjdk-17-jdk git curl unzip python3 build-essential autoconf automake libtool perl
 ```
 
-### 2. Android SDK
+### 3. Android SDK
 
 Download the "command line tools only" package from
 <https://developer.android.com/studio#command-line-tools-only>. Unzip it so that
@@ -60,26 +72,21 @@ If you already have an SDK elsewhere, point `ANDROID_HOME` at it instead and ins
 same packages there. Gradle, the `app/jni` Makefile and `tools/` all read `ANDROID_HOME`, and
 fall back to `<repo>/android-sdk` when it isn't set.
 
-### 3. The game
+### 4. The game
 
 Copy your game folder to `game/` (see [No game included](#no-game-included)). The build
 stops if it's missing.
 
-### 4. Build
+### 5. Build
 
 ```bash
 export ANDROID_HOME="$PWD/android-sdk"   # in every new shell
 tools/host-tools.sh          # builds host bison, Ruby 3.1, gperf, Autoconf 2.72, automake 1.17
-app/jni/get_deps.sh          # fetches the native sources (git submodules), applies our patches
+app/jni/get_deps.sh          # applies our patches to the native sources (submodules)
 make -C app/jni all-abis     # pre-builds Ruby, OpenAL, FluidSynth, … for every ABI
 ./gradlew assembleDebug      # APK -> app/build/outputs/apk/debug/app-debug.apk
 python3 -I tools/check-symbols.py   # checks the .so files load on minSdk, right arch, 16 KB aligned
 ```
-
-The native sources are git submodules, each pinned to a commit. Fetch them with
-`app/jni/get_deps.sh`, not `git submodule update --init --recursive`: the script makes
-depth-1 copies and skips nested submodules we don't build (SDL_image's optional image
-libraries).
 
 The first three steps only run once, or again when a pinned dependency changes. After that, a
 code change needs only `./gradlew assembleDebug`. To build just the emulator ABI (much faster),
@@ -107,7 +114,7 @@ This project builds on the work of others:
 
 None of these sources are stored in this repository. They are git submodules
 ([`.gitmodules`](.gitmodules)): the repository records only each one's URL and pinned commit,
-`app/jni/get_deps.sh` fetches them, and each keeps its own license. If you distribute an APK,
+`git clone --recurse-submodules` fetches them, and each keeps its own license. If you distribute an APK,
 include their license notices and offer the corresponding source code, as the GPL requires.
 GitHub's automatic "Source code" archives leave out submodule contents, so they are not enough
 for that: publish a source bundle that includes the fetched submodules.
