@@ -39,7 +39,7 @@ CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0035)
+docs/adr/                # MADR architecture decision records (0001-0036)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -185,6 +185,9 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
   `mkxp-z.mk` skips `http-binding.cpp` + `src/net/`. Re-check both when bumping the mkxp-z pin.
 - **Ruby has no `openssl` and no `socket` ext** (ADR 0026, 0028): both are in `--with-out-ext`;
   `require 'socket'` raises `LoadError`. The app has no `INTERNET` permission.
+- **Ruby has no developer/terminal exts** (ADR 0036): `cgi/escape`, `coverage`, `io/console`,
+  `objspace`, `pty`, `racc/cparse`, `ripper` and `syslog` are in `--with-out-ext` too. No RGSS
+  runtime has them; core `ObjectSpace.each_object`/`garbage_collect` still work.
 - **SDL_sound has only WAV, MP3 and Vorbis decoders** (ADR 0029): our `SDL2_sound.mk` replaces the
   submodule's `Android.mk`. SEs (OGG too) decode through it. Another format → enable its decoder there.
 - **OpenAL has no HRTF data**, not even embedded (ADR 0030): mkxp-z creates its context with

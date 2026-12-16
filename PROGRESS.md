@@ -52,6 +52,13 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - **Real phone (Galaxy A32):** Casia's MIDI game-over ME (`006-Defeat02.mid`) plays — FluidSynth +
   GeneralUser GS confirmed by ear.
 
+### Done (2026-12-16): Ruby without developer/terminal extensions (ADR 0036)
+- `cgi/escape`, `coverage`, `io/console`, `objspace`, `pty`, `racc/cparse`, `ripper`, `syslog`
+  added to `--with-out-ext`: no RGSS runtime has them, Casia's only `require` is its own
+  `fileutils.rb`. `libmain.so` 216–320 KB smaller per ABI (1.06 MB over four; `ripper` ~205 KB).
+- All four ABIs rebuilt, check-symbols PASS. On `rpgtest` a probe got `LoadError` for each, kept
+  exts (zlib, etc, stringio, …) and core `ObjectSpace` work; Casia boots to its title.
+
 ### Done (2026-12-15): libmain.so exports only SDL_main (ADR 0034)
 - Version script `app/jni/libmain.map` (passed in `mkxp-z.mk`): ~5,430 exported symbols (libc++,
   pixman, PhysFS, Vorbis, mkxp-z classes, ...) → 1. `--gc-sections` now drops the unreferenced
@@ -378,7 +385,9 @@ installed and usable." If acceleration fails again, check that KVM is enabled in
 ### Boot the test emulator
 ```bash
 export ANDROID_HOME=$PWD/android-sdk ANDROID_AVD_HOME=$PWD/.avd
-$ANDROID_HOME/emulator/emulator -avd rpgtest -no-window -no-audio -no-snapshot -gpu swiftshader_indirect &
+$ANDROID_HOME/emulator/emulator -avd rpgtest -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -feature -Vulkan &
+# (2026-12-16: without -feature -Vulkan the emulator segfaulted right after start; unset an
+#  unauthorized DISPLAY too, and run it as a background task so it outlives the shell)
 $ANDROID_HOME/platform-tools/adb wait-for-device   # then poll getprop sys.boot_completed == 1
 ```
 
