@@ -1,6 +1,7 @@
 # 0037. Fetch the native sources with a recursive clone
 
-- Status: accepted (supersedes how ADR 0025 fetches the submodules; the submodules themselves stay)
+- Status: accepted (supersedes how ADR 0025 fetches the submodules; the submodules themselves stay).
+  Amended by ADR 0038: `get_deps.sh` is gone, the Makefile applies the patches.
 - Date: 2026-12-16
 
 ## Context and Problem Statement

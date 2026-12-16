@@ -39,7 +39,7 @@ CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0037)
+docs/adr/                # MADR architecture decision records (0001-0038)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -57,13 +57,12 @@ app/
   jni/                                  # native build: ndk-build via Gradle (ADR 0011)
     Application.mk                      # c++_static + 16KB page alignment
     Android.mk                          # includes SDL2/Android.mk + per-dep *.mk + main module
-    get_deps.sh                         # applies patches/ to the submodules (fetched by git; ADR 0037)
-    Makefile                            # pre-builds autotools/CMake deps -> build-$(ABI)/ (ADR 0012, 0024)
+    Makefile                            # applies patches/, pre-builds autotools/CMake deps -> build-$(ABI)/ (ADR 0012, 0024, 0038)
     *.mk, prebuilt.mk, generated/       # per-dep ndk-build modules / wrappers of pre-built libs
     mkxp-z.mk, theoraplay.mk            # engine -> libmain.so (upstream dev, pinned; ADR 0013)
     libmain.map                         # version script: what libmain.so exports (ADR 0034, 0035)
     gen_mkxpz.py -> gen-mkxp-z/         # embedded shaders/assets + git-hash.h (gitignored output)
-    patches/<dep>/*.patch               # our minimal fixes (mkxp-z, openal), applied by get_deps.sh
+    patches/<dep>/*.patch               # our minimal fixes (mkxp-z, openal), applied by `make` (target `patch`)
     SDL2/, ruby/, mkxp-z/, fluidsynth/, gnulib/, ...  # git submodules (versions = recipe deps.json)
     soundfont/                          # GeneralUser GS submodule: .sf2 + license -> <game>/android/ (ADR 0021)
 tools/host-tools.sh                     # builds ./host-tools (bison, Ruby 3.1.7, gperf, autotools/), gitignored
@@ -80,8 +79,8 @@ export ANDROID_HOME="$PWD/android-sdk"
 # one-time setup (all required before the first Gradle build)
 git submodule update --init --recursive --depth 1   # unless cloned with --recurse-submodules --shallow-submodules (ADR 0037)
 tools/host-tools.sh                 # host bison, Ruby 3.1.7, gperf, Autoconf 2.72/automake 1.17 -> ./host-tools (ADR 0012, 0025)
-app/jni/get_deps.sh                 # apply patches/<dep>/*.patch to the submodules (ADR 0025, 0037)
-make -C app/jni all-abis            # pre-build pixman/iconv/OpenAL/FluidSynth/Ruby (static) -> app/jni/build-<abi>
+make -C app/jni all-abis            # apply patches/<dep>/*.patch (ADR 0038), pre-build pixman/iconv/OpenAL/FluidSynth/Ruby (static) -> app/jni/build-<abi>
+                                    # (only the patches: make -C app/jni patch — also after a pull/pin bump, before Gradle)
                                     # (one ABI: make -C app/jni ABI=x86_64|arm64-v8a|x86|armeabi-v7a)
 # build everything (Java + ndk-build native) — APK lands in app/build/outputs/apk/debug/
 ./gradlew assembleDebug                     # all four ABIs (ADR 0024)
@@ -128,7 +127,7 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
   tracked, its edits are not.
 - **Native sources are submodules (ADR 0025, 0037):** fetch recursively (`git clone
   --recurse-submodules --shallow-submodules`, or `git submodule update --init --recursive --depth 1`),
-  then `app/jni/get_deps.sh` applies the patches. `ignore = dirty`, so
+  then `make -C app/jni` applies the patches first (target `patch`, ADR 0038). `ignore = dirty`, so
   `git status` won't show edits inside them. Bump a pin: fetch + checkout the tag in the
   submodule, `git add app/jni/<dep>`, update its comment in `.gitmodules` and README Credits.
 - **libiconv from git has no configure:** the Makefile generates it with `host-tools/autotools`

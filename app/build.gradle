@@ -37,7 +37,7 @@ android {
     }
 
     // Native code: ndk-build driven by Gradle, like the reference recipe (ADR 0011).
-    // Sources are git submodules (clone --recurse-submodules; ADR 0037), patched by app/jni/get_deps.sh.
+    // Sources are git submodules (clone --recurse-submodules; ADR 0037), patched by `make -C app/jni` (ADR 0038).
     externalNativeBuild {
         ndkBuild {
             path = file('jni/Android.mk')

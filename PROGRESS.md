@@ -58,6 +58,12 @@ ADR 0018 explains how it runs on upstream mkxp-z.
   `patches/`.
 - Cost: ~630 MB of unused nested submodules (SDL_image's image libs, FluidSynth test data).
 - Verified: fresh recursive clone → all pins checked out → `get_deps.sh` applies all 5 patches.
+
+### Done (2026-12-16): patches applied by the Makefile (ADR 0038)
+- `app/jni/get_deps.sh` removed. `make -C app/jni` (target `patch`, run first by `all`/`all-abis`)
+  applies `patches/<dep>/*.patch`. It's silent if they're already applied and stops if one doesn't apply.
+  `libopenal.a` rebuilds when its patches change.
+- After a pull that adds an mkxp-z patch: `make -C app/jni patch` (or a full make) before Gradle.
   No build change (same sources, same commits).
 
 ### Done (2026-12-16): Ruby without developer/terminal extensions (ADR 0036)

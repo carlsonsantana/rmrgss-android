@@ -1,5 +1,5 @@
 # mkxp-z engine -> libmain.so (SDL runs SDL_main from it). Built from UPSTREAM mkxp-z at the
-# commit pinned in get_deps.sh (ADR 0001, 0013). Source lists and defines mirror upstream's
+# commit pinned as a submodule (ADR 0001, 0013, 0025). Source lists and defines mirror upstream's
 # src/meson.build + binding/meson.build for a non-Apple host; re-check them when bumping the pin.
 LOCAL_PATH := $(call my-dir)/mkxp-z
 MKXPZ_GEN := $(call my-dir)/gen-mkxp-z

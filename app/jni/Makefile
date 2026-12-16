@@ -8,9 +8,12 @@
 # Usage (from repo root):
 #   tools/host-tools.sh                  # once: host bison, Ruby 3.1, gperf, Autoconf/automake for libiconv
 #   git submodule update --init --recursive --depth 1   # once, unless cloned --recurse-submodules (ADR 0037)
-#   app/jni/get_deps.sh                  # once: apply our patches to the sources
 #   make -C app/jni ABI=x86_64           # or arm64-v8a / x86 / armeabi-v7a
 #   make -C app/jni all-abis             # all four
+#   make -C app/jni patch                # only apply our patches (the targets above do it first)
+#
+# Patches in patches/<dep>/ are applied here too (ADR 0038), mkxp-z's included: ndk-build (Gradle)
+# compiles mkxp-z, so run make before ./gradlew (needed anyway for the pre-built libs).
 
 ROOT      := $(abspath $(CURDIR)/../..)
 # The Android SDK: $ANDROID_HOME if set, else <repo>/android-sdk (override: make SDK=<dir>).
@@ -145,17 +148,35 @@ RUBY_ARGS := \
 	--with-out-ext=readline,dbm,gdbm,win32,win32ole,fiddle,openssl,socket,cgi/escape,coverage,io/console,objspace,pty,racc/cparse,ripper,syslog \
 	--without-gmp
 
-.PHONY: all all-abis init check-host cpufeatures pixman iconv openal fluidsynth ruby mkxpz-gen clean
+.PHONY: all all-abis patch init check-host cpufeatures pixman iconv openal fluidsynth ruby mkxpz-gen clean
 
-all: pixman iconv openal fluidsynth ruby mkxpz-gen
+all: patch pixman iconv openal fluidsynth ruby mkxpz-gen
 
 ALL_ABIS := x86_64 arm64-v8a x86 armeabi-v7a
 all-abis:
 	for a in $(ALL_ABIS); do $(MAKE) ABI=$$a all || exit 1; done
 
+# -------------------- our patches to the submodules (ADR 0038) --------------------
+# patches/<dep>/*.patch applies to submodule <dep> (mkxp-z: ADR 0013; openal: ADR 0035).
+# Checked on every run (git apply --check is fast), no stamp file: a submodule reset by
+# `git submodule update --force` or a pin bump gets patched again. Silent when already applied;
+# stops the build if a patch no longer applies (e.g. after a pin bump).
+PATCHES := $(sort $(wildcard patches/*/*.patch))
+patch:
+	@for p in $(PATCHES); do \
+		dep=$${p#patches/}; dep=$${dep%%/*}; \
+		if git -C "$$dep" apply --reverse --check "../$$p" 2>/dev/null; then :; \
+		elif git -C "$$dep" apply --check "../$$p"; then \
+			git -C "$$dep" apply "../$$p" || exit 1; echo "patch $$p: applied"; \
+		else \
+			echo "patch $$p: DOES NOT APPLY to $$dep $$(git -C "$$dep" rev-parse --short HEAD)" >&2; \
+			exit 1; \
+		fi; \
+	done
+
 # -------------------- mkxp-z generated sources (ABI-independent) --------------------
 # Embedded shaders/assets + git-hash.h that upstream's meson would generate (ADR 0013).
-mkxpz-gen:
+mkxpz-gen: patch
 	python3 -I $(CURDIR)/gen_mkxpz.py
 
 init:
@@ -209,7 +230,8 @@ libiconv/libcharset/configure: libiconv/configure.ac
 
 # -------------------- OpenAL Soft (CMake, static) --------------------
 openal: init check-host $(LIBDIR)/libopenal.a
-$(LIBDIR)/libopenal.a:
+# Rebuilt when its patches change; `| patch` = apply them first without forcing a rebuild.
+$(LIBDIR)/libopenal.a: $(filter patches/openal/%,$(PATCHES)) | patch
 	rm -rf $(OBJ)/openal && mkdir -p $(OBJ)/openal
 	cd $(OBJ)/openal && PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" $(CMAKE_BIN) $(CURDIR)/openal $(CMAKE_ARGS) $(OPENAL_ARGS)
 	$(MAKE) -C $(OBJ)/openal -j$(NPROC)

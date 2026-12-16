@@ -1,7 +1,7 @@
 # Native sources, each pinned by the commit recorded in this repo (ADR 0025).
 # Fetch them with `git clone --recurse-submodules --shallow-submodules`, or in an existing
 # checkout `git submodule update --init --recursive --depth 1` (ADR 0037), then apply our
-# patches with app/jni/get_deps.sh. `ignore = dirty`: patches and in-tree generated
+# patches with `make -C app/jni` (target `patch`, ADR 0038). `ignore = dirty`: patches and in-tree generated
 # files (autoreconf, libiconv's autogen) are expected; only the pinned commit is tracked.
 # The comment above each entry names the upstream release the commit belongs to:
 # bump a pin with `git -C <path> fetch --depth 1 origin <tag> && git -C <path> checkout FETCH_HEAD`,

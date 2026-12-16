@@ -36,7 +36,7 @@ captures/
 
 # ---------------------------------------------------------------------------
 # Native: upstream sources are git submodules (.gitmodules, ADR 0025), fetched by
-# app/jni/get_deps.sh; our changes live in app/jni/patches/
+# git (ADR 0037); our changes live in app/jni/patches/, applied by `make -C app/jni patch`
 # ---------------------------------------------------------------------------
 
 # Native: generated / pre-built output
