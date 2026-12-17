@@ -39,7 +39,7 @@ CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0038)
+docs/adr/                # MADR architecture decision records (0001-0039)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -53,7 +53,7 @@ app/
   src/main/java/.../TouchGamepadView.java, KeyInjector.java  # touch pad -> SDL keys (ADR 0017, 0020)
   src/main/java/.../GamepadConfig.java, GamepadEditor.java   # gear: user keys + layout (ADR 0022)
   src/main/java/org/libsdl/app/ImmersiveSDLActivity.java     # always-immersive bridge (ADR 0023)
-  src/main/game-overlay/                # mkxp.json + android/compat.rb, added to the game (ADR 0018)
+  src/main/game-overlay/mkxp.json       # added to the game; loads mkxp-z's preloads (ADR 0018, 0039)
   jni/                                  # native build: ndk-build via Gradle (ADR 0011)
     Application.mk                      # c++_static + 16KB page alignment
     Android.mk                          # includes SDL2/Android.mk + per-dep *.mk + main module
@@ -167,9 +167,15 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
   SharedPreferences `touch_pad`. Coordinates above assume the defaults: if taps miss, open the
   gear → Reset, or `pm clear` (also wipes `files/`, i.e. saves). The editor pauses SDL itself;
   `GameActivity.onWindowFocusChanged` must keep ignoring focus-gained while it is open.
-- **The game is a custom-mkxp-z Windows build:** never edit `game/`; fix incompatibilities in
-  `app/src/main/game-overlay/android/compat.rb` (Ruby preload) — ADR 0018. Its saves live in
-  `files/appdata/Drekirokr/` (APPDATA), not `files/game/`.
+- **Never edit `game/`.** There is no compat layer of ours (ADR 0039): Gradle copies mkxp-z's
+  `scripts/preload/*.rb` into `<game>/android/`, and `mkxp.json` loads **all of them**:
+  `ruby_classic_wrap.rb` (Ruby 1.8 `Object#type`, …), `win32_wrap.rb`, `kgl2_wrap.rb`, `mkxp_wrap.rb`
+  (Ancurio's `MKXP.*` names). A new preload after a pin bump must be added to `mkxp.json` by hand.
+  Nothing else: no custom-engine extensions, no `\` paths in Ruby's `File`/`Dir` (mkxp-z maps
+  them only for what it loads itself), no `%APPDATA%`/`%SystemRoot%`. Saves land in `files/game/`.
+- **`Win32API` = MiniFFI** (`-DMKXPZ_MINIFFI`, ADR 0039), wrapped by `win32_wrap.rb`: common user32
+  calls emulated, any other Windows call returns 0 (the DLL can't be `dlopen`ed). `kgl2_wrap.rb`
+  (loaded after it) emulates the KGL2 lighting DLL and needs the `objspace` ext (ADR 0039).
 - **MIDI** = FluidSynth linked statically (`-DSHARED_FLUID`) + GeneralUser GS via `midiSoundFont`
   (ADR 0021). FluidSynth logs to logcat tag `fluidsynth`.
 - **ndk-build doesn't rebuild on flag changes:** after editing `LOCAL_CFLAGS` in `mkxp-z.mk`,
@@ -187,8 +193,8 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
 - **Ruby has no `openssl` and no `socket` ext** (ADR 0026, 0028): both are in `--with-out-ext`;
   `require 'socket'` raises `LoadError`. The app has no `INTERNET` permission.
 - **Ruby has no developer/terminal exts** (ADR 0036): `cgi/escape`, `coverage`, `io/console`,
-  `objspace`, `pty`, `racc/cparse`, `ripper` and `syslog` are in `--with-out-ext` too. No RGSS
-  runtime has them; core `ObjectSpace.each_object`/`garbage_collect` still work.
+  `pty`, `racc/cparse`, `ripper` and `syslog` are in `--with-out-ext` too. No RGSS runtime has
+  them. Exception: `objspace` is built, because `kgl2_wrap.rb` requires it (ADR 0039).
 - **SDL_sound has only WAV, MP3 and Vorbis decoders** (ADR 0029): our `SDL2_sound.mk` replaces the
   submodule's `Android.mk`. SEs (OGG too) decode through it. Another format → enable its decoder there.
 - **OpenAL has no HRTF data**, not even embedded (ADR 0030): mkxp-z creates its context with

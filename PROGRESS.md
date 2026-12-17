@@ -59,6 +59,21 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - Cost: ~630 MB of unused nested submodules (SDL_image's image libs, FluidSynth test data).
 - Verified: fresh recursive clone → all pins checked out → `get_deps.sh` applies all 5 patches.
 
+### Done (2026-12-17): compat.rb deleted, every mkxp-z preload loaded (ADR 0039)
+- `game-overlay/android/compat.rb` deleted (Win32API emulation, `\` paths, APPDATA/SystemRoot,
+  Drekirokr custom-engine shims); `mkxp.json`: `BGMTrackCount: 2` removed.
+- `syncGameAssets` copies `jni/mkxp-z/scripts/preload/*.rb` into `<game>/android/`; `mkxp.json` loads
+  `ruby_classic_wrap.rb`, `win32_wrap.rb`, `kgl2_wrap.rb`, `mkxp_wrap.rb`.
+- `mkxp-z.mk`: MiniFFI built (`-DMKXPZ_MINIFFI` + `miniffi-binding.cpp`, `miniffi.cpp`; plain C, no libffi).
+  Makefile: `objspace` ext built again. Existing checkouts: delete `app/jni/build-*/lib/libruby-android.a`,
+  then `make -C app/jni all-abis`.
+- All four ABIs rebuilt, check-symbols PASS. On `rpgtest`, probes: Win32API = MiniFFI with
+  win32_wrap's emulation (`FindWindowA` = 42, `GetClientRect` 640x480, unknown DLLs → 0); every KGL2
+  function as documented (soft shadow = the script's 50x50 example; hard shadows keep the soft edge,
+  same as upstream); `MKXP.*` names work.
+- Drekirokr no longer runs. **Casia stops before the title**: "Auto font install" line 62,
+  `ENV['SystemRoot'] + …` on nil (error dialog screenshot taken). Not fixed.
+
 ### Done (2026-12-16): patches applied by the Makefile (ADR 0038)
 - `app/jni/get_deps.sh` removed. `make -C app/jni` (target `patch`, run first by `all`/`all-abis`)
   applies `patches/<dep>/*.patch`. It's silent if they're already applied and stops if one doesn't apply.
@@ -255,8 +270,8 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - Touch pad: RPG Maker buttons A B C X Y Z L R → keys LShift X Z A S D Q W (ADR 0020).
 - Distribution: "don't bother about it" → skip release packaging (item 4) unless asked.
 
-### Debug loop for compat.rb (no rebuild needed)
-Push `app/src/main/game-overlay/.` to `/data/local/tmp/ov/`, `run-as … cp -r` into `files/game/`,
+### Debug loop for overlay/preload changes (no rebuild needed)
+`./gradlew :app:syncGameAssets`, push `app/build/generated/gameAssets/game/{mkxp.json,android}` to `/data/local/tmp/ov/`, `run-as … cp -r` into `files/game/`,
 `am force-stop` + `am start`. Script errors appear in logcat tag `mkxp` (and in a dialog).
 Ruby `$stderr`/`puts` do **not** reach logcat: for probes, write a file in `files/game/` and
 `run-as … cat` it. `install -r` afterwards restores the shipped overlay.

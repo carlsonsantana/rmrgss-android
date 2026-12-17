@@ -145,7 +145,7 @@ RUBY_ARGS := \
 	--disable-rubygems \
 	--disable-jit-support \
 	--with-static-linked-ext \
-	--with-out-ext=readline,dbm,gdbm,win32,win32ole,fiddle,openssl,socket,cgi/escape,coverage,io/console,objspace,pty,racc/cparse,ripper,syslog \
+	--with-out-ext=readline,dbm,gdbm,win32,win32ole,fiddle,openssl,socket,cgi/escape,coverage,io/console,pty,racc/cparse,ripper,syslog \
 	--without-gmp
 
 .PHONY: all all-abis patch init check-host cpufeatures pixman iconv openal fluidsynth ruby mkxpz-gen clean
@@ -248,8 +248,9 @@ $(LIBDIR)/libfluidsynth.a:
 # -------------------- Ruby 3.1 (mkxp-z branch; autotools, cross, static) --------------------
 # No openssl ext: no RGSS runtime has OpenSSL, games never need it (ADR 0026).
 # No socket ext: no RGSS runtime has sockets, and the app has no INTERNET permission (ADR 0028).
-# No developer/terminal exts (cgi/escape coverage io/console objspace pty racc/cparse ripper
-# syslog): no RGSS runtime has them and no game needs them (ADR 0036).
+# No developer/terminal exts (cgi/escape coverage io/console pty racc/cparse ripper syslog):
+# no RGSS runtime has them and no game needs them (ADR 0036). objspace stays: mkxp-z's
+# kgl2_wrap.rb preload requires it (ADR 0039).
 # Static, linked into libmain.so (ADR 0035). libruby-static.a holds only the interpreter, with
 # dummy Init_ext/Init_enc (dmyext.o, dmyenc.o); the static C extensions and encodings stay in
 # the build tree for the `ruby` executable. libruby-android.a = all of them in one archive,

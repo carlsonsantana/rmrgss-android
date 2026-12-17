@@ -94,8 +94,8 @@ android {
 
 // The game baked into the APK (ADR 0002, 0018): the folder named by the Gradle property
 // rpg.gameDir (default: <repo>/game, the real game), minus Windows-only binaries, plus our Android overlay
-// (src/main/game-overlay: mkxp.json + android/compat.rb). Generated into build/, so the game's
-// own folder is never modified. GameInstaller copies assets/game/ to <filesDir>/game (ADR 0016).
+// (src/main/game-overlay: mkxp.json) and mkxp-z's preload scripts (android/*.rb, ADR 0039).
+// Generated into build/, so the game's own folder is never modified. GameInstaller copies assets/game/ to <filesDir>/game (ADR 0016).
 def gameSrcDir = rootProject.file(providers.gradleProperty('rpg.gameDir').getOrElse('game'))
 // MIDI SoundFont: the GeneralUser GS submodule (app/jni/soundfont). Only the .sf2 and its
 // license ship, as <game>/android/ (ADR 0021, 0025); the repo's demo MIDIs and docs don't.
@@ -115,6 +115,8 @@ def syncGameAssets = tasks.register('syncGameAssets', Sync) {
         exclude '**/*.exe', '**/*.dll', '**/*.so', '**/Thumbs.db', '**/desktop.ini'
     }
     from('src/main/game-overlay')
+    // mkxp-z's own preload scripts, from the pinned submodule; mkxp.json lists them (ADR 0039).
+    from('jni/mkxp-z/scripts/preload') { include '*.rb'; into 'android' }
     from(soundFontDir) { include 'GeneralUser-GS.sf2'; into 'android' }
     from(new File(soundFontDir, 'documentation/LICENSE.txt')) {
         rename { 'GeneralUser-GS-LICENSE.txt' }

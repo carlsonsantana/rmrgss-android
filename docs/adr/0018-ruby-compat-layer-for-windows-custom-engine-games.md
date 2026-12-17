@@ -1,6 +1,6 @@
 # 0018. Run the real game unmodified: build-time game sync + Ruby compatibility preload
 
-- Status: accepted
+- Status: compat layer superseded by ADR 0039 (`compat.rb` deleted); the game sync still applies
 - Date: 2026-12-05
 
 ## Context and Problem Statement

@@ -1,11 +1,15 @@
 {
     // Added by the Android build (ADR 0018); not part of the original game.
-    "preloadScript": ["android/compat.rb"],
+    // mkxp-z's own preloads, copied from the submodule by Gradle (ADR 0039):
+    //  ruby_classic_wrap.rb: Ruby 1.8/1.9.2 behaviour RGSS games expect (Object#type, ...)
+    //  win32_wrap.rb: emulates common Win32API calls over MiniFFI; the rest return 0
+    //  kgl2_wrap.rb: emulates the KGL2 lighting DLL
+    //  mkxp_wrap.rb: Ancurio's mkxp names (MKXP.data_directory, ...)
+    "preloadScript": ["android/ruby_classic_wrap.rb", "android/win32_wrap.rb", "android/kgl2_wrap.rb",
+                      "android/mkxp_wrap.rb"],
     // Immersive fullscreen: SDL hides the status and navigation bars, so the picture and the
     // touch pad get the whole screen in both orientations (ADR 0023).
     "fullscreen": true,
-    // Audio.amb_* (custom engine ambience channel) is emulated as BGM track 1.
-    "BGMTrackCount": 2,
     // MIDI BGM/ME via FluidSynth; path is relative to the game folder (ADR 0021).
     "midiSoundFont": "android/GeneralUser-GS.sf2"
 }

@@ -1,6 +1,6 @@
 # 0036. Ruby without developer and terminal extensions
 
-- Status: accepted (changes ADR 0012's Ruby build, follows ADR 0026 and 0028)
+- Status: accepted (changes ADR 0012's Ruby build, follows ADR 0026 and 0028); `objspace` is back since ADR 0039
 - Date: 2026-12-16
 
 ## Context and Problem Statement
