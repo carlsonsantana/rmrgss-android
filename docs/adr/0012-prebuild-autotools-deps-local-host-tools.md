@@ -100,6 +100,7 @@ Changes from the recipe (all verified at M3). Each entry gives the change, then 
   device**; only the C extensions are. `require 'set'` or `OpenSSL::Digest::SHA256`, which are
   defined in `.rb` files, fail. mkxp-z and stock RGSS scripts don't need them. If a game does,
   ship the needed `.rb` files as assets (decide at M5/M6).
+  *Resolved by ADR 0040 (2026-12-17):* the standard library ships as game assets.
 - Licensing: the Makefile and `.mk` files are ported from the reworked recipe, which is
   **GPL-3.0**, so they carry GPL-3.0. mkxp-z itself is GPL-2.0-or-later, so the shipped app
   must be GPL-compatible anyway (GPL-3.0 for the combined work). Revisit before any public

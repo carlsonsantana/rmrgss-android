@@ -39,7 +39,7 @@ CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
 PROGRESS.md              # resume state — READ THIS FIRST each session
-docs/adr/                # MADR architecture decision records (0001-0039)
+docs/adr/                # MADR architecture decision records (0001-0040)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -115,7 +115,11 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
 
 - **Ruby 3.1 cross-compile** needs a host Ruby of the **same minor (3.1)** + bison →
   `tools/host-tools.sh`. Install with `install-local install-ext` (plain `install` fetches
-  bundled gems over HTTP). Only C exts are on the device, not the `.rb` stdlib (ADR 0012).
+  bundled gems over HTTP) (ADR 0012).
+- **Ruby's pure-Ruby stdlib ships as game assets (ADR 0040):** Gradle copies
+  `build-<abi>/lib/ruby/3.1.0/**/*.rb` into `<game>/android/ruby/`; `mkxp.json` sets
+  `"rubyLoadpath": [".", "android/ruby"]` (keep `"."`: it is the game folder). The exclude list in
+  `app/build.gradle` must follow `--with-out-ext`. Bundled gems (`matrix`, `rexml`, …) aren't shipped.
 - **PhysFS:** call `PHYSFS_init()` before anything else (SIGSEGV otherwise). On Android argv0
   is read as a `PHYSFS_AndroidInit*` — pass `NULL`, never a string (patch 0002).
 - **`SDL_GetBasePath()` is NULL on Android** (SDL2). mkxp-z's game dir comes from `$SRCDIR`,

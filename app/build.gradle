@@ -100,6 +100,10 @@ def gameSrcDir = rootProject.file(providers.gradleProperty('rpg.gameDir').getOrE
 // MIDI SoundFont: the GeneralUser GS submodule (app/jni/soundfont). Only the .sf2 and its
 // license ship, as <game>/android/ (ADR 0021, 0025); the repo's demo MIDIs and docs don't.
 def soundFontDir = file('jni/soundfont')
+// Ruby's pure-Ruby standard library (set, json, base64, ...: ADR 0040), as `make` installed it
+// for the first packed ABI. These .rb files are the same for every ABI, so they ship once,
+// as <game>/android/ruby/ (mkxp.json puts it on $LOAD_PATH). The C exts are in libmain.so.
+def rubyStdlibDir = file("jni/build-${rpgAbis[0]}/lib/ruby/3.1.0")
 def syncGameAssets = tasks.register('syncGameAssets', Sync) {
     doFirst {
         if (!new File(gameSrcDir, 'Game.ini').isFile()) {
@@ -109,6 +113,9 @@ def syncGameAssets = tasks.register('syncGameAssets', Sync) {
         if (!new File(soundFontDir, 'GeneralUser-GS.sf2').isFile()) {
             throw new GradleException("MIDI SoundFont missing: run git submodule update --init --recursive --depth 1")
         }
+        if (!new File(rubyStdlibDir, 'set.rb').isFile()) {
+            throw new GradleException("Ruby standard library missing at ${rubyStdlibDir}: run make -C app/jni ABI=${rpgAbis[0]}")
+        }
     }
     from(gameSrcDir) {
         // Windows engine/runtime binaries: useless on Android (the engine is libmain.so).
@@ -117,6 +124,18 @@ def syncGameAssets = tasks.register('syncGameAssets', Sync) {
     from('src/main/game-overlay')
     // mkxp-z's own preload scripts, from the pinned submodule; mkxp.json lists them (ADR 0039).
     from('jni/mkxp-z/scripts/preload') { include '*.rb'; into 'android' }
+    from(rubyStdlibDir) {
+        include '**/*.rb'
+        exclude '*-linux-android*/**'   // per-ABI rbconfig.rb: not needed by games
+        // Developer tools: package managers, docs, the interactive console and its line editor.
+        exclude 'rubygems*', 'rubygems/**', 'bundler*', 'bundler/**', 'rdoc*', 'rdoc/**',
+                'irb*', 'irb/**', 'reline*', 'reline/**', 'readline.rb', 'mkmf.rb', 'un.rb'
+        // Networking: no socket ext, no INTERNET permission (ADR 0026, 0028).
+        exclude 'net/**', 'drb*', 'drb/**', 'rinda/**', 'open-uri.rb', 'resolv*.rb', 'socket.rb', 'ipaddr.rb'
+        // Front files of exts left out of the build (Makefile --with-out-ext, ADR 0026, 0036).
+        exclude 'openssl*', 'openssl/**', 'ripper*', 'ripper/**', 'coverage.rb', 'syslog/**', 'io', 'io/**'
+        into 'android/ruby'
+    }
     from(soundFontDir) { include 'GeneralUser-GS.sf2'; into 'android' }
     from(new File(soundFontDir, 'documentation/LICENSE.txt')) {
         rename { 'GeneralUser-GS-LICENSE.txt' }

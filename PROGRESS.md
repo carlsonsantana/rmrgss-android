@@ -59,6 +59,17 @@ ADR 0018 explains how it runs on upstream mkxp-z.
 - Cost: ~630 MB of unused nested submodules (SDL_image's image libs, FluidSynth test data).
 - Verified: fresh recursive clone → all pins checked out → `get_deps.sh` applies all 5 patches.
 
+### Done (2026-12-17): Ruby's pure-Ruby standard library shipped (ADR 0040)
+- `syncGameAssets` copies `app/jni/build-<first rpg.abis>/lib/ruby/3.1.0/**/*.rb` into
+  `<game>/android/ruby/` (1.5 MB, 0.47 MB compressed, 203 files; once for all ABIs), minus dev tools
+  (rubygems, bundler, rdoc, irb, reline), networking (net, drb, resolv, socket, ipaddr) and the front
+  files of exts in `--with-out-ext` (openssl, ripper, coverage, syslog, io/console).
+- `mkxp.json`: `"rubyLoadpath": [".", "android/ruby"]` (`.` = the game folder, mkxp-z's old default).
+- Verified on `rpgtest` (x86_64) with a probe preload: `set`, `json`, `base64`, `bigdecimal`, `digest`,
+  `psych`/`yaml`, `date`, `csv`, `erb`, `securerandom`, `fileutils`, … load and work; `matrix`
+  (bundled gem), `socket`, `openssl` → `LoadError` as intended. The game (now **Tina of the Stars**)
+  reaches its title. check-symbols PASS (x86_64; native code unchanged).
+
 ### Done (2026-12-17): compat.rb deleted, every mkxp-z preload loaded (ADR 0039)
 - `game-overlay/android/compat.rb` deleted (Win32API emulation, `\` paths, APPDATA/SystemRoot,
   Drekirokr custom-engine shims); `mkxp.json`: `BGMTrackCount: 2` removed.
@@ -434,8 +445,8 @@ $ANDROID_HOME/platform-tools/adb wait-for-device   # then poll getprop sys.boot_
 - **Fonts:** "Primary font not found: Arial" is harmless for Drekirokr (it sets its own
   `Fonts/` faces); stock XP games would need a metric-compatible Arial.
 - Big real game: the extraction shows a black screen for its duration → progress UI if needed.
-- Ruby's pure-Ruby stdlib (`lib/*.rb`) isn't shipped (only C exts). Fine for stock RGSS;
-  if a game needs e.g. `require 'set'`, ship those `.rb` files (ADR 0012).
+- ~~Ruby's pure-Ruby stdlib not shipped~~ → shipped as game assets (ADR 0040, 2026-12-17).
+  Bundled gems (`matrix`, `rexml`, `prime`, …) still aren't.
 - Licensing: ported recipe build files are GPL-3.0; app must be GPL-compatible (ADR 0012).
 - APK is ~30 MB debug (libruby 14.8 MB, libmain 8 MB unstripped in debug) — check release size.
 - Touch pad: no layout customisation / opacity setting. 8 RPG Maker buttons (VX Ace keys) + arrows,
