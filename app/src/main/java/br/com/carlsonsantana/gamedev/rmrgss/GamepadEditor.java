@@ -132,25 +132,29 @@ final class GamepadEditor implements TouchGamepadView.Listener {
     @Override
     public void onControlTapped(final int control) {
         if (control == SETTINGS) {
-            dialog().setTitle("Settings button")
-                    .setMessage("This button opens the editor, so it can't be"
-                            + " removed. Drag it to move it.")
+            dialog().setTitle(R.string.editor_settings_title)
+                    .setMessage(R.string.editor_settings_message)
                     .setPositiveButton(android.R.string.ok, null)
                     .show();
             return;
         }
         if (control == DPAD) {
-            dialog().setTitle("D-pad")
-                    .setItems(new String[] {"Remove"},
+            dialog().setTitle(R.string.editor_dpad_title)
+                    .setItems(new String[] {
+                        activity.getString(R.string.editor_remove),
+                    },
                             (d, which) -> remove(control))
                     .setNegativeButton(android.R.string.cancel, null)
                     .show();
             return;
         }
-        String title = "Button " + LABELS[control] + "  →  "
-                + GamepadConfig.keyName(config.key(control));
+        String title = activity.getString(R.string.editor_button_title,
+                LABELS[control], GamepadConfig.keyName(config.key(control)));
         dialog().setTitle(title)
-                .setItems(new String[] {"Change key…", "Remove"},
+                .setItems(new String[] {
+                    activity.getString(R.string.editor_change_key),
+                    activity.getString(R.string.editor_remove),
+                },
                         (d, which) -> {
                     if (which == 0) {
                         pickKey(control);
@@ -178,15 +182,17 @@ final class GamepadEditor implements TouchGamepadView.Listener {
             }
         }
         int def = GamepadConfig.DEFAULT_KEYS[button];
-        dialog().setTitle("Key for button " + LABELS[button])
+        dialog().setTitle(activity.getString(R.string.editor_key_title,
+                        LABELS[button]))
                 .setSingleChoiceItems(GamepadConfig.keyChoiceNames(), current,
                         (d, which) -> {
                     config.setKey(button, GamepadConfig.KEY_CHOICES[which]);
                     pad.invalidate();
                     d.dismiss();
                 })
-                .setNeutralButton("Default (" + GamepadConfig.keyName(def)
-                        + ")", (d, w) -> {
+                .setNeutralButton(activity.getString(
+                        R.string.editor_key_default,
+                        GamepadConfig.keyName(def)), (d, w) -> {
                     config.setKey(button, def);
                     pad.invalidate();
                 })
@@ -213,17 +219,18 @@ final class GamepadEditor implements TouchGamepadView.Listener {
                 continue;
             }
             missing.add(c);
-            names.add(c < BUTTON_COUNT ? "Button " + LABELS[c] : LABELS[c]);
+            names.add(c < BUTTON_COUNT
+                    ? activity.getString(R.string.editor_button_name, LABELS[c])
+                    : LABELS[c]);
         }
         if (missing.isEmpty()) {
-            dialog().setTitle("Add a button")
-                    .setMessage("Every button is already on screen. Each"
-                            + " button can only be added once.")
+            dialog().setTitle(R.string.editor_add_title)
+                    .setMessage(R.string.editor_add_none)
                     .setPositiveButton(android.R.string.ok, null)
                     .show();
             return;
         }
-        dialog().setTitle("Add a button")
+        dialog().setTitle(R.string.editor_add_title)
                 .setItems(names.toArray(new String[0]), (d, which) -> {
                     config.setPresent(missing.get(which), true);
                     pad.invalidate();
@@ -234,10 +241,10 @@ final class GamepadEditor implements TouchGamepadView.Listener {
 
     /** Lets the player restore the default layout or the default keys. */
     private void reset() {
-        dialog().setTitle("Reset")
+        dialog().setTitle(R.string.editor_reset_title)
                 .setItems(new String[] {
-                    "Default layout (all buttons, default places)",
-                    "Default keys (VX Ace keys)",
+                    activity.getString(R.string.editor_reset_layout),
+                    activity.getString(R.string.editor_reset_keys),
                 }, (d, which) -> {
                     if (which == 0) {
                         config.resetLayout();
@@ -279,15 +286,14 @@ final class GamepadEditor implements TouchGamepadView.Listener {
         box.setBackground(bg);
 
         TextView title = new TextView(activity);
-        title.setText("Edit touch controls");
+        title.setText(R.string.editor_title);
         title.setTextColor(TITLE_COLOR);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_SIZE_SP);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
 
         TextView hint = new TextView(activity);
-        hint.setText("Drag a button to move it.\nTap it to change its key or"
-                + " remove it.");
+        hint.setText(R.string.editor_hint);
         hint.setTextColor(HINT_COLOR);
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, HINT_SIZE_SP);
         hint.setGravity(Gravity.CENTER);
@@ -296,9 +302,9 @@ final class GamepadEditor implements TouchGamepadView.Listener {
 
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.addView(button("Add", v -> add()));
-        row.addView(button("Reset", v -> reset()));
-        row.addView(button("Done", v -> close()));
+        row.addView(button(R.string.editor_add, v -> add()));
+        row.addView(button(R.string.editor_reset, v -> reset()));
+        row.addView(button(R.string.editor_done, v -> close()));
         box.addView(row);
         // Touches on the panel must not reach the pad underneath.
         box.setClickable(true);
@@ -308,11 +314,11 @@ final class GamepadEditor implements TouchGamepadView.Listener {
     /**
      * A panel button.
      *
-     * @param label the button's text
+     * @param label the button's text, a string resource
      * @param l what a tap does
      * @return the button
      */
-    private Button button(final String label, final View.OnClickListener l) {
+    private Button button(final int label, final View.OnClickListener l) {
         Button b = new Button(activity);
         b.setText(label);
         b.setAllCaps(false);

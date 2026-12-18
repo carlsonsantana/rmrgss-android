@@ -87,6 +87,16 @@ android {
         }
     }
 
+    // Android Lint (ADR 0042): ./gradlew :app:lintDebug, and before every APK is
+    // packaged (see below). SDL's glue and our accepted findings are excluded in
+    // lint.xml; any other warning or error fails the build.
+    lint {
+        lintConfig = file('lint.xml')
+        abortOnError = true
+        warningsAsErrors = true
+        checkDependencies = false
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -168,3 +178,13 @@ def checkstyleTask = tasks.register('checkstyle', Checkstyle) {
 }
 tasks.named('preBuild') { dependsOn checkstyleTask }
 tasks.named('check') { dependsOn checkstyleTask }
+
+// Android Lint fails every build too (ADR 0042). Not from preBuild like Checkstyle:
+// lint reads the compiled classes, and compiling depends on preBuild (a cycle).
+// package<Variant> runs after compiling and is on the way of both assemble<Variant>
+// and install<Variant>, so no APK is made from code that fails lint.
+['Debug', 'Release'].each { variant ->
+    tasks.matching { it.name == "package${variant}" }.configureEach {
+        dependsOn "lint${variant}"
+    }
+}

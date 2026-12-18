@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Android Lint configuration (app/build.gradle: android.lint.lintConfig). -->
+<lint>
+    <!-- SDL's Java glue is vendored from the pinned SDL2 submodule: we don't edit it,
+         so its findings are not ours to fix. Review them by hand when bumping the pin. -->
+    <issue id="all">
+        <ignore path="jni/SDL2/**" />
+    </issue>
+
+    <!-- Gradle/AGP versions are pinned on purpose (ADR 0010); bumps are deliberate. -->
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="NewerVersionAvailable" severity="ignore" />
+
+    <!-- android:preferMinimalPostProcessing is a hint for API 30+ (low-latency game mode);
+         older Androids ignore it, which is what we want. -->
+    <issue id="UnusedAttribute">
+        <ignore regexp="preferMinimalPostProcessing" />
+    </issue>
+
+    <!-- TouchGamepadView is only built in code (GameActivity), never inflated from XML,
+         so it needs no (Context, AttributeSet) constructor. -->
+    <issue id="ViewConstructor">
+        <ignore path="src/main/java/br/com/carlsonsantana/gamedev/rmrgss/TouchGamepadView.java" />
+    </issue>
+</lint>

@@ -567,9 +567,8 @@ final class TouchGamepadView extends View {
             case MotionEvent.ACTION_UP:
                 if (id < owner.length && owner[id] == OWNER_SETTINGS
                         && controlAt(e.getX(idx), e.getY(idx), false)
-                                == SETTINGS
-                        && listener != null) {
-                    post(listener::onSettingsTapped);
+                                == SETTINGS) {
+                    post(() -> performClick());
                 }
                 if (action == MotionEvent.ACTION_UP) {
                     Arrays.fill(owner, OWNER_NONE);
@@ -613,6 +612,21 @@ final class TouchGamepadView extends View {
             invalidate();
         }
         apply(wanted);
+        return true;
+    }
+
+    /**
+     * Opens the layout editor: a tap on the gear, or an accessibility
+     * service's click on the pad (its only button-like action).
+     *
+     * @return true: the click was handled
+     */
+    @Override
+    public boolean performClick() {
+        super.performClick();
+        if (listener != null) {
+            listener.onSettingsTapped();
+        }
         return true;
     }
 

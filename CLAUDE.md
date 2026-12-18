@@ -38,7 +38,7 @@ meson/ninja are **not** needed: `gen_mkxpz.py` replaces mkxp-z's meson step (ADR
 CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
-docs/adr/                # MADR architecture decision records (0001-0041)
+docs/adr/                # MADR architecture decision records (0001-0042)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -47,7 +47,9 @@ config/checkstyle/checkstyle.xml     # stock Sun rules + UTF-8, fails every buil
 settings.gradle, build.gradle
 app/
   build.gradle
+  lint.xml                              # Android Lint exceptions, each with its reason (ADR 0042)
   src/main/AndroidManifest.xml
+  src/main/res/mipmap-*/ic_launcher.png # placeholder launcher icon, 5 PNG sizes (ADR 0042)
   src/main/java/.../GameActivity.java   # thin, extends SDL's SDLActivity (ADR 0007)
   src/main/java/.../GameInstaller.java  # assets/game -> filesDir/game, keeps saves (ADR 0016)
   src/main/java/.../TouchGamepadView.java, KeyInjector.java  # touch pad -> SDL keys (ADR 0017, 0020)
@@ -86,6 +88,7 @@ make -C app/jni all-abis            # apply patches/<dep>/*.patch (ADR 0038), pr
 ./gradlew assembleDebug                     # all four ABIs (ADR 0024)
 ./gradlew assembleDebug -Prpg.abis=x86_64   # fast dev build: emulator ABI only
 ./gradlew :app:checkstyle                   # Java style alone (also runs before every build: ADR 0041)
+./gradlew :app:lintDebug                    # Android Lint alone (also runs before every APK: ADR 0042)
 # gate: every .so of every ABI loadable on minSdk 24 (strong symbols resolve), right arch, 16 KB aligned
 python3 -I tools/check-symbols.py
 # install + launch + logs
@@ -229,6 +232,13 @@ advance to the next milestone on unverified work.
   a BOM. Only `app/src/main/java` is checked (SDL's glue isn't). Report:
   `app/build/reports/checkstyle/`. Bumping Checkstyle = recopy `sun_checks.xml` from the new jar
   and re-apply the `rmrgss` blocks.
+- **Android Lint fails every build too (ADR 0042):** `package<Variant>` depends on
+  `lint<Variant>` (not `preBuild`: Lint needs the compiled classes, a cycle), with
+  `warningsAsErrors`. Exceptions live only in `app/lint.xml`, each with a comment saying why; no
+  `@SuppressLint`/`tools:ignore` in code. `jni/SDL2/**` is ignored there, so **review SDL's
+  findings by hand on an SDL pin bump** (its USB receiver lacks `RECEIVER_EXPORTED`: ADR 0042).
+  UI text goes in `res/values/strings.xml`, not `setText("…")`. Lint doesn't see
+  `this::performClick` as a call: use `() -> performClick()`. Report: `app/build/reports/lint-results-debug.html`.
 
 ## Conventions
 

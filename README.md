@@ -78,13 +78,17 @@ fall back to `<repo>/android-sdk` when it isn't set.
 Copy your game folder to `game/` (see [No game included](#no-game-included)). The build
 stops if it's missing.
 
+The launcher icon is a blank placeholder: replace the five
+`app/src/main/res/mipmap-*/ic_launcher.png` files with your own square PNGs, keeping their
+names and sizes (mdpi 48, hdpi 72, xhdpi 96, xxhdpi 144, xxxhdpi 192 pixels).
+
 ### 5. Build
 
 ```bash
 export ANDROID_HOME="$PWD/android-sdk"   # in every new shell
 tools/host-tools.sh          # builds host bison, Ruby 3.1, gperf, Autoconf 2.72, automake 1.17
 make -C app/jni all-abis     # patches the native sources, pre-builds Ruby, OpenAL, FluidSynth, … for every ABI
-./gradlew assembleDebug      # APK -> app/build/outputs/apk/debug/app-debug.apk (fails on any Checkstyle violation)
+./gradlew assembleDebug      # APK -> app/build/outputs/apk/debug/app-debug.apk (fails on any Checkstyle or Lint finding)
 python3 -I tools/check-symbols.py   # checks the .so files load on minSdk, right arch, 16 KB aligned
 ```
 

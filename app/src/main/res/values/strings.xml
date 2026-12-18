@@ -1,4 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">RM RGSS</string>
+
+    <!-- Touch-controls editor (GamepadEditor, ADR 0022) -->
+    <string name="editor_title">Edit touch controls</string>
+    <string name="editor_hint">Drag a button to move it.\nTap it to change its key or remove it.</string>
+    <string name="editor_add">Add</string>
+    <string name="editor_reset">Reset</string>
+    <string name="editor_done">Done</string>
+    <string name="editor_settings_title">Settings button</string>
+    <string name="editor_settings_message">This button opens the editor, so it can\'t be removed. Drag it to move it.</string>
+    <string name="editor_dpad_title">D-pad</string>
+    <string name="editor_remove">Remove</string>
+    <string name="editor_change_key">Change key…</string>
+    <!-- %1$s: button letter (A, B, …); %2$s: its key (Shift, X, …) -->
+    <string name="editor_button_title">"Button %1$s  →  %2$s"</string>
+    <!-- %1$s: button letter -->
+    <string name="editor_button_name">Button %1$s</string>
+    <!-- %1$s: button letter -->
+    <string name="editor_key_title">Key for button %1$s</string>
+    <!-- %1$s: the button's default key -->
+    <string name="editor_key_default">Default (%1$s)</string>
+    <string name="editor_add_title">Add a button</string>
+    <string name="editor_add_none">Every button is already on screen. Each button can only be added once.</string>
+    <string name="editor_reset_title">Reset</string>
+    <string name="editor_reset_layout">Default layout (all buttons, default places)</string>
+    <string name="editor_reset_keys">Default keys (VX Ace keys)</string>
 </resources>
