@@ -72,7 +72,10 @@ LD      := $(TOOLCHAIN)/bin/ld
 # 16 KB page alignment for every shared object (Android 15+ 16 KB devices). Keep it.
 PAGE_LDFLAGS := -Wl,-z,max-page-size=16384
 
-CFLAGS  := -O2 -fPIC $(CROSSFLAGS) -DANDROID -I$(INCDIR)
+# Autotools deps (pixman, libiconv, Ruby): one section per function/object, so libmain.so's
+# --gc-sections (Application.mk) can drop their unused code, like it does for the ndk-build
+# modules. The CMake deps (OpenAL, FluidSynth) already get both flags from the NDK toolchain.
+CFLAGS  := -O2 -fPIC -ffunction-sections -fdata-sections $(CROSSFLAGS) -DANDROID -I$(INCDIR)
 LDFLAGS := -L$(LIBDIR) $(PAGE_LDFLAGS)
 
 CMAKE_ARGS := \
