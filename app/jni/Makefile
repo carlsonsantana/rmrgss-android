@@ -148,7 +148,7 @@ RUBY_ARGS := \
 	--with-out-ext=readline,dbm,gdbm,win32,win32ole,fiddle,openssl,socket,cgi/escape,coverage,io/console,pty,racc/cparse,ripper,syslog \
 	--without-gmp
 
-.PHONY: all all-abis patch init check-host cpufeatures pixman iconv openal fluidsynth ruby mkxpz-gen clean
+.PHONY: all all-abis patch init check-host pixman iconv openal fluidsynth ruby mkxpz-gen clean
 
 all: patch pixman iconv openal fluidsynth ruby mkxpz-gen
 
@@ -189,19 +189,16 @@ check-host:
 	@test -x "$(HOST_TOOLS)/bin/gperf" -a -x "$(HOST_AUTOTOOLS)/bin/automake-1.17" || \
 		{ echo "Missing gperf / automake 1.17: run tools/host-tools.sh"; exit 1; }
 
-# -------------------- Android cpufeatures (pixman needs it) --------------------
-cpufeatures: init $(LIBDIR)/libcpufeatures.a
-$(LIBDIR)/libcpufeatures.a:
-	$(CC) $(CFLAGS) -c $(NDK)/sources/android/cpufeatures/cpu-features.c -o $(OBJ)/cpu-features.o
-	$(AR) rc $@ $(OBJ)/cpu-features.o
-
 # -------------------- pixman (autotools, static) --------------------
-pixman: init cpufeatures $(LIBDIR)/libpixman-1.a
+# mkxp-z uses only pixman's region functions (Bitmap's list of drawn rectangles); its drawing
+# runs on the GPU. pixman's SIMD code only speeds up pixel operations (composite, fill, blit),
+# which mkxp-z never calls, so the ARM SIMD/NEON assembly stays off: it would be dead code, and
+# with it off pixman-arm.c needs no runtime CPU detection (NDK cpufeatures). Re-check if mkxp-z
+# starts calling pixman_image_composite & co.
+pixman: init $(LIBDIR)/libpixman-1.a
 $(LIBDIR)/libpixman-1.a: pixman/configure
 	rm -rf $(OBJ)/pixman && mkdir -p $(OBJ)/pixman
 	cd $(OBJ)/pixman && $(CONFIGURE_ENV) \
-		CFLAGS="$(CFLAGS) -I$(NDK)/sources/android/cpufeatures" \
-		LDFLAGS="$(LDFLAGS) -lcpufeatures" \
 		$(CURDIR)/pixman/configure $(CONFIGURE_ARGS) --enable-static --disable-shared \
 		--disable-gtk --disable-libpng --disable-arm-simd --disable-arm-neon --disable-arm-a64-neon \
 		--disable-arm-iwmmxt --disable-arm-iwmmxt2

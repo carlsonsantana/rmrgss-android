@@ -10,7 +10,6 @@ include $(CLEAR_VARS)
 LOCAL_MODULE := pixman
 LOCAL_SRC_FILES := $(PREBUILT_DIR)/lib/libpixman-1.a
 LOCAL_EXPORT_C_INCLUDES := $(PREBUILT_DIR)/include/pixman-1
-LOCAL_EXPORT_LDLIBS := -L$(PREBUILT_DIR)/lib -lcpufeatures
 include $(PREBUILT_STATIC_LIBRARY)
 
 include $(CLEAR_VARS)
