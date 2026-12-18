@@ -1,5 +1,6 @@
 plugins {
     id 'com.android.application'
+    id 'checkstyle'
 }
 
 // ABIs packed into the APK (ADR 0024). Default: all four Android ABIs. Each needs its deps
@@ -89,6 +90,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        encoding = 'UTF-8'   // as Checkstyle reads it (ADR 0041)
     }
 }
 
@@ -147,3 +149,22 @@ def syncGameAssets = tasks.register('syncGameAssets', Sync) {
     inputs.property('gameSrcDir', gameSrcDir.absolutePath)
 }
 tasks.named('preBuild') { dependsOn syncGameAssets }
+
+// Java style (ADR 0041): Checkstyle with the stock Sun rules + UTF-8 without BOM
+// (config/checkstyle/checkstyle.xml). Any violation fails the build: the task runs
+// before every build (preBuild), not only on `check`. Only our sources:
+// SDL's Java glue from jni/SDL2 is upstream code. 12.3.1 is the newest Checkstyle
+// that runs on the build's JDK 17 (13+ needs Java 21).
+checkstyle {
+    toolVersion = '12.3.1'
+    configFile = rootProject.file('config/checkstyle/checkstyle.xml')
+    maxWarnings = 0
+    ignoreFailures = false
+}
+def checkstyleTask = tasks.register('checkstyle', Checkstyle) {
+    source = 'src/main/java'
+    include '**/*.java'
+    classpath = files()
+}
+tasks.named('preBuild') { dependsOn checkstyleTask }
+tasks.named('check') { dependsOn checkstyleTask }

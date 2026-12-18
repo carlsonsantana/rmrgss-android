@@ -84,7 +84,7 @@ stops if it's missing.
 export ANDROID_HOME="$PWD/android-sdk"   # in every new shell
 tools/host-tools.sh          # builds host bison, Ruby 3.1, gperf, Autoconf 2.72, automake 1.17
 make -C app/jni all-abis     # patches the native sources, pre-builds Ruby, OpenAL, FluidSynth, … for every ABI
-./gradlew assembleDebug      # APK -> app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleDebug      # APK -> app/build/outputs/apk/debug/app-debug.apk (fails on any Checkstyle violation)
 python3 -I tools/check-symbols.py   # checks the .so files load on minSdk, right arch, 16 KB aligned
 ```
 
@@ -118,6 +118,10 @@ None of these sources are stored in this repository. They are git submodules
 include their license notices and offer the corresponding source code, as the GPL requires.
 GitHub's automatic "Source code" archives leave out submodule contents, so they are not enough
 for that: publish a source bundle that includes the fetched submodules.
+
+The Java style check uses [Checkstyle](https://checkstyle.org) (LGPL-2.1-or-later), which Gradle
+downloads at build time. [`config/checkstyle/checkstyle.xml`](config/checkstyle/checkstyle.xml) is
+its `sun_checks.xml` with a few marked additions (ADR 0041). Nothing from Checkstyle goes into the APK.
 
 ## License
 

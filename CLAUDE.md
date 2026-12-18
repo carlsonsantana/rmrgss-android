@@ -38,11 +38,12 @@ meson/ninja are **not** needed: `gen_mkxpz.py` replaces mkxp-z's meson step (ADR
 CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
-docs/adr/                # MADR architecture decision records (0001-0040)
+docs/adr/                # MADR architecture decision records (0001-0041)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
 gradle/gradle-daemon-jvm.properties  # daemon runs on JDK 17 (ADR 0006)
+config/checkstyle/checkstyle.xml     # stock Sun rules + UTF-8, fails every build (ADR 0041)
 settings.gradle, build.gradle
 app/
   build.gradle
@@ -84,6 +85,7 @@ make -C app/jni all-abis            # apply patches/<dep>/*.patch (ADR 0038), pr
 # build everything (Java + ndk-build native) — APK lands in app/build/outputs/apk/debug/
 ./gradlew assembleDebug                     # all four ABIs (ADR 0024)
 ./gradlew assembleDebug -Prpg.abis=x86_64   # fast dev build: emulator ABI only
+./gradlew :app:checkstyle                   # Java style alone (also runs before every build: ADR 0041)
 # gate: every .so of every ABI loadable on minSdk 24 (strong symbols resolve), right arch, 16 KB aligned
 python3 -I tools/check-symbols.py
 # install + launch + logs
@@ -218,6 +220,15 @@ advance to the next milestone on unverified work.
   the JVM finds the HIDAPI natives by name. Anything else that must be found from outside has to be
   added to the map. Re-check when bumping the mkxp-z or SDL2 pin.
 - mkxp-z/physfs needs a **writable path** for saves/config → we use `filesDir` (ADR 0008).
+- **Checkstyle fails every build (ADR 0041):** `:app:checkstyle` runs in `preBuild` with the
+  stock **Sun** rules (Checkstyle 12.3.1: the newest that runs on JDK 17). Any violation stops
+  `assembleDebug`. Write Java to Sun's rules from the start: 80 columns, `final` parameters,
+  Javadoc with `@param`/`@return` on every method and every field, named constants (only
+  -1, 0, 1, 2 are free), braces always, one declaration per line, no parameter or local named like
+  a field. There's **no suppression mechanism**: fix the code. Sources must be valid UTF-8 without
+  a BOM. Only `app/src/main/java` is checked (SDL's glue isn't). Report:
+  `app/build/reports/checkstyle/`. Bumping Checkstyle = recopy `sun_checks.xml` from the new jar
+  and re-apply the `rmrgss` blocks.
 
 ## Conventions
 

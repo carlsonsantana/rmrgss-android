@@ -22,58 +22,107 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Touch pad layout editor (ADR 0022), opened by the gear button. While it is open the game is
- * paused (GameActivity) and the pad is in edit mode: drag a control to move it, tap it to
- * change its key or remove it. A small panel in the middle of the screen offers Add (only
- * controls not on screen: each exists once), Reset and Done. Back = Done.
+ * Touch pad layout editor (ADR 0022), opened by the gear button. While it is
+ * open the game is paused (GameActivity) and the pad is in edit mode: drag a
+ * control to move it, tap it to change its key or remove it. A small panel in
+ * the middle of the screen offers Add (only controls not on screen: each exists
+ * once), Reset and Done. Back = Done.
  */
 final class GamepadEditor implements TouchGamepadView.Listener {
+    /** What the editor tells its activity. */
     interface Host {
+        /** The editor opened: pause the game. */
         void onEditorOpened();
+
+        /** The editor closed: resume the game. */
         void onEditorClosed();
     }
 
-    private static final int DIALOG_THEME = android.R.style.Theme_DeviceDefault_Dialog_Alert;
+    /** Theme of the editor's dialogs. */
+    private static final int DIALOG_THEME =
+            android.R.style.Theme_DeviceDefault_Dialog_Alert;
+    /** Panel padding and corner radius, in dp. */
+    private static final int PANEL_PADDING_DP = 12;
+    /** Panel background: opaque dark grey. */
+    private static final int PANEL_COLOR = 0xFF202020;
+    /** Panel title colour: white. */
+    private static final int TITLE_COLOR = 0xFFFFFFFF;
+    /** Panel title size, in sp. */
+    private static final int TITLE_SIZE_SP = 18;
+    /** Hint text colour: light grey. */
+    private static final int HINT_COLOR = 0xFFCCCCCC;
+    /** Hint text size, in sp. */
+    private static final int HINT_SIZE_SP = 13;
+    /** Space above the hint, in dp. */
+    private static final int HINT_TOP_DP = 4;
+    /** Space below the hint, in dp. */
+    private static final int HINT_BOTTOM_DP = 8;
 
+    /** The game's activity. */
     private final Activity activity;
+    /** The touch pad being edited. */
     private final TouchGamepadView pad;
+    /** The pad's saved setup. */
     private final GamepadConfig config;
+    /** Pauses and resumes the game. */
     private final Host host;
+    /** The Add / Reset / Done panel, shown while editing. */
     private final View panel;
 
-    GamepadEditor(Activity activity, FrameLayout overlay, TouchGamepadView pad,
-                  GamepadConfig config, Host host) {
-        this.activity = activity;
-        this.pad = pad;
-        this.config = config;
-        this.host = host;
+    /**
+     * Builds the editor, closed, and adds its panel to the overlay.
+     *
+     * @param act the game's activity
+     * @param overlay the layout above the SDL surface
+     * @param padView the touch pad to edit
+     * @param cfg the pad's saved setup
+     * @param editorHost pauses and resumes the game
+     */
+    GamepadEditor(final Activity act, final FrameLayout overlay,
+            final TouchGamepadView padView, final GamepadConfig cfg,
+            final Host editorHost) {
+        this.activity = act;
+        this.pad = padView;
+        this.config = cfg;
+        this.host = editorHost;
         panel = buildPanel();
         panel.setVisibility(View.GONE);
         overlay.addView(panel, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER));
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         pad.setListener(this);
     }
 
+    /**
+     * Whether the editor is open.
+     *
+     * @return true while editing
+     */
     boolean isOpen() {
         return pad.isEditing();
     }
 
+    /** Opens the editor and pauses the game. */
     void open() {
-        if (isOpen()) return;
+        if (isOpen()) {
+            return;
+        }
         pad.setEditing(true);
         panel.setVisibility(View.VISIBLE);
         host.onEditorOpened();
     }
 
+    /** Closes the editor and resumes the game. */
     void close() {
-        if (!isOpen()) return;
+        if (!isOpen()) {
+            return;
+        }
         pad.setEditing(false);
         panel.setVisibility(View.GONE);
         host.onEditorClosed();
     }
 
-    // ---- TouchGamepadView.Listener -------------------------------------------------------
+    // ---- TouchGamepadView.Listener ------------------------------------------
 
     @Override
     public void onSettingsTapped() {
@@ -81,18 +130,19 @@ final class GamepadEditor implements TouchGamepadView.Listener {
     }
 
     @Override
-    public void onControlTapped(int control) {
+    public void onControlTapped(final int control) {
         if (control == SETTINGS) {
             dialog().setTitle("Settings button")
-                    .setMessage("This button opens the editor, so it can't be removed. "
-                            + "Drag it to move it.")
+                    .setMessage("This button opens the editor, so it can't be"
+                            + " removed. Drag it to move it.")
                     .setPositiveButton(android.R.string.ok, null)
                     .show();
             return;
         }
         if (control == DPAD) {
             dialog().setTitle("D-pad")
-                    .setItems(new String[] {"Remove"}, (d, which) -> remove(control))
+                    .setItems(new String[] {"Remove"},
+                            (d, which) -> remove(control))
                     .setNegativeButton(android.R.string.cancel, null)
                     .show();
             return;
@@ -100,28 +150,43 @@ final class GamepadEditor implements TouchGamepadView.Listener {
         String title = "Button " + LABELS[control] + "  →  "
                 + GamepadConfig.keyName(config.key(control));
         dialog().setTitle(title)
-                .setItems(new String[] {"Change key…", "Remove"}, (d, which) -> {
-                    if (which == 0) pickKey(control); else remove(control);
+                .setItems(new String[] {"Change key…", "Remove"},
+                        (d, which) -> {
+                    if (which == 0) {
+                        pickKey(control);
+                    } else {
+                        remove(control);
+                    }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
-    // ---- actions -------------------------------------------------------------------------
+    // ---- actions ------------------------------------------------------------
 
-    private void pickKey(int button) {
+    /**
+     * Lets the player choose the key a button presses.
+     *
+     * @param button a button, {@link GamepadConfig#BTN_A} to
+     *     {@link GamepadConfig#BTN_R}
+     */
+    private void pickKey(final int button) {
         int current = -1;
         for (int i = 0; i < GamepadConfig.KEY_CHOICES.length; i++) {
-            if (GamepadConfig.KEY_CHOICES[i] == config.key(button)) current = i;
+            if (GamepadConfig.KEY_CHOICES[i] == config.key(button)) {
+                current = i;
+            }
         }
         int def = GamepadConfig.DEFAULT_KEYS[button];
         dialog().setTitle("Key for button " + LABELS[button])
-                .setSingleChoiceItems(GamepadConfig.keyChoiceNames(), current, (d, which) -> {
+                .setSingleChoiceItems(GamepadConfig.keyChoiceNames(), current,
+                        (d, which) -> {
                     config.setKey(button, GamepadConfig.KEY_CHOICES[which]);
                     pad.invalidate();
                     d.dismiss();
                 })
-                .setNeutralButton("Default (" + GamepadConfig.keyName(def) + ")", (d, w) -> {
+                .setNeutralButton("Default (" + GamepadConfig.keyName(def)
+                        + ")", (d, w) -> {
                     config.setKey(button, def);
                     pad.invalidate();
                 })
@@ -129,23 +194,31 @@ final class GamepadEditor implements TouchGamepadView.Listener {
                 .show();
     }
 
-    private void remove(int control) {
+    /**
+     * Takes a control off the screen.
+     *
+     * @param control a control, 0 to {@link GamepadConfig#COUNT} - 1
+     */
+    private void remove(final int control) {
         config.setPresent(control, false);
         pad.invalidate();
     }
 
+    /** Lets the player put back a control that was removed. */
     private void add() {
         List<Integer> missing = new ArrayList<>();
         List<String> names = new ArrayList<>();
         for (int c = 0; c < COUNT; c++) {
-            if (config.isPresent(c)) continue;
+            if (config.isPresent(c)) {
+                continue;
+            }
             missing.add(c);
             names.add(c < BUTTON_COUNT ? "Button " + LABELS[c] : LABELS[c]);
         }
         if (missing.isEmpty()) {
             dialog().setTitle("Add a button")
-                    .setMessage("Every button is already on screen. Each button can only "
-                            + "be added once.")
+                    .setMessage("Every button is already on screen. Each"
+                            + " button can only be added once.")
                     .setPositiveButton(android.R.string.ok, null)
                     .show();
             return;
@@ -159,10 +232,13 @@ final class GamepadEditor implements TouchGamepadView.Listener {
                 .show();
     }
 
+    /** Lets the player restore the default layout or the default keys. */
     private void reset() {
         dialog().setTitle("Reset")
-                .setItems(new String[] {"Default layout (all buttons, default places)",
-                        "Default keys (VX Ace keys)"}, (d, which) -> {
+                .setItems(new String[] {
+                    "Default layout (all buttons, default places)",
+                    "Default keys (VX Ace keys)",
+                }, (d, which) -> {
                     if (which == 0) {
                         config.resetLayout();
                         pad.layoutControls();
@@ -175,36 +251,47 @@ final class GamepadEditor implements TouchGamepadView.Listener {
                 .show();
     }
 
+    /**
+     * A builder for the editor's dialogs.
+     *
+     * @return a new builder with the editor's theme
+     */
     private AlertDialog.Builder dialog() {
         return new AlertDialog.Builder(activity, DIALOG_THEME);
     }
 
-    // ---- panel ---------------------------------------------------------------------------
+    // ---- panel --------------------------------------------------------------
 
+    /**
+     * Builds the panel: a title, a hint and the Add / Reset / Done buttons.
+     *
+     * @return the panel
+     */
     private View buildPanel() {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
-        int pad = dp(12);
-        box.setPadding(pad, pad, pad, pad);
+        int padding = dp(PANEL_PADDING_DP);
+        box.setPadding(padding, padding, padding, padding);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF202020);
-        bg.setCornerRadius(dp(12));
+        bg.setColor(PANEL_COLOR);
+        bg.setCornerRadius(dp(PANEL_PADDING_DP));
         box.setBackground(bg);
 
         TextView title = new TextView(activity);
         title.setText("Edit touch controls");
-        title.setTextColor(0xFFFFFFFF);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        title.setTextColor(TITLE_COLOR);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_SIZE_SP);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
 
         TextView hint = new TextView(activity);
-        hint.setText("Drag a button to move it.\nTap it to change its key or remove it.");
-        hint.setTextColor(0xFFCCCCCC);
-        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        hint.setText("Drag a button to move it.\nTap it to change its key or"
+                + " remove it.");
+        hint.setTextColor(HINT_COLOR);
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, HINT_SIZE_SP);
         hint.setGravity(Gravity.CENTER);
-        hint.setPadding(0, dp(4), 0, dp(8));
+        hint.setPadding(0, dp(HINT_TOP_DP), 0, dp(HINT_BOTTOM_DP));
         box.addView(hint);
 
         LinearLayout row = new LinearLayout(activity);
@@ -218,16 +305,31 @@ final class GamepadEditor implements TouchGamepadView.Listener {
         return box;
     }
 
-    private Button button(String label, View.OnClickListener l) {
+    /**
+     * A panel button.
+     *
+     * @param label the button's text
+     * @param l what a tap does
+     * @return the button
+     */
+    private Button button(final String label, final View.OnClickListener l) {
         Button b = new Button(activity);
         b.setText(label);
         b.setAllCaps(false);
-        b.setFocusable(false); // a physical keyboard's keys keep going to SDL
+        // A physical keyboard's keys keep going to SDL.
+        b.setFocusable(false);
         b.setOnClickListener(l);
         return b;
     }
 
-    private int dp(int v) {
-        return Math.round(v * activity.getResources().getDisplayMetrics().density);
+    /**
+     * Converts dp to pixels.
+     *
+     * @param v a length in dp
+     * @return the length in pixels, rounded
+     */
+    private int dp(final int v) {
+        return Math.round(
+                v * activity.getResources().getDisplayMetrics().density);
     }
 }

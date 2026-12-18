@@ -9,19 +9,31 @@ import android.util.SparseLongArray;
 import org.libsdl.app.SDLActivity;
 
 /**
- * Feeds virtual key presses into SDL as if they came from a keyboard (ADR 0017).
+ * Feeds virtual key presses into SDL as if they came from a keyboard
+ * (ADR 0017).
  *
- * Keys are Android keycodes, which SDL maps to scancodes (DPAD_* -> arrows, ESCAPE -> Escape).
+ * Keys are Android keycodes, which SDL maps to scancodes (DPAD_* -> arrows,
+ * ESCAPE -> Escape).
  *
- * mkxp-z samples key *state* once per frame, so a press released within the same frame is
- * never seen. Every press is therefore held for at least {@link #MIN_HOLD_MS}; a release that
- * comes sooner is deferred. UI thread only.
+ * mkxp-z samples key *state* once per frame, so a press released within the
+ * same frame is never seen. Every press is therefore held for at least
+ * {@link #MIN_HOLD_MS}; a release that comes sooner is deferred. UI thread
+ * only.
  */
 final class KeyInjector {
-    /** About 3 frames at 60 fps: survives frame-time jitter, short enough to feel instant. */
+    /**
+     * About 3 frames at 60 fps: survives frame-time jitter, short enough to
+     * feel instant.
+     */
     static final long MIN_HOLD_MS = 50;
 
-    private static void send(int keyCode, boolean down) {
+    /**
+     * Sends one key event to SDL.
+     *
+     * @param keyCode the Android keycode
+     * @param down true for a press, false for a release
+     */
+    private static void send(final int keyCode, final boolean down) {
         if (down) {
             SDLActivity.onNativeKeyDown(keyCode);
         } else {
@@ -29,13 +41,19 @@ final class KeyInjector {
         }
     }
 
+    /** Runs the deferred releases on the UI thread. */
     private final Handler handler = new Handler(Looper.getMainLooper());
     /** Keys currently down in SDL -> uptime when pressed. */
     private final SparseLongArray downAt = new SparseLongArray();
     /** Deferred releases still waiting for their minimum hold time. */
     private final SparseArray<Runnable> pendingUp = new SparseArray<>();
 
-    void down(int keyCode) {
+    /**
+     * Presses a key, unless it is already down.
+     *
+     * @param keyCode the Android keycode
+     */
+    void down(final int keyCode) {
         Runnable pending = pendingUp.get(keyCode);
         if (pending != null) {
             // Pressed again before the deferred release: just keep it held.
@@ -51,7 +69,13 @@ final class KeyInjector {
         send(keyCode, true);
     }
 
-    void up(int keyCode) {
+    /**
+     * Releases a key, later if it has not been held for
+     * {@link #MIN_HOLD_MS} yet.
+     *
+     * @param keyCode the Android keycode
+     */
+    void up(final int keyCode) {
         int i = downAt.indexOfKey(keyCode);
         if (i < 0 || pendingUp.get(keyCode) != null) {
             return;
@@ -66,18 +90,32 @@ final class KeyInjector {
         handler.postDelayed(r, MIN_HOLD_MS - held);
     }
 
-    boolean isDown(int keyCode) {
-        return downAt.indexOfKey(keyCode) >= 0 && pendingUp.get(keyCode) == null;
+    /**
+     * Whether a key is held and no release is pending for it.
+     *
+     * @param keyCode the Android keycode
+     * @return true if the key is down
+     */
+    boolean isDown(final int keyCode) {
+        return downAt.indexOfKey(keyCode) >= 0
+                && pendingUp.get(keyCode) == null;
     }
 
-    /** Release everything right now (focus loss, pause), so no key stays stuck. */
+    /**
+     * Release everything right now (focus loss, pause), so no key stays stuck.
+     */
     void releaseAll() {
         while (downAt.size() > 0) {
             release(downAt.keyAt(0));
         }
     }
 
-    private void release(int keyCode) {
+    /**
+     * Releases a key now, dropping its deferred release if any.
+     *
+     * @param keyCode the Android keycode
+     */
+    private void release(final int keyCode) {
         Runnable pending = pendingUp.get(keyCode);
         if (pending != null) {
             handler.removeCallbacks(pending);
