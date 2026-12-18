@@ -38,7 +38,6 @@ meson/ninja are **not** needed: `gen_mkxpz.py` replaces mkxp-z's meson step (ADR
 CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
-PROGRESS.md              # resume state — READ THIS FIRST each session
 docs/adr/                # MADR architecture decision records (0001-0040)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
@@ -99,7 +98,7 @@ $ANDROID_HOME/emulator/emulator -avd rpgtest -no-window -no-audio &   # -no-wind
 ## The working method: milestone ladder (test every step)
 
 **Rule: a milestone is "done" only when its check passes on the x86_64 emulator.** Never
-advance to the next milestone on unverified work. See PROGRESS.md for the live status.
+advance to the next milestone on unverified work.
 
 - **M0** scaffold + toolchain (NDK r25c) + this file + ADRs
 - **M1** empty APK installs & launches (proves Gradle/AGP/JDK17/SDK36/x86_64)
@@ -223,4 +222,3 @@ advance to the next milestone on unverified work. See PROGRESS.md for the live s
 ## Conventions
 
 - Every non-trivial architecture decision gets a **new numbered MADR** in `docs/adr/`.
-- Keep `PROGRESS.md` updated at the end of every work session.

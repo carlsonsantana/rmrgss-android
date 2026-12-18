@@ -11,6 +11,8 @@ host-tools/
 .avd/
 # sdk.dir
 local.properties
+# personal Claude Code notes for this machine
+/CLAUDE.local.md
 
 # ---------------------------------------------------------------------------
 # The game itself: user-supplied, third-party, never committed (ADR 0002/0018)
