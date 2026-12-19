@@ -49,19 +49,6 @@ import java.util.Set;
  * touch.
  */
 final class TouchGamepadView extends View {
-    /** What the pad tells the editor. */
-    interface Listener {
-        /** The gear was tapped in normal mode. */
-        void onSettingsTapped();
-
-        /**
-         * A control was tapped (not dragged) in edit mode.
-         *
-         * @param control a control, 0 to {@link GamepadConfig#COUNT} - 1
-         */
-        void onControlTapped(int control);
-    }
-
     /** Pointer owner: none (went down on no control). */
     private static final int OWNER_NONE = 0;
     /** Pointer owner: the D-pad. */
@@ -1011,5 +998,18 @@ final class TouchGamepadView extends View {
         fill.setColor(!editing && keys.isDown(keyCode)
                 ? COLOR_ARROW_PRESSED : COLOR_ARROW);
         c.drawPath(arrow, fill);
+    }
+
+    /** What the pad tells the editor. */
+    interface Listener {
+        /** The gear was tapped in normal mode. */
+        void onSettingsTapped();
+
+        /**
+         * A control was tapped (not dragged) in edit mode.
+         *
+         * @param control a control, 0 to {@link GamepadConfig#COUNT} - 1
+         */
+        void onControlTapped(int control);
     }
 }

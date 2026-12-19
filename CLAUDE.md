@@ -38,7 +38,7 @@ meson/ninja are **not** needed: `gen_mkxpz.py` replaces mkxp-z's meson step (ADR
 CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
-docs/adr/                # MADR architecture decision records (0001-0042)
+docs/adr/                # MADR architecture decision records (0001-0043)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -228,8 +228,9 @@ advance to the next milestone on unverified work.
   `assembleDebug`. Write Java to Sun's rules from the start: 80 columns, `final` parameters,
   Javadoc with `@param`/`@return` on every method and every field, named constants (only
   -1, 0, 1, 2 are free), braces always, one declaration per line, no parameter or local named like
-  a field. There's **no suppression mechanism**: fix the code. Sources must be valid UTF-8 without
-  a BOM. Only `app/src/main/java` is checked (SDL's glue isn't). Report:
+  a field, members in declaration order (static fields, instance fields, constructors, methods,
+  nested types last; ADR 0043). There's **no suppression mechanism**: fix the code. Sources must
+  be valid UTF-8 without a BOM. Only `app/src/main/java` is checked (SDL's glue isn't). Report:
   `app/build/reports/checkstyle/`. Bumping Checkstyle = recopy `sun_checks.xml` from the new jar
   and re-apply the `rmrgss` blocks.
 - **Android Lint fails every build too (ADR 0042):** `package<Variant>` depends on

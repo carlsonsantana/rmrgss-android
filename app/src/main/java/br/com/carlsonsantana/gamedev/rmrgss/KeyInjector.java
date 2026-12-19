@@ -27,6 +27,13 @@ final class KeyInjector {
      */
     static final long MIN_HOLD_MS = 50;
 
+    /** Runs the deferred releases on the UI thread. */
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    /** Keys currently down in SDL -> uptime when pressed. */
+    private final SparseLongArray downAt = new SparseLongArray();
+    /** Deferred releases still waiting for their minimum hold time. */
+    private final SparseArray<Runnable> pendingUp = new SparseArray<>();
+
     /**
      * Sends one key event to SDL.
      *
@@ -40,13 +47,6 @@ final class KeyInjector {
             SDLActivity.onNativeKeyUp(keyCode);
         }
     }
-
-    /** Runs the deferred releases on the UI thread. */
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    /** Keys currently down in SDL -> uptime when pressed. */
-    private final SparseLongArray downAt = new SparseLongArray();
-    /** Deferred releases still waiting for their minimum hold time. */
-    private final SparseArray<Runnable> pendingUp = new SparseArray<>();
 
     /**
      * Presses a key, unless it is already down.

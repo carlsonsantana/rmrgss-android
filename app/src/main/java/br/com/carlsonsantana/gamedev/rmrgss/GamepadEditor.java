@@ -29,15 +29,6 @@ import java.util.List;
  * once), Reset and Done. Back = Done.
  */
 final class GamepadEditor implements TouchGamepadView.Listener {
-    /** What the editor tells its activity. */
-    interface Host {
-        /** The editor opened: pause the game. */
-        void onEditorOpened();
-
-        /** The editor closed: resume the game. */
-        void onEditorClosed();
-    }
-
     /** Theme of the editor's dialogs. */
     private static final int DIALOG_THEME =
             android.R.style.Theme_DeviceDefault_Dialog_Alert;
@@ -337,5 +328,14 @@ final class GamepadEditor implements TouchGamepadView.Listener {
     private int dp(final int v) {
         return Math.round(
                 v * activity.getResources().getDisplayMetrics().density);
+    }
+
+    /** What the editor tells its activity. */
+    interface Host {
+        /** The editor opened: pause the game. */
+        void onEditorOpened();
+
+        /** The editor closed: resume the game. */
+        void onEditorClosed();
     }
 }

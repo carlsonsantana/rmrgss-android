@@ -57,6 +57,9 @@ final class GamepadConfig {
         KeyEvent.KEYCODE_Q, KeyEvent.KEYCODE_W,
     };
 
+    /** Keys a button can be mapped to, in the order the picker lists them. */
+    static final int[] KEY_CHOICES;
+
     /** Letters A to Z. */
     private static final int LETTER_COUNT = 26;
     /** Digits 0 to 9. */
@@ -69,8 +72,6 @@ final class GamepadConfig {
     /** The last function key offered. */
     private static final int LAST_F_KEY = 11;
 
-    /** Keys a button can be mapped to, in the order the picker lists them. */
-    static final int[] KEY_CHOICES;
     /** Display name of each key in {@link #KEY_CHOICES}. */
     private static final String[] KEY_NAMES;
     static {
@@ -111,6 +112,29 @@ final class GamepadConfig {
             KEY_CHOICES[i] = codes.get(i);
         }
         KEY_NAMES = names.toArray(new String[0]);
+    }
+
+    /** Where the setup is saved. */
+    private final SharedPreferences prefs;
+    /** The key each button presses. */
+    private final int[] keys = new int[BUTTON_COUNT];
+    /** Whether each control is on screen. */
+    private final boolean[] present = new boolean[COUNT];
+
+    /**
+     * Loads the saved setup.
+     *
+     * @param context any context of the app
+     */
+    GamepadConfig(final Context context) {
+        prefs = context.getSharedPreferences("touch_pad",
+                Context.MODE_PRIVATE);
+        for (int i = 0; i < BUTTON_COUNT; i++) {
+            keys[i] = prefs.getInt("key" + i, DEFAULT_KEYS[i]);
+        }
+        for (int i = 0; i < COUNT; i++) {
+            present[i] = i == SETTINGS || !prefs.getBoolean("hide" + i, false);
+        }
     }
 
     /**
@@ -158,29 +182,6 @@ final class GamepadConfig {
      */
     static String orientation(final int w, final int h) {
         return w > h ? "land" : "port";
-    }
-
-    /** Where the setup is saved. */
-    private final SharedPreferences prefs;
-    /** The key each button presses. */
-    private final int[] keys = new int[BUTTON_COUNT];
-    /** Whether each control is on screen. */
-    private final boolean[] present = new boolean[COUNT];
-
-    /**
-     * Loads the saved setup.
-     *
-     * @param context any context of the app
-     */
-    GamepadConfig(final Context context) {
-        prefs = context.getSharedPreferences("touch_pad",
-                Context.MODE_PRIVATE);
-        for (int i = 0; i < BUTTON_COUNT; i++) {
-            keys[i] = prefs.getInt("key" + i, DEFAULT_KEYS[i]);
-        }
-        for (int i = 0; i < COUNT; i++) {
-            present[i] = i == SETTINGS || !prefs.getBoolean("hide" + i, false);
-        }
     }
 
     /**

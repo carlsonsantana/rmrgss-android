@@ -125,7 +125,7 @@ for that: publish a source bundle that includes the fetched submodules.
 
 The Java style check uses [Checkstyle](https://checkstyle.org) (LGPL-2.1-or-later), which Gradle
 downloads at build time. [`config/checkstyle/checkstyle.xml`](config/checkstyle/checkstyle.xml) is
-its `sun_checks.xml` with a few marked additions (ADR 0041). Nothing from Checkstyle goes into the APK.
+its `sun_checks.xml` with a few marked additions (ADR 0041, 0043). Nothing from Checkstyle goes into the APK.
 
 ## License
 
