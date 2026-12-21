@@ -88,8 +88,8 @@ names and sizes (mdpi 48, hdpi 72, xhdpi 96, xxhdpi 144, xxxhdpi 192 pixels).
 export ANDROID_HOME="$PWD/android-sdk"   # in every new shell
 tools/host-tools.sh          # builds host bison, Ruby 3.1, gperf, Autoconf 2.72, automake 1.17
 make -C app/jni all-abis     # patches the native sources, pre-builds Ruby, OpenAL, FluidSynth, … for every ABI
-./gradlew assembleDebug      # APK -> app/build/outputs/apk/debug/app-debug.apk (fails on any Checkstyle or Lint finding)
-python3 -I tools/check-symbols.py   # checks the .so files load on minSdk, right arch, 16 KB aligned
+./gradlew assembleDebug      # APK -> app/build/outputs/apk/debug/app-debug.apk (fails on any Checkstyle or Lint finding,
+                             # or if libmain.so can't load on minSdk, has the wrong arch or isn't 16 KB aligned)
 ```
 
 The first three steps only run once, or again when a pinned dependency changes. After that, a

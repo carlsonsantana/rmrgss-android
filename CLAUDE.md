@@ -29,7 +29,7 @@ We mine two existing ports **as reference recipes only**:
 | Test device | AVD `rpgtest` (android-30 google_apis x86_64), stored in `./.avd` → `export ANDROID_AVD_HOME="$PWD/.avd"` |
 
 Do not assume global `$ANDROID_HOME`; export it per-shell: `export ANDROID_HOME="$PWD/android-sdk"`.
-The `app/jni` Makefile, `tools/check-symbols.py` and `tools/keypress.sh` use it too (else `./android-sdk`).
+The `app/jni` Makefile, `app/jni/check-symbols.py` (by hand) and `tools/keypress.sh` use it too (else `./android-sdk`).
 meson/ninja are **not** needed: `gen_mkxpz.py` replaces mkxp-z's meson step (ADR 0013).
 
 ## Repo layout (target)
@@ -38,7 +38,7 @@ meson/ninja are **not** needed: `gen_mkxpz.py` replaces mkxp-z's meson step (ADR
 CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
-docs/adr/                # MADR architecture decision records (0001-0043)
+docs/adr/                # MADR architecture decision records (0001-0044)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -63,12 +63,12 @@ app/
     *.mk, prebuilt.mk, generated/       # per-dep ndk-build modules / wrappers of pre-built libs
     mkxp-z.mk, theoraplay.mk            # engine -> libmain.so (upstream dev, pinned; ADR 0013)
     libmain.map                         # version script: what libmain.so exports (ADR 0034, 0035)
+    check-symbols.py                    # gate run by Android.mk after linking libmain.so; also by hand on an APK (ADR 0044)
     gen_mkxpz.py -> gen-mkxp-z/         # embedded shaders/assets + git-hash.h (gitignored output)
     patches/<dep>/*.patch               # our minimal fixes (mkxp-z, openal), applied by `make` (target `patch`)
     SDL2/, ruby/, mkxp-z/, fluidsynth/, gnulib/, ...  # git submodules (versions = recipe deps.json)
     soundfont/                          # GeneralUser GS submodule: .sf2 + license -> <game>/android/ (ADR 0021)
 tools/host-tools.sh                     # builds ./host-tools (bison, Ruby 3.1.7, gperf, autotools/), gitignored
-tools/check-symbols.py                  # APK gate (every ABI in the APK): symbols at minSdk, arch, 16KB align
 game/                                   # THE game (user-supplied, never modified) -> APK assets/game/
 tools/keypress.sh                       # held key presses on the emulator (root sendevent)
 app/debug.keystore                      # pinned debug signing key (ADR 0015)
@@ -89,8 +89,9 @@ make -C app/jni all-abis            # apply patches/<dep>/*.patch (ADR 0038), pr
 ./gradlew assembleDebug -Prpg.abis=x86_64   # fast dev build: emulator ABI only
 ./gradlew :app:checkstyle                   # Java style alone (also runs before every build: ADR 0041)
 ./gradlew :app:lintDebug                    # Android Lint alone (also runs before every APK: ADR 0042)
-# gate: every .so of every ABI loadable on minSdk 24 (strong symbols resolve), right arch, 16 KB aligned
-python3 -I tools/check-symbols.py
+# gate (ADR 0044): ndk-build checks libmain.so after linking it (loads on minSdk, right arch, 16 KB aligned)
+# and fails the build; by hand on an APK (every ABI, minSdk read from it):
+python3 -I app/jni/check-symbols.py [app.apk]
 # install + launch + logs
 $ANDROID_HOME/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
 $ANDROID_HOME/platform-tools/adb logcat | grep -iE 'mkxp|SDL|RGSS|AndroidRuntime'
@@ -128,8 +129,11 @@ advance to the next milestone on unverified work.
   is read as a `PHYSFS_AndroidInit*` — pass `NULL`, never a string (patch 0002).
 - **`SDL_GetBasePath()` is NULL on Android** (SDL2). mkxp-z's game dir comes from `$SRCDIR`,
   set by `GameActivity` to `<filesDir>/game`.
-- **Emulator is API 30, minSdk is 24:** a lib can load here and fail on old devices. Always
-  run `tools/check-symbols.py`, not just "it launched".
+- **Emulator is API 30, minSdk is 24:** a lib can load here and fail on old devices. ndk-build runs
+  `app/jni/check-symbols.py` on `libmain.so` after every link (ADR 0044) and fails the build. It
+  writes `obj/local/<abi>/libmain.so.checked` only on success, so a failure is re-checked on every
+  build; after changing the rule in `Android.mk`, delete that stamp. Re-check the rule's ndk-build
+  internals on an NDK bump.
 - Changing mkxp-z (or another dep): edit in `app/jni/<dep>`, then save as a new
   `patches/<dep>/NNNN-*.patch` (`git -C app/jni/<dep> diff`) — only the submodule's commit is
   tracked, its edits are not.
