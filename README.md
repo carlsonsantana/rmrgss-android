@@ -96,6 +96,13 @@ The first three steps only run once, or again when a pinned dependency changes. 
 code change needs only `./gradlew assembleDebug`. To build just the emulator ABI (much faster),
 use `make -C app/jni ABI=x86_64` and `./gradlew assembleDebug -Prpg.abis=x86_64`.
 
+### 6. Test (optional)
+
+With the `rpgtest` emulator (or another x86_64 emulator at 1080×1920) running,
+`python3 -I -m unittest discover -v tests/e2e` builds a small self-made probe game and your game, installs each one and checks
+that they work: Ruby, image and audio formats, fonts, saves, keyboard and touch input, rotation,
+updates and relaunches. It uninstalls the app first, so the app's data on that emulator is lost.
+
 The reasons behind each design choice are in [`docs/adr/`](docs/adr/).
 
 ## Credits

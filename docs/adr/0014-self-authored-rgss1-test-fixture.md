@@ -46,3 +46,6 @@ a status line and a debug HUD (frame counter + held RGSS buttons).
 **Update (2026-12-13):** the fixture (`tools/sample-game/`, `tools/make-sample-game.rb`) was
 removed. The real game (M8) now covers rendering, input, saves and restarts, and no build step
 used it. `-Prpg.gameDir=<dir>` still bakes any other game folder. Old files: git history.
+
+**Update (2026-12-21):** the idea is back as the probe game of the scripted e2e tests,
+`tests/e2e/` (ADR 0045).
