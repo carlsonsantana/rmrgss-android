@@ -4,7 +4,9 @@
 #   e2e-out/current.txt    the check running now, so a hang names its check
 #   e2e-out/heartbeat.txt  "<pid> <frame_count>", rewritten every HEARTBEAT frames
 #   e2e-out/input.txt      one line per RGSS button newly pressed (Input.trigger?)
-#   e2e-out/cmd.txt        written by the tests: "quit" ends the game, "raise" raises an error
+#   e2e-out/cmd.txt        written by the tests: "quit" ends the game, "raise" raises an error,
+#                          "perf" runs the performance scenes (25_performance.rb)
+#   e2e-out/boot.txt       when the scripts started, in seconds since the device booted
 #   E2ESave.rxdata         a save file, where an RGSS game keeps its own
 # Ruby's $stdout/$stderr don't reach logcat on Android, hence files.
 module E2E
@@ -61,3 +63,4 @@ module E2E
 end
 
 Dir.mkdir(E2E::OUT) unless File.directory?(E2E::OUT)
+E2E.write("boot.txt", "#{Process.clock_gettime(Process::CLOCK_BOOTTIME)}\n")

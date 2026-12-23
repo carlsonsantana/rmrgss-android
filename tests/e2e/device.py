@@ -303,6 +303,15 @@ def start_app():
     shell("am start -n " + ACTIVITY)
 
 
+def start_app_timed(seconds=60):
+    """Starts the app (it must not be running); returns the seconds until the game's first script
+    ran, or None. Both times are the device's time since boot."""
+    run_as("rm -f files/game/e2e-out/boot.txt")
+    started = float(shell("cat /proc/uptime; am start -n " + ACTIVITY).split()[0])
+    boot = wait_until(seconds, lambda: game_file("e2e-out/boot.txt").strip())
+    return float(boot) - started if boot else None
+
+
 def stop_app():
     shell("am force-stop " + PKG)
 
@@ -338,6 +347,18 @@ def results():
     return lines if lines and lines[-1] == "DONE" else []
 
 
+def perf_results():
+    """{scene: (frames, mean FPS, 95th percentile frame time in ms)}, or {} until it's done."""
+    lines = game_file("e2e-out/perf.txt").splitlines()
+    if not lines or lines[-1] != "DONE":
+        return {}
+    scenes = {}
+    for line in lines[:-1]:
+        name, frames, fps, p95 = line.split()
+        scenes[name] = (int(frames), float(fps), float(p95))
+    return scenes
+
+
 def heartbeat():
     """(pid, frame count) from the probe's last heartbeat, or None."""
     parts = game_file("e2e-out/heartbeat.txt").split()
@@ -350,7 +371,7 @@ def frame():
 
 
 def send_command(command):
-    """'quit' ends the game; 'raise' raises an error in it."""
+    """'quit' ends the game; 'raise' raises an error in it; 'perf' runs the timed scenes."""
     run_as("echo %s > files/game/e2e-out/cmd.txt" % command)
 
 

@@ -101,8 +101,8 @@ use `make -C app/jni ABI=x86_64` and `./gradlew assembleDebug -Prpg.abis=x86_64`
 With the `rpgtest` emulator (or another x86_64 emulator at 1080×1920) running,
 `python3 -I -m unittest discover -v tests/e2e` builds a small self-made probe game and your game, installs each one and checks
 that they work: Ruby, image, audio and movie formats, file names, RGSSAD archives, fonts, saves,
-keyboard and touch input, the touch-control editor, rotation and screen shapes, updates, and
-leaving and coming back. It uninstalls the app first, so the app's data on that emulator is lost.
+keyboard and touch input, the touch-control editor, rotation and screen shapes, updates,
+leaving and coming back, and speed (with loose limits; the numbers go to `build/e2e/performance.json`). It uninstalls the app first, so the app's data on that emulator is lost.
 
 The reasons behind each design choice are in [`docs/adr/`](docs/adr/).
 

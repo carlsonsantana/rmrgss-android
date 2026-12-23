@@ -34,6 +34,7 @@ File.open(File.join(E2E::OUT, "input.txt"), "a") do |input|
     cmd = File.read(cmd_file).strip
     File.delete(cmd_file)
     break if cmd == "quit"
+    E2E::Perf.run if cmd == "perf"
     raise "error requested by the e2e tests" if cmd == "raise"
   end
 end

@@ -38,7 +38,7 @@ meson/ninja are **not** needed: `gen_mkxpz.py` replaces mkxp-z's meson step (ADR
 CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
-docs/adr/                # MADR architecture decision records (0001-0046)
+docs/adr/                # MADR architecture decision records (0001-0047)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -260,6 +260,9 @@ advance to the next milestone on unverified work.
   The editor tests find its dialogs by their English text (uiautomator). Python 3.9-compatible, standard
   library only. Rotate with `device.rotate` (it waits for `mCurrentRotation` and resends: a request during a
   rotation or a `wm size` change can be lost). A probe hang shows its check in `e2e-out/current.txt`.
+- **Performance test (ADR 0047):** `test_performance.py` times start-up and generated scenes
+  (`fixture/scripts/25_performance.rb`, run on the command `perf`). Its limits are loose (emulator speed varies);
+  to judge a change, compare `build/e2e/performance.json` before and after on the same machine and GL renderer.
 - **Movies (ADR 0046):** `Graphics.play_movie` (theoraplay) waits **forever** if theoraplay can't start a
   movie: mkxp-z never checks for a decode error. Still pictures and 4:4:4 video do that. Patch
   `mkxp-z/0005` fixes a crash when a movie ends (audio thread vs. freed mutex): re-check on an mkxp-z pin bump.
