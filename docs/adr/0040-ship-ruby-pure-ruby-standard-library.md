@@ -1,6 +1,6 @@
 # 0040. Ship Ruby's pure-Ruby standard library with the game
 
-- Status: accepted (resolves ADR 0012's stdlib follow-up)
+- Status: accepted (resolves ADR 0012's stdlib follow-up); amended by 0048: the library is in `assets/ruby/` -> `files/ruby/`
 - Date: 2026-12-17
 
 ## Context and Problem Statement

@@ -1,6 +1,6 @@
 # 0016. Game installer: extract on the SDL thread, stamp + manifest, keep saves
 
-- Status: accepted (implements 0008)
+- Status: accepted (implements 0008); partly superseded by 0048: only `.rb` files and folders are installed
 - Date: 2026-12-05
 
 ## Context and Problem Statement

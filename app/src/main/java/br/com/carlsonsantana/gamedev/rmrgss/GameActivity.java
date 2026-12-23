@@ -17,10 +17,10 @@ import org.libsdl.app.SDLSurface;
 /**
  * App entry point: a thin subclass of SDL's SDLActivity (ADR 0007). SDL loads
  * the libraries below in order, then calls SDL_main() in the last one (mkxp-z).
- * The game baked into assets/game/ is extracted to <filesDir>/game before the
- * engine starts (ADR 0008, 0016). A touch gamepad overlay makes it playable
- * without a keyboard (ADR 0009, 0017); its gear button opens a layout / key
- * mapping editor that pauses the game (ADR 0022).
+ * The engine reads the game baked into assets/game/ from the APK and runs in
+ * <filesDir>/game, prepared before it starts (ADR 0016, 0048). A touch gamepad
+ * overlay makes it playable without a keyboard (ADR 0009, 0017); its gear
+ * button opens a layout / key mapping editor that pauses the game (ADR 0022).
  */
 public final class GameActivity extends ImmersiveSDLActivity {
     /** Logcat tag. */

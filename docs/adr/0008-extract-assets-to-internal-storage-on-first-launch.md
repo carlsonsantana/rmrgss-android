@@ -1,6 +1,6 @@
 # 0008. Extract bundled assets to internal storage on first launch
 
-- Status: accepted
+- Status: superseded by 0048 (the game is read from the APK)
 - Date: 2026-12-03
 
 ## Context and Problem Statement

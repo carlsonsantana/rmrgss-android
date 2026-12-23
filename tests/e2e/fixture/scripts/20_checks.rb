@@ -7,9 +7,14 @@ E2E.check("ruby-version") do
   E2E.expect(RUBY_VERSION.start_with?("3.1."), RUBY_VERSION)
   RUBY_VERSION
 end
-# Pure-Ruby stdlib from android/ruby (rubyLoadpath) and static C exts in libmain.so.
+# Pure-Ruby stdlib from <filesDir>/ruby (rubyLoadpath) and static C exts in libmain.so.
 %w(set json base64 digest/md5 date stringio zlib objspace).each do |lib|
   E2E.check("require-#{lib}") { require lib }
+end
+# The game's own .rb files are real files (ADR 0048).
+E2E.check("require-game-file") do
+  E2E.expect(require("./lib/e2e_lib") && !require("lib/e2e_lib"), "loaded once")
+  E2E.info("lib-version #{E2E_LIB_VERSION}")
 end
 E2E.check("zlib-roundtrip") do
   E2E.expect(Zlib::Inflate.inflate(Zlib::Deflate.deflate("rgss" * 50)) == "rgss" * 50)
@@ -205,14 +210,8 @@ if File.exist?("Game.rgssad")
     E2E.expect(!File.exist?("Graphics/Pictures/title.png"), "File.exist?")
   end
 else
-  # Whether media/version.txt exists only in the APK: then it can't have a file descriptor.
-  e2e_from_apk = begin
-    IO.for_fd(IO.sysopen("media/version.txt")).close
-    false
-  rescue Errno::ENOTSUP
-    true
-  end
-  E2E.info("from-apk #{e2e_from_apk}")
+  E2E.info("version #{File.read('media/version.txt').strip}")
+  E2E.info("added #{File.exist?('media/added.txt')} dropped #{File.exist?('media/dropped.txt')}")
   E2E.check("files-apk-hooks") do
     text = System.apk_read("media/version.txt")
     E2E.expect(text == File.binread("media/version.txt"), "apk_read")
@@ -220,25 +219,30 @@ else
     age = Time.now - System.apk_time
     E2E.expect(age > -5 && age < 86_400, "installed #{age} s ago")
   end
-  if e2e_from_apk
-    E2E.check("files-apk-read") do
-      File.open("media/version.txt") do |f|
-        E2E.expect(f.is_a?(File) && f.gets.to_i > 0 && f.eof?, "File.open")
-      end
-      E2E.expect(File.size("Graphics/Pictures/title.png") == File.binread("media/img_red.png").size)
+  # Not copied to disk: such a file has no descriptor.
+  E2E.check("files-apk-read") do
+    begin
+      IO.sysopen("media/version.txt")
+      raise E2E::Failure, "it is a real file"
+    rescue Errno::ENOTSUP
+      # expected
     end
-    E2E.check("files-apk-change") do
-      old = File.read("media/version.txt")
-      begin
-        File.delete("media/version.txt")
-        raise E2E::Failure, "deleted"
-      rescue Errno::EACCES
-        File.open("media/version.txt", "a") { |f| f << "more" }
-      end
-      E2E.expect(File.read("media/version.txt") == old + "more", "append")
-      File.delete("media/version.txt")   # the copy: the APK's file shows again
-      E2E.expect(File.read("media/version.txt") == old, "after deleting the copy")
+    File.open("media/version.txt") do |f|
+      E2E.expect(f.is_a?(File) && f.gets.to_i > 0 && f.eof?, "File.open")
     end
+    E2E.expect(File.size("Graphics/Pictures/title.png") == File.binread("media/img_red.png").size)
+  end
+  E2E.check("files-apk-change") do
+    old = File.read("media/version.txt")
+    begin
+      File.delete("media/version.txt")
+      raise E2E::Failure, "deleted"
+    rescue Errno::EACCES
+      File.open("media/version.txt", "a") { |f| f << "more" }
+    end
+    E2E.expect(File.read("media/version.txt") == old + "more", "append")
+    File.delete("media/version.txt")   # the copy: the APK's file shows again
+    E2E.expect(File.read("media/version.txt") == old, "after deleting the copy")
   end
   E2E.check("files-windows-paths") do
     E2E.expect(FileTest.exist?("graphics\\PICTURES\\Title.PNG"), "FileTest.exist?")

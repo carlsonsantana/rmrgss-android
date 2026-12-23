@@ -8,8 +8,8 @@ RGSS (the Ruby game runtime of RPG Maker), cross-compiled from upstream with the
 
 ## Features
 
-- **The game is inside the APK.** On first launch it's extracted to the app's private storage.
-  Saves persist across updates.
+- **The game is inside the APK.** It's read from there, not extracted, so it takes its size only
+  once. Saves persist across updates.
 - **On-screen touch gamepad** (D-pad + A B C X Y Z L R). Players can remap buttons and move,
   add or remove controls (gear button). A physical keyboard or controller also works.
 - **Portrait and landscape**, always fullscreen. In landscape the pad moves to the side bars.

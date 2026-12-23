@@ -1,12 +1,12 @@
 # 0048. Read the game from the APK, with a Ruby preload for file access
 
-- Status: accepted, steps 1 and 2 of 3 done (see "Steps"). When finished it supersedes 0008 and 0016.
-  Amends 0039: there is one preload of ours again, and `\` paths work in Ruby's file API.
+- Status: accepted. Supersedes 0008 and, except for the stamp, the manifest and the SDL thread, 0016.
+  Amends 0040 (the standard library's place) and 0039: there is one preload of ours again, and `\` paths work in Ruby's file API.
 - Date: 2026-12-23
 
 ## Context and Problem Statement
 
-`GameInstaller` copies the whole game out of the APK (ADR 0008), so every game is on the phone
+`GameInstaller` copied the whole game out of the APK (ADR 0008), so every game was on the phone
 twice. Games can be hundreds of MB. PhysicsFS could read the APK itself, since an APK is a zip, but
 an APK isn't mounted as a folder: Ruby's `File`, `Dir` and `require`, and FluidSynth, only open real
 files. How can the game stay in the APK without breaking scripts that open files?
@@ -45,15 +45,18 @@ app's data grow over time. Descriptors into the APK would need far more native c
 - **`Game.rgssad` and the SoundFont** are stored uncompressed in the APK, so they can be read
   at any position. RGSSAD data is encrypted, and tests show it compresses by less than 1 %.
 
-### Steps
+### What is still copied (`GameInstaller`)
 
-1. **Done:** the preload, while the game is still extracted.
-2. **Done:** the engine reads the game, `Game.rgssad`, the SoundFont and the configuration from
-   `base.apk` (below). The extracted copies are still there and are found first.
-3. `GameInstaller` stops copying the game: only Ruby's standard library, the game's `.rb` files and
-   empty folders.
+- Ruby's standard library: `assets/ruby/` -> `files/ruby/`, outside the game folder
+  (`"rubyLoadpath": [".", "../ruby"]`).
+- The game's `.rb` files (and the preloads), at their own place in `files/game/`.
+- The game's folders, empty: the engine and Ruby's own code can then write into them, and `Dir`
+  works on them.
 
-No migration of extracted copies (nobody else has the app installed: uninstall first), and no Play
+The APK is read as a zip, since `AssetManager` can't tell files from folders. As in ADR 0016, a stamp
+decides when to copy again, and a manifest which old files and empty folders to remove.
+
+No migration of extracted copies (nobody else had the app installed: uninstall first), and no Play
 asset packs (only `base.apk`).
 
 ### The engine (patch `mkxp-z/0006`)
@@ -71,7 +74,7 @@ asset packs (only `base.apk`).
 
 ### Consequences
 
-- Good: when finished, a game takes its size once, plus about 1.5 MB.
+- Good: a game takes its size once, plus about 3 MB on disk (the real game's data: 79 MB before).
 - Good: community scripts with `\` or wrong-case paths work already.
 - Bad: about 950 lines of Ruby of ours, to re-check when Ruby's version changes.
 - Bad: a script that keeps an APK file open holds all of it in memory.
@@ -85,6 +88,6 @@ asset packs (only `base.apk`).
 
 `tests/preload/test_game_files.rb` runs on the host with the app's Ruby version and a fake engine,
 and covers the APK half. The e2e probe checks `files-*` cover the Windows paths on the emulator.
-`tests/e2e/test_apk.py` deletes every extracted file except the standard library and expects the whole
-probe to pass again, with loose files and with `Game.rgssad`.
+`tests/e2e/test_apk.py` checks that after the whole probe only the `.rb` files, the folders and the save
+are on disk, with loose files and with `Game.rgssad`; `test_update.py` checks updates.
 Related: 0021 (SoundFont), 0031 (PhysicsFS archives), 0040 (standard library).

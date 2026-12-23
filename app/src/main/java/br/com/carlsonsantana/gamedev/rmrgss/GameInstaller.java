@@ -3,7 +3,6 @@ package br.com.carlsonsantana.gamedev.rmrgss;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.content.res.AssetManager;
 import android.os.SystemClock;
 import android.util.Log;
 
@@ -17,34 +16,49 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.Writer;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Enumeration;
 import java.util.List;
-import java.util.Set;
+import java.util.Locale;
+import java.util.Map;
+import java.util.SortedMap;
+import java.util.TreeMap;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
- * Copies the game baked into the APK (assets/game/) to {@code <filesDir>/game},
- * where mkxp-z runs it and writes saves (ADR 0008, 0016).
+ * Prepares {@code <filesDir>/game}, where mkxp-z runs the game and writes
+ * saves. The game itself stays in the APK, where the engine reads it (ADR
+ * 0048); only what Ruby needs as real files is copied:
  *
- * - Runs only when the installed APK differs from the last extraction (stamp =
- *   versionCode + lastUpdateTime, so every reinstall, including dev builds with
- *   the same versionCode, re-extracts).
- * - Never deletes files it didn't install: saves ({@code Save*.rxdata}) and
- *   anything else the game writes survive. Files from the previous version that
- *   the new APK no longer ships (listed in the old manifest) are removed.
- * - Crash-safe: the stamp is written last, so an interrupted extraction is
- *   redone next launch.
+ * - Ruby's standard library, assets/ruby/ to {@code <filesDir>/ruby};
+ * - the game's own .rb files, for {@code require};
+ * - the game's folders, empty, so that scripts can write into them.
+ *
+ * It runs only when the installed APK differs from the last time (stamp =
+ * versionCode + lastUpdateTime, so every reinstall counts, including dev builds
+ * with the same versionCode). It never deletes what it didn't install: saves
+ * and anything else the game writes survive. What the previous version
+ * installed and the new one doesn't ship (listed in the manifest) is removed.
+ * The stamp is written last, so an interrupted run is redone next launch
+ * (ADR 0016).
  */
 final class GameInstaller {
     /** Logcat tag. */
     private static final String TAG = "rmrgss";
+    /** Where the APK keeps assets. */
+    private static final String ASSETS = "assets/";
     /** The game's folder, both in the APK's assets and in filesDir. */
-    private static final String ASSET_ROOT = "game";
+    private static final String GAME = "game";
+    /** Ruby's standard library, both in the assets and in filesDir. */
+    private static final String RUBY = "ruby";
     /**
      * Bookkeeping files live next to the game dir, not inside it, so the game
-     * can't see them. This one holds the APK stamp of the last extraction.
+     * can't see them. This one holds the APK stamp of the last run.
      */
     private static final String STAMP = "game.stamp";
-    /** The files the last extraction installed, one path per line. */
+    /** What the last run installed, one path (relative to filesDir) a line. */
     private static final String MANIFEST = "game.manifest";
     /** Copy buffer size: 64 KiB. */
     private static final int BUFFER_SIZE = 1 << 16;
@@ -58,61 +72,62 @@ final class GameInstaller {
      * @return {@code <filesDir>/game}
      */
     static File gameDir(final Context ctx) {
-        return new File(ctx.getFilesDir(), ASSET_ROOT);
+        return new File(ctx.getFilesDir(), GAME);
     }
 
     /**
-     * Ensures {@link #gameDir} holds the APK's game.
+     * Ensures the files of the installed APK that must be on disk are there.
      *
      * @param ctx any context of the app
      * @return false if it could not
      */
     static boolean ensureInstalled(final Context ctx) {
         File files = ctx.getFilesDir();
-        File gameDir = gameDir(ctx);
         File stampFile = new File(files, STAMP);
         File manifestFile = new File(files, MANIFEST);
         String stamp = apkStamp(ctx);
 
-        if (stamp.equals(readFirstLine(stampFile)) && gameDir.isDirectory()) {
+        if (stamp.equals(readFirstLine(stampFile))
+                && gameDir(ctx).isDirectory()) {
             Log.i(TAG, "game up to date (" + stamp + ")");
             return true;
         }
 
         long t0 = SystemClock.elapsedRealtime();
-        AssetManager am = ctx.getAssets();
-        List<String> shipped = new ArrayList<>();
-        try {
-            listAssets(am, ASSET_ROOT, "", shipped);
-            if (shipped.isEmpty()) {
-                Log.e(TAG, "APK has no assets/" + ASSET_ROOT
-                        + "/ — nothing to install");
-                return gameDir.isDirectory();
+        try (ZipFile apk = new ZipFile(ctx.getPackageCodePath())) {
+            SortedMap<String, ZipEntry> wanted = wanted(apk);
+            if (!wanted.containsKey(GAME + "/")) {
+                Log.e(TAG, "APK has no " + ASSETS + GAME + "/");
+                return false;
             }
-            // Invalidate first: a crash below means "extract again".
+            // Invalidate first: a crash below means "do it again".
             stampFile.delete();
 
             byte[] buf = new byte[BUFFER_SIZE];
-            long bytes = 0;
-            for (String rel : shipped) {
-                bytes += copyAsset(am, ASSET_ROOT + "/" + rel,
-                        new File(gameDir, rel), buf);
-            }
-
-            // Remove files the previous version installed but this one doesn't
-            // ship.
-            Set<String> now = new HashSet<>(shipped);
-            for (String old : readLines(manifestFile)) {
-                if (!now.contains(old) && !old.contains("..")
-                        && new File(gameDir, old).delete()) {
-                    Log.i(TAG, "removed stale " + old);
+            for (Map.Entry<String, ZipEntry> e : wanted.entrySet()) {
+                File dst = new File(files, e.getKey());
+                if (e.getValue() != null) {
+                    copy(apk, e.getValue(), dst, buf);
+                } else if (!dst.isDirectory() && !dst.mkdirs()) {
+                    throw new IOException("mkdirs failed: " + dst);
                 }
             }
 
-            writeLines(manifestFile, shipped);
-            writeLines(stampFile, java.util.Collections.singletonList(stamp));
-            Log.i(TAG, "installed game: " + shipped.size() + " files, "
-                    + bytes + " bytes in "
+            // Remove what only the previous version installed; a folder after
+            // its files, and only if the game left nothing in it.
+            List<String> old = readLines(manifestFile);
+            Collections.sort(old, Collections.reverseOrder());
+            for (String path : old) {
+                if (!wanted.containsKey(path) && !path.contains("..")
+                        && new File(files, path).delete()) {
+                    Log.i(TAG, "removed stale " + path);
+                }
+            }
+
+            writeLines(manifestFile, wanted.keySet());
+            writeLines(stampFile, Collections.singletonList(stamp));
+            Log.i(TAG, "installed game: " + wanted.size()
+                    + " files and folders in "
                     + (SystemClock.elapsedRealtime() - t0) + " ms ("
                     + stamp + ")");
             return true;
@@ -140,63 +155,63 @@ final class GameInstaller {
     }
 
     /**
-     * Recursively lists files under assets/{root}/{rel}. AssetManager has no
-     * "isDirectory": an entry with children is a directory; empty directories
-     * aren't packaged anyway.
+     * What must be on disk: Ruby's standard library, the game's .rb files and
+     * every folder of the game, empty.
      *
-     * @param am the APK's assets
-     * @param root the top folder in the assets
-     * @param rel the folder to list, relative to root ("" for root itself)
-     * @param out receives the file paths, relative to root
-     * @throws IOException if the assets can't be read
+     * @param apk the installed APK
+     * @return path relative to filesDir (folders end in "/") to the APK entry
+     *         to copy, or to null for a folder; parents come first
      */
-    private static void listAssets(final AssetManager am, final String root,
-            final String rel, final List<String> out) throws IOException {
-        String path = rel.isEmpty() ? root : root + "/" + rel;
-        String[] children = am.list(path);
-        if (children == null || children.length == 0) {
-            if (!rel.isEmpty()) {
-                out.add(rel);
+    private static SortedMap<String, ZipEntry> wanted(final ZipFile apk) {
+        SortedMap<String, ZipEntry> out = new TreeMap<>();
+        Enumeration<? extends ZipEntry> entries = apk.entries();
+        while (entries.hasMoreElements()) {
+            ZipEntry entry = entries.nextElement();
+            String name = entry.getName();
+            if (entry.isDirectory() || !name.startsWith(ASSETS)) {
+                continue;
             }
-            return;
+            String path = name.substring(ASSETS.length());
+            boolean ofGame = path.startsWith(GAME + "/");
+            if (!ofGame && !path.startsWith(RUBY + "/")) {
+                continue;
+            }
+            int slash = path.lastIndexOf('/');
+            while (slash > 0) {
+                out.put(path.substring(0, slash + 1), null);
+                slash = path.lastIndexOf('/', slash - 1);
+            }
+            if (path.toLowerCase(Locale.ROOT).endsWith(".rb")) {
+                out.put(path, entry);
+            }
         }
-        for (String c : children) {
-            listAssets(am, root, rel.isEmpty() ? c : rel + "/" + c, out);
-        }
+        return out;
     }
 
     /**
-     * Copies one asset to a file, through a temporary file so a crash never
-     * leaves a truncated file under the real name.
+     * Copies one file out of the APK, through a temporary file so a crash
+     * never leaves a truncated file under the real name.
      *
-     * @param am the APK's assets
-     * @param asset the asset's path
+     * @param apk the installed APK
+     * @param entry the file in it
      * @param dst the file to write
      * @param buf the copy buffer
-     * @return the number of bytes copied
      * @throws IOException if reading or writing fails
      */
-    private static long copyAsset(final AssetManager am, final String asset,
+    private static void copy(final ZipFile apk, final ZipEntry entry,
             final File dst, final byte[] buf) throws IOException {
-        File parent = dst.getParentFile();
-        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
-            throw new IOException("mkdirs failed: " + parent);
-        }
         File tmp = new File(dst.getPath() + ".part");
-        long n = 0;
-        try (InputStream in = am.open(asset, AssetManager.ACCESS_STREAMING);
+        try (InputStream in = apk.getInputStream(entry);
              OutputStream out = new FileOutputStream(tmp)) {
             int r = in.read(buf);
             while (r > 0) {
                 out.write(buf, 0, r);
-                n += r;
                 r = in.read(buf);
             }
         }
         if (!tmp.renameTo(dst)) {
             throw new IOException("rename failed: " + tmp + " -> " + dst);
         }
-        return n;
     }
 
     /**
@@ -242,8 +257,8 @@ final class GameInstaller {
      * @param lines the lines to write
      * @throws IOException if writing fails
      */
-    private static void writeLines(final File f, final List<String> lines)
-            throws IOException {
+    private static void writeLines(final File f,
+            final Collection<String> lines) throws IOException {
         File tmp = new File(f.getPath() + ".tmp");
         try (Writer w = new FileWriter(tmp)) {
             for (String s : lines) {

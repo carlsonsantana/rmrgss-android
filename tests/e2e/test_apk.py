@@ -1,63 +1,48 @@
-"""The engine and the scripts read the game from the APK (ADR 0048): the probe passes again after
-every extracted file except Ruby's standard library is deleted. Both fixtures: loose files and
-Game.rgssad (an archive inside the APK, plus a ZIP that the probe mounts).
+"""The game stays in the APK (ADR 0048): the engine and the scripts read it from there, and only
+what Ruby's `require` needs is copied. Checked with loose files and with Game.rgssad (an archive
+inside the APK). That everything still works is up to the probe's checks (test_probe.py,
+test_archive.py).
 """
 import base
 import device
 
-
-def game_files():
-    """The files in files/game, without the standard library and the probe's own output."""
-    listing = device.run_as("cd files/game && find . -type f ! -path \"./android/ruby/*\" "
-                            "! -path \"./e2e-out/*\"")
-    return sorted(line[2:] for line in listing.splitlines())
+PRELOADS = ["android/%s.rb" % name for name in (
+    "game_files", "kgl2_wrap", "mkxp_wrap", "ruby_classic_wrap", "win32_wrap")]
 
 
-class FromApk(base.FixtureTestCase):
+def on_disk(kind="f"):
+    """What is in files/game, without the probe's own output."""
+    listing = device.run_as("cd files/game && find . -mindepth 1 -type %s" % kind)
+    return sorted(line[2:] for line in listing.splitlines() if "/e2e-out" not in line)
 
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        device.stop_app()
-        device.run_as("cd files/game && find . -type f ! -path \"./android/ruby/*\" -delete")
-        cls.left = game_files()
-        cls.since = device.device_time()
-        cls.booted = cls.relaunch()
 
-    def test_extracted_files_deleted_first(self):
-        self.assertEqual(self.left, [])
+class LooseGame(base.FixtureTestCase):
 
-    def test_boots(self):
-        self.assertTrue(self.booted, "the probe didn't finish without the extracted files")
+    COPIED = ["lib/e2e_lib.rb", "lib/old/dropped.rb"]
+    FOLDERS = ["Audio", "Audio/SE", "Data", "Graphics", "Graphics/Pictures", "android", "lib",
+               "lib/old", "media"]
 
-    def test_probe_checks(self):
-        """Every check passes: images, audio, MIDI, movie, fonts, scripts opening files."""
-        self.assertProbePassed()
+    def test_only_scripts_and_the_save_on_disk(self):
+        """After every probe check read, listed and played files: nothing else was copied."""
+        self.assertEqual(on_disk(), sorted(["E2ESave.rxdata"] + self.COPIED + PRELOADS))
 
-    def test_nothing_copied(self):
-        """Reading leaves nothing behind: only the save the probe wrote is there."""
-        self.assertEqual(game_files(), ["E2ESave.rxdata"])
+    def test_folders_exist(self):
+        self.assertEqual(on_disk("d"), sorted(self.FOLDERS))
+
+    def test_app_data_is_small(self):
+        """The APK's SoundFont alone is 32 MB; the standard library takes about 3 MB on disk."""
+        kb = int(device.run_as("du -sk files").split()[0])
+        self.assertLess(kb, 5 * 1024)
 
     def test_engine_mounted_the_apk(self):
         self.assertRegex(device.log_since(self.since), r"Reading the game from the APK: \d+ files")
 
     def test_soundfont_loaded(self):
-        """FluidSynth reports a SoundFont it can't load; without one, MIDI is silent."""
+        """FluidSynth logs a SoundFont it can't load; without one, MIDI is silent."""
         self.assertNotRegex(device.log_since(self.since), r"(?i)fluidsynth *: .*(fail|unable|error)")
 
-    def test_logcat_clean(self):
-        self.assertLogClean(self.since)
 
-
-class FromApkLoose(FromApk):
-
-    def test_scripts_read_from_the_apk(self):
-        self.assertIn("INFO from-apk true", device.results())
-
-
-class FromApkArchive(FromApk):
+class PackedGame(LooseGame):
 
     VARIANT = "rgssad"
-
-
-del FromApk   # only the two fixtures run
+    FOLDERS = ["android", "lib", "lib/old", "media"]

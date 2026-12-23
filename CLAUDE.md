@@ -51,7 +51,7 @@ app/
   src/main/AndroidManifest.xml
   src/main/res/mipmap-*/ic_launcher.png # placeholder launcher icon, 5 PNG sizes (ADR 0042)
   src/main/java/.../GameActivity.java   # thin, extends SDL's SDLActivity (ADR 0007)
-  src/main/java/.../GameInstaller.java  # assets/game -> filesDir/game, keeps saves (ADR 0016)
+  src/main/java/.../GameInstaller.java  # .rb files + empty folders -> filesDir, keeps saves (ADR 0016, 0048)
   src/main/java/.../TouchGamepadView.java, KeyInjector.java  # touch pad -> SDL keys (ADR 0017, 0020)
   src/main/java/.../GamepadConfig.java, GamepadEditor.java   # gear: user keys + layout (ADR 0022)
   src/main/java/org/libsdl/app/ImmersiveSDLActivity.java     # always-immersive bridge (ADR 0023)
@@ -131,8 +131,8 @@ advance to the next milestone on unverified work.
   `tools/host-tools.sh`. Install with `install-local install-ext` (plain `install` fetches
   bundled gems over HTTP) (ADR 0012).
 - **Ruby's pure-Ruby stdlib ships as game assets (ADR 0040):** Gradle copies
-  `build-<abi>/lib/ruby/3.1.0/**/*.rb` into `<game>/android/ruby/`; `mkxp.json` sets
-  `"rubyLoadpath": [".", "android/ruby"]` (keep `"."`: it is the game folder). The exclude list in
+  `build-<abi>/lib/ruby/3.1.0/**/*.rb` into `assets/ruby/`, installed as `files/ruby/`; `mkxp.json` sets
+  `"rubyLoadpath": [".", "../ruby"]` (keep `"."`: it is the game folder). The exclude list in
   `app/build.gradle` must follow `--with-out-ext`. Bundled gems (`matrix`, `rexml`, …) aren't shipped.
 - **PhysFS:** call `PHYSFS_init()` before anything else (SIGSEGV otherwise). On Android argv0
   is read as a `PHYSFS_AndroidInit*` — pass `NULL`, never a string (patch 0002).
@@ -172,8 +172,9 @@ advance to the next milestone on unverified work.
 - **mkxp-z is one-shot per process** (Ruby VM, PhysFS): `GameActivity.onDestroy` exits the
   process, otherwise a relaunch in the cached process SIGSEGVs in `PHYSFS_init` (ADR 0015).
 - The debug key is pinned in `app/debug.keystore` so the signature survives a wiped `~/.android` (a new key forces an uninstall, which deletes saves).
-- The game is extracted on the **SDL thread** in `getArguments()`, not in `onCreate` (ADR 0016).
-  Saves live in `files/game/` beside the game files; the installer never deletes unshipped files.
+- **The game stays in the APK (ADR 0048).** `GameInstaller` runs on the SDL thread in `getArguments()`
+  and copies only `.rb` files and empty folders. Saves live in `files/game/`; the installer never
+  deletes files it didn't install.
 - aapt drops `_dirs` and dot-files by default → keep the custom `ignoreAssetsPattern`.
 - **Touch pad / Back** inject Android keycodes via `SDLActivity.onNativeKeyDown/Up` through
   `KeyInjector` (min 50 ms hold). Back = Esc = Input::B. `adb shell input tap` works for
@@ -197,9 +198,9 @@ advance to the next milestone on unverified work.
   work, and it reads the APK's loose files through `System.apk_files/apk_read/apk_time`. Ruby's own class
   methods call each other (`Dir.entries` → `Dir.open`): inside a wrapper use the `REAL_*` methods.
 - **The engine reads the game from the APK (ADR 0048, patch `mkxp-z/0006`)**: `$GAME_APK` (set by
-  `GameActivity`) is mounted under `files/game/`, so a file in `files/game/` always wins. The game is
-  still extracted too (step 3 of the ADR ends that). To test the APK path, delete the extracted files
-  (`tests/e2e/test_apk.py`). `.rgssad` and `.sf2` must stay in `noCompress` (`app/build.gradle`).
+  `GameActivity`) is mounted under `files/game/`, so a file in `files/game/` always wins (handy to try
+  a changed asset without a rebuild). `.rgssad` and `.sf2` must stay in `noCompress` (`app/build.gradle`).
+  Native code that opens a game file by path (`fopen`) won't find it: go through PhysicsFS.
 - **`Win32API` = MiniFFI** (`-DMKXPZ_MINIFFI`, ADR 0039), wrapped by `win32_wrap.rb`: common user32
   calls emulated, any other Windows call returns 0 (the DLL can't be `dlopen`ed). `kgl2_wrap.rb`
   (loaded after it) emulates the KGL2 lighting DLL and needs the `objspace` ext (ADR 0039).
@@ -260,7 +261,7 @@ advance to the next milestone on unverified work.
   UI text goes in `res/values/strings.xml`, not `setText("…")`. Lint doesn't see
   `this::performClick` as a call: use `() -> performClick()`. Report: `app/build/reports/lint-results-debug.html`.
 - **E2E tests (ADR 0045, 0046):** Python `unittest` in `tests/e2e/` builds the probe fixture in three
-  variants (`base`; `update` = its version 2; `rgssad` = packed in `Game.rgssad`) and the real game, and checks them on the emulator. The probe talks
+  variants (`base`; `update` = its version 2, with changed `lib/*.rb`; `rgssad` = packed in `Game.rgssad`) and the real game, and checks them on the emulator. The probe talks
   through files in `files/game/e2e-out/`. Each class starts from a fresh fixture (`base.FixtureTestCase`); a
   class that acts (update, quit) does it in `setUpClass` and asserts one outcome per method. A new "keep X" in
   a build ADR should get a probe check in `fixture/scripts/20_checks.rb`. Tap points come from

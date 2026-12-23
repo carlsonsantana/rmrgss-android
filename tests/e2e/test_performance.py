@@ -22,7 +22,7 @@ class Performance(base.FixtureTestCase):
         device.ensure_ready()
         base.install_fresh(fixture.fixture_apk(cls.VARIANT))
         cls.since = device.device_time()
-        cls.first_start = device.start_app_timed()   # extracts the game (ADR 0016)
+        cls.first_start = device.start_app_timed()   # copies the .rb files (ADR 0048)
         cls.wait_for_probe()
         device.stop_app()
         cls.next_start = device.start_app_timed()
@@ -61,12 +61,12 @@ class Performance(base.FixtureTestCase):
         self.assertLessEqual(p95, max_p95_ms, "%s: 95th percentile frame time, ms" % name)
 
     def test_first_start(self):
-        """From the launch to the game's first script, extracting the game on the way."""
+        """From the launch to the game's first script, copying the .rb files on the way."""
         self.assertIsNotNone(self.first_start, "the game didn't start")
         self.assertLess(self.first_start, 10)
 
     def test_next_start(self):
-        """The same with the game already extracted."""
+        """The same with them already copied."""
         self.assertIsNotNone(self.next_start, "the game didn't start")
         self.assertLess(self.next_start, 5)
 

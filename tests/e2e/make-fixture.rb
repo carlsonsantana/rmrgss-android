@@ -6,10 +6,10 @@
 #   base    (default) Game.ini, Data/Scripts.rxdata, media/ (copied), plus the generated files
 #           below: wrong-case and non-ASCII names, version.txt = 1, dropped.txt.
 #   update  "version 2" of base, for a real update over it: version.txt = 2, no dropped.txt,
-#           a new added.txt.
+#           a new added.txt; the same for the scripts in lib/, plus a large one.
 #   rgssad  base, but everything mkxp-z reads through PhysFS is packed into an encrypted
-#           Game.rgssad, as released XP games ship. Only Game.ini and media/archive.zip (which
-#           System.mount needs as a real file) stay loose.
+#           Game.rgssad, as released XP games ship. Only Game.ini, media/archive.zip (an
+#           archive for System.mount) and the .rb files (for `require`) stay loose.
 require "zlib"
 require "fileutils"
 
@@ -47,7 +47,13 @@ files["media/効果音.ogg"] = tone_ogg
 if variant == "update"
   files["media/version.txt"] = "2\n"
   files["media/added.txt"] = "new in version 2\n"
+  files["lib/e2e_lib.rb"] = "E2E_LIB_VERSION = 2\n"
+  files["lib/added.rb"] = "# new in version 2\n"
+  # Copied first and for a while, so a test can kill the app in the middle.
+  files["a_large.rb"] = "# filler\n" * 6_000_000
 else
+  files["lib/e2e_lib.rb"] = "E2E_LIB_VERSION = 1\n"
+  files["lib/old/dropped.rb"] = "# shipped by version 1 only\n"
   files["media/version.txt"] = "1\n"
   files["media/dropped.txt"] = "shipped by version 1 only\n"
 end
@@ -83,7 +89,7 @@ File.binwrite(File.join(out, "Game.ini"),
               "[Game]\r\nLibrary=RGSS104E.dll\r\nScripts=Data\\Scripts.rxdata\r\n" \
               "Title=rmrgss e2e fixture\r\nRTP1=\r\nRTP2=\r\nRTP3=\r\n")
 if variant == "rgssad"
-  loose = files.select { |name, _| name == "media/archive.zip" }
+  loose = files.select { |name, _| name == "media/archive.zip" || name.end_with?(".rb") }
   File.binwrite(File.join(out, "Game.rgssad"), rgssad(files.reject { |name, _| loose.key?(name) }))
   files = loose
 end

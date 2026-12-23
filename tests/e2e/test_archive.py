@@ -13,11 +13,6 @@ class ArchiveGameBoots(base.FixtureTestCase):
         """Every check passes, reading its images and audio (and scripts) from the archive."""
         self.assertProbePassed()
 
-    def test_game_files_only_in_archive(self):
-        """On disk: Game.ini, Game.rgssad and the ZIP (System.mount needs a real file)."""
-        self.assertEqual(device.run_as("cd files/game && ls -d Game.* Data media/*").splitlines(),
-                         ["Game.ini", "Game.rgssad", "media/archive.zip"])
-
     def test_logcat_clean(self):
         self.assertLogClean(self.since)
 
