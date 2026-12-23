@@ -123,7 +123,8 @@ def set_rotation(quarter_turns):
 
 
 def rotate(quarter_turns):
-    """Rotates and waits for it; True if done. A request during a rotation or a screen size
+    """Rotates and waits for it; True if done. Landscape needs the game in front: the launcher is
+    portrait-only. A request during a rotation or a screen size
     change can be lost, so it is sent again (switching away first, so the setting changes)."""
     expected = "ROTATION_%d" % (90 * quarter_turns)
     for attempt in range(3):

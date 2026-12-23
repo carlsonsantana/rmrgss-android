@@ -39,13 +39,23 @@ class ShapeChecks:
     def setUpClass(cls):
         device.ensure_ready()
         cls.addClassCleanup(cls.restore_screen)
-        device.set_screen_size(cls.SIZE)
-        if not device.rotate(cls.QUARTER_TURNS):
-            raise AssertionError("the display didn't turn: %s" % device.rotation())
         super().setUpClass()
+        if not device.wait_until(5, lambda: device.screen_size() == cls.EXPECTED):
+            raise AssertionError("the game's screen is %dx%d (%s)" % (
+                *device.screen_size(), device.rotation()))
         device.screenshot("fixture-" + cls.__name__)
         cls.screen = device.Screen()
         cls.layout = device.pad_layout(*cls.EXPECTED)
+
+    @classmethod
+    def before_start(cls):
+        """Sets the shape with the launcher in front. It is portrait-only: the display turns when
+        the game starts. Turned earlier, with a game in front, the display would turn back when
+        that game is stopped, and Android would then reset user_rotation to portrait."""
+        device.set_screen_size(cls.SIZE)
+        if not device.rotate(0):
+            raise AssertionError("the launcher isn't in portrait: %s" % device.rotation())
+        device.set_rotation(cls.QUARTER_TURNS)
 
     @staticmethod
     def restore_screen():

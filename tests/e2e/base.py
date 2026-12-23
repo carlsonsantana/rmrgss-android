@@ -41,9 +41,14 @@ class FixtureTestCase(unittest.TestCase):
     def setUpClass(cls):
         device.ensure_ready()
         install_fresh(fixture.fixture_apk(cls.VARIANT))
+        cls.before_start()
         cls.since = device.device_time()
         device.start_app()
         cls.wait_for_probe()
+
+    @classmethod
+    def before_start(cls):
+        """For subclasses: set-up needed once the app is installed and stopped, before it starts."""
 
     @classmethod
     def wait_for_probe(cls):

@@ -46,6 +46,19 @@ it proves that slow frames are measured as slow, and it would fail every limit a
 Measured on `rpgtest` (API 30, x86_64) with SwiftShader, three runs. The numbers of each run, with
 the GL renderer's name, are printed and saved in `build/e2e/performance.json`.
 
+### Rotation set-up fixed
+
+The full run with this test failed in `test_screens.py`: a landscape class booted in portrait. The
+committed suite failed the same way. The launcher is portrait-only, so:
+
+- turned with the launcher in front, the display stays in portrait and `device.rotate` gives up;
+- turned with a game in front, the display turns back when the game is stopped for the next class,
+  and `user_rotation` is reset to 0, so the next game boots in portrait.
+
+The classes now set `user_rotation` after the app is installed and stopped, with the launcher in
+front and in portrait. The display turns when the game starts, and `setUpClass` fails if the
+screen doesn't get the expected size.
+
 ### Consequences
 
 - Good: a large slowdown fails the suite, and smaller ones can be seen by comparing two runs on

@@ -259,7 +259,9 @@ advance to the next milestone on unverified work.
   geometry there. The expected buttons (`test_input.py`, `test_screens.py`, `test_editor.py`) follow ADR 0020.
   The editor tests find its dialogs by their English text (uiautomator). Python 3.9-compatible, standard
   library only. Rotate with `device.rotate` (it waits for `mCurrentRotation` and resends: a request during a
-  rotation or a `wm size` change can be lost). A probe hang shows its check in `e2e-out/current.txt`.
+  rotation or a `wm size` change can be lost). To boot the game in landscape, set the rotation with the launcher
+  in front, just before the start (`before_start` in `test_screens.py`): the launcher is portrait-only, and going
+  back to it from a turned game resets `user_rotation` to 0 (ADR 0047). A probe hang shows its check in `e2e-out/current.txt`.
 - **Performance test (ADR 0047):** `test_performance.py` times start-up and generated scenes
   (`fixture/scripts/25_performance.rb`, run on the command `perf`). Its limits are loose (emulator speed varies);
   to judge a change, compare `build/e2e/performance.json` before and after on the same machine and GL renderer.
