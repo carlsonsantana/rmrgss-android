@@ -17,7 +17,8 @@ RGSS (the Ruby game runtime of RPG Maker), cross-compiled from upstream with the
 - **Stock RPG Maker XP, VX and VX Ace features**, with the game's files never modified. mkxp-z's
   [`ruby_classic_wrap.rb`](https://github.com/mkxp-z/mkxp-z/tree/dev/scripts/preload) restores
   Ruby 1.8 behaviour such as `Object#type`, and its `win32_wrap.rb` emulates common Win32API calls
-  (others return 0). All of mkxp-z's preload scripts are loaded. Custom-engine extensions aren't supported.
+  (others return 0). All of mkxp-z's preload scripts are loaded, plus one of ours that makes
+  Windows paths (`\`, any upper/lower case) work in scripts that open files. Custom-engine extensions aren't supported.
 - **All four Android ABIs**: arm64-v8a, armeabi-v7a, x86_64, x86. minSdk 24 (Android 7.0).
 
 ## No game included

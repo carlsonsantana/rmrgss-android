@@ -186,6 +186,42 @@ E2E.check("kgl2-emulated") do
   E2E.expect(r == 200, "kglVersion returned #{r}")
 end
 
+# --- Ruby's own file API (ADR 0048): Windows paths, on real files. The part that reads the APK is
+# tested on the host: tests/preload/test_game_files.rb.
+E2E.check("files-write-reuses-name") do
+  path = "#{E2E::OUT}/Case.txt"
+  File.binwrite(path, "1")
+  File.open("#{E2E::OUT.upcase}\\CASE.TXT", "ab") { |f| f << "2" }
+  save_data([3], "#{E2E::OUT}\\case2.TXT")
+  save_data([4], "#{E2E::OUT}\\Case2.txt")
+  E2E.expect(File.binread(path) == "12", "append")
+  names = Dir.children(E2E::OUT).grep(/case/i).sort
+  E2E.expect(names == ["Case.txt", "case2.TXT"], names.inspect)
+  E2E.expect(load_data("#{E2E::OUT}/case2.TXT") == [4], "load_data")
+end
+# In the rgssad variant these files are inside Game.rgssad, where Ruby can't see them.
+if File.exist?("Game.rgssad")
+  E2E.check("files-in-rgssad-unseen") do
+    E2E.expect(!File.exist?("Graphics/Pictures/title.png"), "File.exist?")
+  end
+else
+  E2E.check("files-windows-paths") do
+    E2E.expect(FileTest.exist?("graphics\\PICTURES\\Title.PNG"), "FileTest.exist?")
+    E2E.expect(File.binread("GRAPHICS\\pictures\\TITLE.png")[1, 3] == "PNG", "File.binread")
+    E2E.expect(File.open("MEDIA\\日本語の画像.PNG", "rb") { |f| f.read(4)[1, 3] } == "PNG", "File.open")
+  end
+  E2E.check("files-listing") do
+    E2E.expect(Dir["graphics/pictures/*.PNG"] == ["Graphics/Pictures/title.png"], "Dir[]")
+    E2E.expect(Dir.entries("graphics\\pictures").include?("title.png"), "Dir.entries")
+  end
+  E2E.check("files-stdlib") do
+    require "fileutils"
+    require "pathname"
+    FileUtils.cp("MEDIA\\version.txt", "#{E2E::OUT}/copy.txt")
+    E2E.expect(Pathname("#{E2E::OUT}/COPY.txt").read == File.read("media/version.txt"))
+  end
+end
+
 # --- Saves (ADR 0008, 0016): written like Scene_Save does, beside the game files ------------------
 E2E.check("save") do
   if File.exist?(E2E::SAVE)

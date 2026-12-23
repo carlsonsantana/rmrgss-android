@@ -5,8 +5,9 @@
     //  win32_wrap.rb: emulates common Win32API calls over MiniFFI; the rest return 0
     //  kgl2_wrap.rb: emulates the KGL2 lighting DLL
     //  mkxp_wrap.rb: Ancurio's mkxp names (MKXP.data_directory, ...)
+    //  game_files.rb (ours, ADR 0048): Ruby's File/Dir accept "\\" and any case, as on Windows
     "preloadScript": ["android/ruby_classic_wrap.rb", "android/win32_wrap.rb", "android/kgl2_wrap.rb",
-                      "android/mkxp_wrap.rb"],
+                      "android/mkxp_wrap.rb", "android/game_files.rb"],
     // $LOAD_PATH for `require`: the game folder (mkxp-z's default, dropped once this is set) and
     // Ruby's pure-Ruby standard library, copied there by Gradle (ADR 0040).
     "rubyLoadpath": [".", "android/ruby"],

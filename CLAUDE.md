@@ -38,7 +38,7 @@ meson/ninja are **not** needed: `gen_mkxpz.py` replaces mkxp-z's meson step (ADR
 CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
-docs/adr/                # MADR architecture decision records (0001-0047)
+docs/adr/                # MADR architecture decision records (0001-0048)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -55,7 +55,8 @@ app/
   src/main/java/.../TouchGamepadView.java, KeyInjector.java  # touch pad -> SDL keys (ADR 0017, 0020)
   src/main/java/.../GamepadConfig.java, GamepadEditor.java   # gear: user keys + layout (ADR 0022)
   src/main/java/org/libsdl/app/ImmersiveSDLActivity.java     # always-immersive bridge (ADR 0023)
-  src/main/game-overlay/mkxp.json       # added to the game; loads mkxp-z's preloads (ADR 0018, 0039)
+  src/main/game-overlay/mkxp.json       # added to the game; loads the preloads (ADR 0018, 0039)
+  src/main/game-overlay/android/game_files.rb  # our preload: Ruby's File/Dir on Windows paths + APK files (ADR 0048)
   jni/                                  # native build: ndk-build via Gradle (ADR 0011)
     Application.mk                      # c++_static + 16KB page alignment
     Android.mk                          # includes SDL2/Android.mk + per-dep *.mk + main module
@@ -71,6 +72,7 @@ app/
 tools/host-tools.sh                     # builds ./host-tools (bison, Ruby 3.1.7, gperf, autotools/), gitignored
 game/                                   # THE game (user-supplied, never modified) -> APK assets/game/
 tools/keypress.sh                       # held key presses on the emulator (root sendevent)
+tests/preload/test_game_files.rb        # host unit tests of game_files.rb (ADR 0048)
 tests/e2e/test_*.py                     # e2e tests on the emulator, one module per area (ADR 0045, 0046)
 tests/e2e/device.py, fixture.py, base.py  # adb + pad layout + uiautomator; builds the APKs; fresh-fixture TestCase
 tests/e2e/fixture/                      # probe game: scripts/*.rb + self-made media/
@@ -96,6 +98,7 @@ make -C app/jni all-abis            # apply patches/<dep>/*.patch (ADR 0038), pr
 # gate (ADR 0044): ndk-build checks libmain.so after linking it (loads on minSdk, right arch, 16 KB aligned)
 # and fails the build; by hand on an APK (every ABI, minSdk read from it):
 python3 -I app/jni/check-symbols.py [app.apk]
+host-tools/bin/ruby tests/preload/test_game_files.rb  # preload unit tests, on the host (ADR 0048)
 # e2e tests (ADR 0045, 0046), emulator running; uninstalls the app (wipes its data), builds 4 APKs:
 python3 -I -m unittest discover -v tests/e2e     # -k input: one area; E2E_NO_BUILD=1: reuse build/e2e/*.apk
 # install + launch + logs
@@ -185,12 +188,15 @@ advance to the next milestone on unverified work.
   SharedPreferences `touch_pad`. Coordinates above assume the defaults: if taps miss, open the
   gear → Reset, or `pm clear` (also wipes `files/`, i.e. saves). The editor pauses SDL itself;
   `GameActivity.onWindowFocusChanged` must keep ignoring focus-gained while it is open.
-- **Never edit `game/`.** There is no compat layer of ours (ADR 0039): Gradle copies mkxp-z's
+- **Never edit `game/`.** Gradle copies mkxp-z's
   `scripts/preload/*.rb` into `<game>/android/`, and `mkxp.json` loads **all of them**:
   `ruby_classic_wrap.rb` (Ruby 1.8 `Object#type`, …), `win32_wrap.rb`, `kgl2_wrap.rb`, `mkxp_wrap.rb`
   (Ancurio's `MKXP.*` names). A new preload after a pin bump must be added to `mkxp.json` by hand.
-  Nothing else: no custom-engine extensions, no `\` paths in Ruby's `File`/`Dir` (mkxp-z maps
-  them only for what it loads itself), no `%APPDATA%`/`%SystemRoot%`. Saves land in `files/game/`.
+  No custom-engine extensions, no `%APPDATA%`/`%SystemRoot%`. Saves land in `files/game/`.
+- **`game_files.rb` (ours, ADR 0048)** wraps Ruby's file API inside the game folder: `\` and any case
+  work, and it can read the APK's loose files through `System.apk_files/apk_read/apk_time` (**not
+  provided by the engine yet**: step 2 of ADR 0048; the game is still extracted). Ruby's own class
+  methods call each other (`Dir.entries` → `Dir.open`): inside a wrapper use the `REAL_*` methods.
 - **`Win32API` = MiniFFI** (`-DMKXPZ_MINIFFI`, ADR 0039), wrapped by `win32_wrap.rb`: common user32
   calls emulated, any other Windows call returns 0 (the DLL can't be `dlopen`ed). `kgl2_wrap.rb`
   (loaded after it) emulates the KGL2 lighting DLL and needs the `objspace` ext (ADR 0039).
