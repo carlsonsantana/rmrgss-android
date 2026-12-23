@@ -51,6 +51,9 @@ public final class GameActivity extends ImmersiveSDLActivity {
             String gameDir = GameInstaller.gameDir(this).getAbsolutePath();
             SDLActivity.nativeSetenv("SRCDIR", gameDir);
             Log.i(TAG, "SRCDIR=" + gameDir);
+            // The engine reads the game from the APK itself, a zip whose path
+            // changes on every update (ADR 0048).
+            SDLActivity.nativeSetenv("GAME_APK", getPackageCodePath());
 
             // Touch gamepad above the SDL surface.
             FrameLayout overlay = new FrameLayout(this);

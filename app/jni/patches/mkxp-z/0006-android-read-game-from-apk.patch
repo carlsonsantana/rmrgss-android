@@ -1,0 +1,425 @@
+diff --git a/binding/binding-mri.cpp b/binding/binding-mri.cpp
+index 5e4c258..29d261f 100644
+--- a/binding/binding-mri.cpp
++++ b/binding/binding-mri.cpp
+@@ -140,6 +140,11 @@ RB_METHOD(mkxpReloadPathCache);
+ RB_METHOD(mkxpAddPath);
+ RB_METHOD(mkxpRemovePath);
+ RB_METHOD(mkxpFileExists);
++#ifdef __ANDROID__
++RB_METHOD(mkxpApkFiles);
++RB_METHOD(mkxpApkRead);
++RB_METHOD(mkxpApkTime);
++#endif
+ RB_METHOD(mkxpLaunch);
+ 
+ RB_METHOD(mkxpGetJSONSetting);
+@@ -336,6 +341,11 @@ static void mriBindingInit() {
+     _rb_define_module_function(mod, "unmount", mkxpRemovePath);
+     _rb_define_module_function(mod, "file_exist?", mkxpFileExists);
+     _rb_define_module_function(mod, "launch", mkxpLaunch);
++#ifdef __ANDROID__
++    _rb_define_module_function(mod, "apk_files", mkxpApkFiles);
++    _rb_define_module_function(mod, "apk_read", mkxpApkRead);
++    _rb_define_module_function(mod, "apk_time", mkxpApkTime);
++#endif
+     
+     _rb_define_module_function(mod, "default_font_family=", mkxpSetDefaultFontFamily);
+     
+@@ -690,6 +700,45 @@ RB_METHOD(mkxpFileExists) {
+     return Qfalse;
+ }
+ 
++#ifdef __ANDROID__
++/* For scripts that open the APK's files themselves: { path => size }, content, install time */
++RB_METHOD(mkxpApkFiles) {
++    RB_UNUSED_PARAM;
++    
++    VALUE files = rb_hash_new();
++    for (const auto &file : shState->fileSystem().apkFiles())
++        rb_hash_aset(files, rb_utf8_str_new(file.first.c_str(), file.first.size()),
++                     ULL2NUM(file.second));
++    return files;
++}
++
++RB_METHOD_GUARD(mkxpApkRead) {
++    RB_UNUSED_PARAM;
++    
++    VALUE path;
++    rb_scan_args(argc, argv, "1", &path);
++    SafeStringValue(path);
++    
++    SDL_RWops ops;
++    shState->fileSystem().openReadRaw(ops, RSTRING_PTR(path));
++    long size = SDL_RWsize(&ops);
++    VALUE data = rb_str_new(0, size);
++    size_t got = SDL_RWread(&ops, RSTRING_PTR(data), 1, size);
++    SDL_RWclose(&ops);
++    
++    if (got != (size_t) size)
++        throw Exception(Exception::PHYSFSError, "Failed to read %s", RSTRING_PTR(path));
++    return data;
++}
++RB_METHOD_GUARD_END
++
++RB_METHOD(mkxpApkTime) {
++    RB_UNUSED_PARAM;
++    
++    return rb_time_new(shState->fileSystem().apkTime(), 0);
++}
++#endif
++
+ RB_METHOD(mkxpSetDefaultFontFamily) {
+     RB_UNUSED_PARAM;
+     
+diff --git a/src/audio/fluid-fun.cpp b/src/audio/fluid-fun.cpp
+index 72fbeb8..a80c640 100644
+--- a/src/audio/fluid-fun.cpp
++++ b/src/audio/fluid-fun.cpp
+@@ -1,6 +1,10 @@
+ #include "fluid-fun.h"
+ 
++#include <stdio.h>
+ #include <string.h>
++#ifdef __ANDROID__
++#include <physfs.h>
++#endif
+ #include <SDL_loadso.h>
+ #include <SDL_platform.h>
+ 
+@@ -52,3 +56,59 @@ fail:
+ 	so = 0;
+ #endif
+ }
++
++#if defined(__ANDROID__) && defined(SHARED_FLUID)
++
++static void *sfOpen(const char *filename)
++{
++	PHYSFS_File *file = PHYSFS_openRead(filename);
++
++	/* The headers are read a few bytes at a time */
++	if (file)
++		PHYSFS_setBuffer(file, 16 * 1024);
++
++	return file;
++}
++
++static int sfRead(void *buf, fluid_long_long_t count, void *handle)
++{
++	return PHYSFS_readBytes(static_cast<PHYSFS_File*>(handle), buf, count) == count
++	       ? FLUID_OK : FLUID_FAILED;
++}
++
++static int sfSeek(void *handle, fluid_long_long_t offset, int origin)
++{
++	PHYSFS_File *file = static_cast<PHYSFS_File*>(handle);
++
++	if (origin == SEEK_CUR)
++		offset += PHYSFS_tell(file);
++	else if (origin == SEEK_END)
++		offset += PHYSFS_fileLength(file);
++
++	return offset >= 0 && PHYSFS_seek(file, offset) ? FLUID_OK : FLUID_FAILED;
++}
++
++static fluid_long_long_t sfTell(void *handle)
++{
++	return PHYSFS_tell(static_cast<PHYSFS_File*>(handle));
++}
++
++static int sfClose(void *handle)
++{
++	return PHYSFS_close(static_cast<PHYSFS_File*>(handle)) ? FLUID_OK : FLUID_FAILED;
++}
++
++void addPhysfsSoundFontLoader(fluid_synth_t *synth, fluid_settings_t *settings)
++{
++	fluid_sfloader_t *loader = new_fluid_defsfloader(settings);
++
++	if (!loader)
++		return;
++
++	fluid_sfloader_set_callbacks(loader, sfOpen, sfRead, sfSeek, sfTell, sfClose);
++
++	/* Tried before FluidSynth's own loader, which reads real files. The synth owns it */
++	fluid_synth_add_sfloader(synth, loader);
++}
++
++#endif
+diff --git a/src/audio/fluid-fun.h b/src/audio/fluid-fun.h
+index 8a64dab..2f89a81 100644
+--- a/src/audio/fluid-fun.h
++++ b/src/audio/fluid-fun.h
+@@ -70,4 +70,9 @@ extern FluidFunctions fluid;
+ 
+ void initFluidFunctions();
+ 
++#if defined(__ANDROID__) && defined(SHARED_FLUID)
++/* Lets SYNTH load SoundFonts through PhysFS, as they can be inside the APK */
++void addPhysfsSoundFontLoader(fluid_synth_t *synth, fluid_settings_t *settings);
++#endif
++
+ #endif // FLUIDFUN_H
+diff --git a/src/audio/sharedmidistate.h b/src/audio/sharedmidistate.h
+index 8e44c77..c423795 100644
+--- a/src/audio/sharedmidistate.h
++++ b/src/audio/sharedmidistate.h
+@@ -132,6 +132,10 @@ private:
+ 	{
+ 		fluid_synth_t *syn = fluid.new_synth(flSettings);
+ 
++#if defined(__ANDROID__) && defined(SHARED_FLUID)
++		addPhysfsSoundFontLoader(syn, flSettings);
++#endif
++
+ 		if (!soundFont.empty())
+ 			fluid.synth_sfload(syn, soundFont.c_str(), 1);
+ 		else
+diff --git a/src/config.cpp b/src/config.cpp
+index c9aae20..94e7b7b 100644
+--- a/src/config.cpp
++++ b/src/config.cpp
+@@ -100,12 +100,22 @@ bool getEnvironmentBool(const char *env, bool defaultValue) {
+ json::value readConfFile(const char *path) {
+     
+     json::value ret(0);
++    std::string cfg;
++#ifdef __ANDROID__
++    /* Also looks in the APK */
++    if (!readFileSDL(path, cfg)) {
++        return json::object({});
++    }
++#else
+     if (!mkxp_fs::fileExists(path)) {
+         return json::object({});
+     }
++#endif
+     
+     try {
+-        std::string cfg = mkxp_fs::contentsOfFileAsString(path);
++#ifndef __ANDROID__
++        cfg = mkxp_fs::contentsOfFileAsString(path);
++#endif
+         ret = json::parse5(Encoding::convertString(cfg));
+     }
+     catch (const std::exception &e) {
+diff --git a/src/filesystem/filesystem.cpp b/src/filesystem/filesystem.cpp
+index 2f658ef..d196669 100644
+--- a/src/filesystem/filesystem.cpp
++++ b/src/filesystem/filesystem.cpp
+@@ -36,7 +36,9 @@
+ #include <algorithm>
+ #include <stack>
+ #include <stdio.h>
++#include <stdlib.h>
+ #include <string.h>
++#include <sys/stat.h>
+ #include <unistd.h>
+ #include <vector>
+ 
+@@ -278,6 +280,10 @@ struct FileSystemPrivate {
+   /* This is for compatibility with games that take Windows'
+    * case insensitivity for granted */
+   bool havePathCache;
++
++  /* See mountApk() */
++  std::map<std::string, uint64_t> apkFiles;
++  int64_t apkTime;
+ };
+ 
+ static void throwPhysfsError(const char *desc) {
+@@ -318,6 +324,7 @@ FileSystem::FileSystem(const char *argv0, bool allowSymlinks) {
+ 
+   p = new FileSystemPrivate;
+   p->havePathCache = false;
++  p->apkTime = 0;
+ 
+   if (allowSymlinks)
+     PHYSFS_permitSymbolicLinks(1);
+@@ -330,16 +337,81 @@ FileSystem::~FileSystem() {
+     Debug() << "PhyFS failed to deinit.";
+ }
+ 
+-void FileSystem::addPath(const char *path, const char *mountpoint, bool reload) {
++static PHYSFS_EnumerateCallbackResult apkFilesCB(void *d, const char *dir,
++                                                 const char *fname) {
++  std::map<std::string, uint64_t> &files =
++      *static_cast<std::map<std::string, uint64_t> *>(d);
++  std::string path = *dir ? std::string(dir) + "/" + fname : std::string(fname);
++
++  PHYSFS_Stat stat;
++  if (!PHYSFS_stat(path.c_str(), &stat))
++    return PHYSFS_ENUM_OK;
++
++  if (stat.filetype == PHYSFS_FILETYPE_DIRECTORY)
++    PHYSFS_enumerate(path.c_str(), apkFilesCB, d);
++  else
++    files[path] = stat.filesize;
++
++  return PHYSFS_ENUM_OK;
++}
++
++bool FileSystem::mountApk() {
++  const char *apk = getenv("GAME_APK");
++  if (!apk || !*apk)
++    return false;
++
++  /* An APK is a zip */
++  if (!PHYSFS_mount(apk, 0, 1) || !PHYSFS_setRoot(apk, "assets/game"))
++    throwPhysfsError("Failed to mount the APK");
++
++  /* Nothing else is mounted yet, so these are the APK's own files */
++  PHYSFS_enumerate("", apkFilesCB, &p->apkFiles);
++
++  struct stat st;
++  if (stat(apk, &st) == 0)
++    p->apkTime = st.st_mtime;
++
++  Debug() << "Reading the game from the APK:" << p->apkFiles.size() << "files";
++  return true;
++}
++
++const std::map<std::string, uint64_t> &FileSystem::apkFiles() const {
++  return p->apkFiles;
++}
++
++int64_t FileSystem::apkTime() const {
++  return p->apkTime;
++}
++
++/* Mounts an archive that is inside an already mounted one (Game.rgssad in the APK) */
++static int mountNested(const char *path, const char *mountpoint, bool append) {
++  std::string name = mkxp_fs::normalizePath(path, false, false);
++  std::string cwd = mkxp_fs::getCurrentDirectory() + "/";
++  if (name.compare(0, cwd.size(), cwd) == 0)
++    name.erase(0, cwd.size());
++
++  PHYSFS_File *file = PHYSFS_openRead(name.c_str());
++  if (!file)
++    return 0;
++
++  int state = PHYSFS_mountHandle(file, path, mountpoint, append);
++  if (!state)
++    PHYSFS_close(file);
++  return state;
++}
++
++void FileSystem::addPath(const char *path, const char *mountpoint, bool reload, bool append) {
+   /* Try the normal mount first */
+-    int state = PHYSFS_mount(path, mountpoint, 1);
++    int state = PHYSFS_mount(path, mountpoint, append);
++  if (!state && !p->apkFiles.empty())
++    state = mountNested(path, mountpoint, append);
+   if (!state) {
+     /* If it didn't work, try mounting via a wrapped
+      * SDL_RWops */
+     PHYSFS_Io *io = createSDLRWIo(path);
+ 
+     if (io)
+-      state = PHYSFS_mountIo(io, path, 0, 1);
++      state = PHYSFS_mountIo(io, path, 0, append);
+   }
+     if (!state) {
+         PHYSFS_ErrorCode err = PHYSFS_getLastErrorCode();
+diff --git a/src/filesystem/filesystem.h b/src/filesystem/filesystem.h
+index 834a394..d25d351 100644
+--- a/src/filesystem/filesystem.h
++++ b/src/filesystem/filesystem.h
+@@ -23,6 +23,8 @@
+ #define FILESYSTEM_H
+ 
+ #include <SDL_rwops.h>
++#include <map>
++#include <stdint.h>
+ #include <string>
+ 
+ #include "filesystemImpl.h"
+@@ -39,9 +41,20 @@ public:
+ 	           bool allowSymlinks);
+ 	~FileSystem();
+ 
+-	void addPath(const char *path, const char *mountpoint = 0, bool reload = false);
++	/* append = false: searched before the paths added so far */
++	void addPath(const char *path, const char *mountpoint = 0, bool reload = false, bool append = true);
+     void removePath(const char *path, bool reload = false);
+ 
++	/* Android: mounts the game baked into the APK ($GAME_APK, folder assets/game).
++	 * Returns false, doing nothing, if $GAME_APK isn't set. Call it before 'addPath()' */
++	bool mountApk();
++
++	/* The files mountApk() found: path relative to the game folder => size */
++	const std::map<std::string, uint64_t> &apkFiles() const;
++
++	/* When the APK was installed or updated (Unix time) */
++	int64_t apkTime() const;
++
+ 	/* Call these after the last 'addPath()' */
+ 	void createPathCache();
+     
+diff --git a/src/sharedstate.cpp b/src/sharedstate.cpp
+index 83af953..29ae570 100644
+--- a/src/sharedstate.cpp
++++ b/src/sharedstate.cpp
+@@ -128,19 +128,35 @@ struct SharedStatePrivate
+ 
+ 		std::string archPath = config.execName + gameArchExt();
+ 
+-		for (size_t i = 0; i < config.patches.size(); ++i)
+-			fileSystem.addPath(config.patches[i].c_str());
++		if (fileSystem.mountApk())
++		{
++			/* The APK must be mounted first: the archive and the patches can be
++			 * inside it. Each path added here is searched before the previous
++			 * ones: patches, game folder (what the game wrote), archive, APK. */
++			if (fileSystem.exists(archPath.c_str()))
++				fileSystem.addPath(archPath.c_str(), 0, false, false);
++
++			fileSystem.addPath(".", 0, false, false);
+ 
+-		/* Check if a game archive exists */
+-		FILE *tmp = fopen(archPath.c_str(), "rb");
+-		if (tmp)
++			for (size_t i = config.patches.size(); i > 0; --i)
++				fileSystem.addPath(config.patches[i-1].c_str(), 0, false, false);
++		}
++		else
+ 		{
+-			fileSystem.addPath(archPath.c_str());
+-			fclose(tmp);
++			for (size_t i = 0; i < config.patches.size(); ++i)
++				fileSystem.addPath(config.patches[i].c_str());
++
++			/* Check if a game archive exists */
++			FILE *tmp = fopen(archPath.c_str(), "rb");
++			if (tmp)
++			{
++				fileSystem.addPath(archPath.c_str());
++				fclose(tmp);
++			}
++
++			fileSystem.addPath(".");
+ 		}
+ 
+-		fileSystem.addPath(".");
+-
+ 		for (size_t i = 0; i < config.rtps.size(); ++i)
+ 			fileSystem.addPath(config.rtps[i].c_str());
+ 
+diff --git a/src/util/sdl-util.h b/src/util/sdl-util.h
+index 839c161..678f4c1 100644
+--- a/src/util/sdl-util.h
++++ b/src/util/sdl-util.h
+@@ -69,6 +69,12 @@ SDL_RWops *RWFromFile(const char *filename,
+ {
+ 	FILE *f = fopen(filename, mode);
+ 
++#ifdef __ANDROID__
++	/* The game is in the APK's assets/game/ */
++	if (!f && filename[0] != '/')
++		return SDL_RWFromFile((std::string("game/") + filename).c_str(), mode);
++#endif
++
+ 	if (!f)
+ 		return SDL_RWFromFile(filename, mode);
+ 

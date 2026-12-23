@@ -205,6 +205,41 @@ if File.exist?("Game.rgssad")
     E2E.expect(!File.exist?("Graphics/Pictures/title.png"), "File.exist?")
   end
 else
+  # Whether media/version.txt exists only in the APK: then it can't have a file descriptor.
+  e2e_from_apk = begin
+    IO.for_fd(IO.sysopen("media/version.txt")).close
+    false
+  rescue Errno::ENOTSUP
+    true
+  end
+  E2E.info("from-apk #{e2e_from_apk}")
+  E2E.check("files-apk-hooks") do
+    text = System.apk_read("media/version.txt")
+    E2E.expect(text == File.binread("media/version.txt"), "apk_read")
+    E2E.expect(System.apk_files["media/version.txt"] == text.bytesize, "apk_files")
+    age = Time.now - System.apk_time
+    E2E.expect(age > -5 && age < 86_400, "installed #{age} s ago")
+  end
+  if e2e_from_apk
+    E2E.check("files-apk-read") do
+      File.open("media/version.txt") do |f|
+        E2E.expect(f.is_a?(File) && f.gets.to_i > 0 && f.eof?, "File.open")
+      end
+      E2E.expect(File.size("Graphics/Pictures/title.png") == File.binread("media/img_red.png").size)
+    end
+    E2E.check("files-apk-change") do
+      old = File.read("media/version.txt")
+      begin
+        File.delete("media/version.txt")
+        raise E2E::Failure, "deleted"
+      rescue Errno::EACCES
+        File.open("media/version.txt", "a") { |f| f << "more" }
+      end
+      E2E.expect(File.read("media/version.txt") == old + "more", "append")
+      File.delete("media/version.txt")   # the copy: the APK's file shows again
+      E2E.expect(File.read("media/version.txt") == old, "after deleting the copy")
+    end
+  end
   E2E.check("files-windows-paths") do
     E2E.expect(FileTest.exist?("graphics\\PICTURES\\Title.PNG"), "FileTest.exist?")
     E2E.expect(File.binread("GRAPHICS\\pictures\\TITLE.png")[1, 3] == "PNG", "File.binread")

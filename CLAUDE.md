@@ -194,9 +194,12 @@ advance to the next milestone on unverified work.
   (Ancurio's `MKXP.*` names). A new preload after a pin bump must be added to `mkxp.json` by hand.
   No custom-engine extensions, no `%APPDATA%`/`%SystemRoot%`. Saves land in `files/game/`.
 - **`game_files.rb` (ours, ADR 0048)** wraps Ruby's file API inside the game folder: `\` and any case
-  work, and it can read the APK's loose files through `System.apk_files/apk_read/apk_time` (**not
-  provided by the engine yet**: step 2 of ADR 0048; the game is still extracted). Ruby's own class
+  work, and it reads the APK's loose files through `System.apk_files/apk_read/apk_time`. Ruby's own class
   methods call each other (`Dir.entries` → `Dir.open`): inside a wrapper use the `REAL_*` methods.
+- **The engine reads the game from the APK (ADR 0048, patch `mkxp-z/0006`)**: `$GAME_APK` (set by
+  `GameActivity`) is mounted under `files/game/`, so a file in `files/game/` always wins. The game is
+  still extracted too (step 3 of the ADR ends that). To test the APK path, delete the extracted files
+  (`tests/e2e/test_apk.py`). `.rgssad` and `.sf2` must stay in `noCompress` (`app/build.gradle`).
 - **`Win32API` = MiniFFI** (`-DMKXPZ_MINIFFI`, ADR 0039), wrapped by `win32_wrap.rb`: common user32
   calls emulated, any other Windows call returns 0 (the DLL can't be `dlopen`ed). `kgl2_wrap.rb`
   (loaded after it) emulates the KGL2 lighting DLL and needs the `objspace` ext (ADR 0039).

@@ -69,6 +69,9 @@ android {
     // Maker games may contain. Ship assets/game/ verbatim; skip only VCS/OS junk (ADR 0016).
     androidResources {
         ignoreAssetsPattern = '!.svn:!.git:!.DS_Store:!Thumbs.db:!desktop.ini:!*~'
+        // Read from the APK at any position (ADR 0048), which compression would make slow. RGSSAD
+        // archives are encrypted, so they don't compress anyway. aapt already stores audio as is.
+        noCompress += ['rgssad', 'rgss2a', 'rgss3a', 'sf2']
     }
 
     // The game baked into the APK lands in assets/game/ (generated, see syncGameAssets below).

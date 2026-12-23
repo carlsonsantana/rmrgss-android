@@ -1,6 +1,6 @@
 # 0048. Read the game from the APK, with a Ruby preload for file access
 
-- Status: accepted, step 1 of 3 done (see "Steps"). When finished it supersedes 0008 and 0016.
+- Status: accepted, steps 1 and 2 of 3 done (see "Steps"). When finished it supersedes 0008 and 0016.
   Amends 0039: there is one preload of ours again, and `\` paths work in Ruby's file API.
 - Date: 2026-12-23
 
@@ -42,20 +42,32 @@ app's data grow over time. Descriptors into the APK would need far more native c
 - **Covered:** the path-based methods of `File`, `FileTest`, `File::Stat`, `Dir`, `IO` and
   `Kernel#open/test/save_data`; `Pathname`, `Find` and `FileUtils` work through them. `require` isn't
   wrapped: Ruby's standard library and the game's own `.rb` files stay real files.
-- **`Game.rgssad` and the SoundFont** will be stored uncompressed in the APK, so they can be read
+- **`Game.rgssad` and the SoundFont** are stored uncompressed in the APK, so they can be read
   at any position. RGSSAD data is encrypted, and tests show it compresses by less than 1 %.
 
 ### Steps
 
-1. **Done:** the preload, while the game is still extracted. The engine doesn't offer APK files yet
-   (`System.apk_files`, `apk_read`, `apk_time`), so on the device it only adds the Windows paths.
-2. The engine mounts `base.apk` and reads the game, `Game.rgssad`, the SoundFont and the
-   configuration from it.
+1. **Done:** the preload, while the game is still extracted.
+2. **Done:** the engine reads the game, `Game.rgssad`, the SoundFont and the configuration from
+   `base.apk` (below). The extracted copies are still there and are found first.
 3. `GameInstaller` stops copying the game: only Ruby's standard library, the game's `.rb` files and
    empty folders.
 
 No migration of extracted copies (nobody else has the app installed: uninstall first), and no Play
 asset packs (only `base.apk`).
+
+### The engine (patch `mkxp-z/0006`)
+
+- `GameActivity` sets `$GAME_APK` to the APK's path, which changes on every update.
+- `FileSystem::mountApk()` mounts the APK first, rooted at `assets/game`, and lists its loose files
+  for `System.apk_files`. Then `Game.rgssad`, `.` and the patches are mounted, each before the
+  previous ones.
+- `addPath()` (so `System.mount` too) can mount an archive that is inside a mounted one. A *folder* of
+  the APK can't be mounted that way.
+- `mkxp.json`, `Game.ini` and the preloads are read before or outside PhysicsFS: when they aren't on
+  disk, SDL reads them from the APK's `assets/game/`.
+- FluidSynth gets a second SoundFont loader whose callbacks read through PhysicsFS.
+- Without `$GAME_APK` nothing changes.
 
 ### Consequences
 
@@ -64,6 +76,8 @@ asset packs (only `base.apk`).
 - Bad: about 950 lines of Ruby of ours, to re-check when Ruby's version changes.
 - Bad: a script that keeps an APK file open holds all of it in memory.
 - Bad: a shipped file that the game has rewritten hides later versions of it from app updates.
+- Bad: if a file is both loose and in `Game.rgssad`, a script that opens it gets the archive's version
+  (`System.apk_read` reads through PhysicsFS). Released games don't ship both.
 - Note: `Dir.glob` is reimplemented for the game folder. It matches Ruby's own on 40 patterns,
   except for a few meaningless entries (`"/"`, `"./x"`) that it leaves out.
 
@@ -71,4 +85,6 @@ asset packs (only `base.apk`).
 
 `tests/preload/test_game_files.rb` runs on the host with the app's Ruby version and a fake engine,
 and covers the APK half. The e2e probe checks `files-*` cover the Windows paths on the emulator.
+`tests/e2e/test_apk.py` deletes every extracted file except the standard library and expects the whole
+probe to pass again, with loose files and with `Game.rgssad`.
 Related: 0021 (SoundFont), 0031 (PhysicsFS archives), 0040 (standard library).
