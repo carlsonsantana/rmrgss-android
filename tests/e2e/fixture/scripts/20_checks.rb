@@ -50,6 +50,18 @@ E2E.check("zip-mount") do
   System.mount(File.expand_path("media/archive.zip"))
   e2e_red?(Bitmap.new("zipped_red"))   # no extension: found the RGSS way
 end
+# Wrong case (ADR 0046): XP games were made on Windows, where Graphics/Pictures/Title finds
+# title.png. Android is case-sensitive; mkxp-z's path cache ("pathCache", default on) maps it.
+E2E.check("case-image") do
+  e2e_red?(Bitmap.new("Graphics/Pictures/Title"))
+  e2e_red?(Bitmap.new("GRAPHICS/pictures/TITLE.PNG"))
+end
+E2E.check("case-audio") { Audio.se_play("audio/se/TONE") }
+# Non-ASCII names (ADR 0046): Japanese, and accented with a space; through aapt, the APK,
+# GameInstaller (or the RGSSAD archive) and PhysFS.
+E2E.check("non-ascii-image-japanese") { e2e_red?(Bitmap.new("media/日本語の画像.png")) }
+E2E.check("non-ascii-image-accented") { e2e_red?(Bitmap.new("media/café crème")) }
+E2E.check("non-ascii-audio") { Audio.se_play("media/効果音") }
 
 # --- Text (ADR 0033): FreeType through SDL_ttf, with the engine's built-in font ----------------
 def e2e_ink(bitmap)
@@ -76,6 +88,42 @@ E2E.check("font-outline") do   # FreeType's stroker
 end
 
 # --- Audio (ADR 0021, 0029, 0030) ---------------------------------------------------------------
+# Positions (ADR 0046), with a 4 s tone, on fresh tracks: after a short looping BGM, mkxp-z's
+# bgm_pos for the next BGM jumps back once, about a second in (known, not ours: ADR 0046). So
+# these run before the per-format checks below, which loop 0.3 s files.
+# Seconds a channel's position moves in FRAMES frames (RGSS1: 40 per second).
+def e2e_advance(channel, frames)
+  before = Audio.send("#{channel}_pos")
+  E2E.wait(frames)
+  Audio.send("#{channel}_pos") - before
+end
+%w(bgm bgs).each do |channel|
+  E2E.check("#{channel}-pos-advances") do
+    Audio.send("#{channel}_play", "media/tone_long.ogg")
+    E2E.wait(10)
+    moved = e2e_advance(channel, 40)
+    Audio.send("#{channel}_stop")
+    E2E.expect(moved > 0.5, format("moved %.2f s in 1 s", moved))
+    format("%.2f s in 1 s", moved)
+  end
+end
+# mkxp-z fades the BGM out and pauses it while an ME plays, then resumes it: so a frozen
+# bgm_pos proves the ME is playing, and a moving one afterwards that it ended.
+E2E.check("me-pauses-bgm") do
+  Audio.bgm_play("media/tone_long.ogg")
+  E2E.wait(10)
+  Audio.me_play("media/tone_long.ogg")
+  E2E.wait(24)                       # the 200 ms fade-out, with room to spare
+  under_me = e2e_advance("bgm", 20)
+  Audio.me_stop
+  E2E.wait(24)                       # the fade-in
+  after_me = e2e_advance("bgm", 20)
+  Audio.bgm_stop
+  E2E.expect(under_me.abs < 0.05, format("the BGM moved %.2f s under the ME", under_me))
+  E2E.expect(after_me > 0.2, format("the BGM moved %.2f s after the ME", after_me))
+  format("%.2f s under the ME, %.2f s after", under_me, after_me)
+end
+
 %w(wav ogg mp3).each do |ext|
   E2E.check("se-#{ext}") { Audio.se_play("media/tone.#{ext}") }
 end
@@ -88,6 +136,33 @@ end
     Audio.bgm_stop
     format("pos %.2f s", pos)
   end
+end
+
+# ME and BGS on each format (ADR 0046); decode errors reach logcat only.
+%w(wav ogg mp3 mid).each do |ext|
+  E2E.check("me-#{ext}") do
+    Audio.me_play(ext == "mid" ? "media/bgm.mid" : "media/tone.#{ext}")
+    E2E.wait(10)
+    Audio.me_stop
+  end
+end
+%w(wav ogg mp3).each do |ext|
+  E2E.check("bgs-#{ext}") do
+    Audio.bgs_play("media/tone.#{ext}")
+    E2E.wait(10)
+    Audio.bgs_stop
+  end
+end
+
+# --- Movie (ADR 0046): Graphics.play_movie decodes Theora + Vorbis through theoraplay -----------
+# play_movie blocks while the movie plays, and returns at once (no error) if it can't decode
+# it: so it must take about the movie's length, 1 s.
+E2E.check("movie-ogv") do
+  t0 = Time.now
+  Graphics.play_movie("media/movie.ogv")
+  took = Time.now - t0
+  E2E.expect(took > 0.7 && took < 10, format("play_movie took %.2f s for a 1 s movie", took))
+  format("%.2f s", took)
 end
 
 # --- Preloads (ADR 0039), loaded by our mkxp.json before these scripts ---------------------------

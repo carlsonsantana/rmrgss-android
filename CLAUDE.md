@@ -38,7 +38,7 @@ meson/ninja are **not** needed: `gen_mkxpz.py` replaces mkxp-z's meson step (ADR
 CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
-docs/adr/                # MADR architecture decision records (0001-0045)
+docs/adr/                # MADR architecture decision records (0001-0046)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -71,10 +71,10 @@ app/
 tools/host-tools.sh                     # builds ./host-tools (bison, Ruby 3.1.7, gperf, autotools/), gitignored
 game/                                   # THE game (user-supplied, never modified) -> APK assets/game/
 tools/keypress.sh                       # held key presses on the emulator (root sendevent)
-tests/e2e/test_*.py                     # e2e tests on the emulator, one module per area (ADR 0045)
-tests/e2e/device.py, fixture.py, base.py  # adb helpers; builds the two APKs; fresh-fixture TestCase
+tests/e2e/test_*.py                     # e2e tests on the emulator, one module per area (ADR 0045, 0046)
+tests/e2e/device.py, fixture.py, base.py  # adb + pad layout + uiautomator; builds the APKs; fresh-fixture TestCase
 tests/e2e/fixture/                      # probe game: scripts/*.rb + self-made media/
-tests/e2e/make-fixture.rb, make_media.py  # fixture -> build/e2e/fixture-game; regenerate media/
+tests/e2e/make-fixture.rb, make_media.py  # fixture variants base|update|rgssad -> build/e2e/; regenerate media/
 app/debug.keystore                      # pinned debug signing key (ADR 0015)
 ```
 
@@ -96,7 +96,7 @@ make -C app/jni all-abis            # apply patches/<dep>/*.patch (ADR 0038), pr
 # gate (ADR 0044): ndk-build checks libmain.so after linking it (loads on minSdk, right arch, 16 KB aligned)
 # and fails the build; by hand on an APK (every ABI, minSdk read from it):
 python3 -I app/jni/check-symbols.py [app.apk]
-# e2e tests (ADR 0045), emulator running; uninstalls the app (wipes its data) and builds both APKs:
+# e2e tests (ADR 0045, 0046), emulator running; uninstalls the app (wipes its data), builds 4 APKs:
 python3 -I -m unittest discover -v tests/e2e     # -k input: one area; E2E_NO_BUILD=1: reuse build/e2e/*.apk
 # install + launch + logs
 $ANDROID_HOME/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -250,14 +250,21 @@ advance to the next milestone on unverified work.
   findings by hand on an SDL pin bump** (its USB receiver lacks `RECEIVER_EXPORTED`: ADR 0042).
   UI text goes in `res/values/strings.xml`, not `setText("…")`. Lint doesn't see
   `this::performClick` as a call: use `() -> performClick()`. Report: `app/build/reports/lint-results-debug.html`.
-- **E2E tests (ADR 0045):** Python `unittest` in `tests/e2e/` builds the probe fixture
-  (`-Prpg.gameDir=build/e2e/fixture-game`) and the real game, and checks them on the emulator. The probe talks
+- **E2E tests (ADR 0045, 0046):** Python `unittest` in `tests/e2e/` builds the probe fixture in three
+  variants (`base`; `update` = its version 2; `rgssad` = packed in `Game.rgssad`) and the real game, and checks them on the emulator. The probe talks
   through files in `files/game/e2e-out/`. Each class starts from a fresh fixture (`base.FixtureTestCase`); a
   class that acts (update, quit) does it in `setUpClass` and asserts one outcome per method. A new "keep X" in
-  a build ADR should get a probe check in `fixture/scripts/20_checks.rb`. Touch coordinates (`device.TAP`) and
-  `test_input.py`'s expected buttons follow the default pad layout and ADR 0020: update them with any change
-  there. Python 3.9-compatible, standard library only. Rotating: wait for `mCurrentRotation`, a new request
-  during a rotation can be lost.
+  a build ADR should get a probe check in `fixture/scripts/20_checks.rb`. Tap points come from
+  `device.pad_layout`, a copy of `TouchGamepadView.layoutControls`' default layout: copy any change to the pad's
+  geometry there. The expected buttons (`test_input.py`, `test_screens.py`, `test_editor.py`) follow ADR 0020.
+  The editor tests find its dialogs by their English text (uiautomator). Python 3.9-compatible, standard
+  library only. Rotate with `device.rotate` (it waits for `mCurrentRotation` and resends: a request during a
+  rotation or a `wm size` change can be lost). A probe hang shows its check in `e2e-out/current.txt`.
+- **Movies (ADR 0046):** `Graphics.play_movie` (theoraplay) waits **forever** if theoraplay can't start a
+  movie: mkxp-z never checks for a decode error. Still pictures and 4:4:4 video do that. Patch
+  `mkxp-z/0005` fixes a crash when a movie ends (audio thread vs. freed mutex): re-check on an mkxp-z pin bump.
+- **`bgm_pos` after a short looping BGM** jumps back once on the next BGM (mkxp-z, ADR 0046): position checks
+  in the probe run first, on fresh tracks.
 
 ## Conventions
 

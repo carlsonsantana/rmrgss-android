@@ -5,8 +5,10 @@ through files in the game folder, <filesDir>/game, read and written with `run-as
 debuggable): see fixture/scripts/10_e2e.rb.
 """
 import os
+import struct
 import subprocess
 import time
+import xml.etree.ElementTree as ElementTree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ANDROID_HOME = os.environ.get("ANDROID_HOME") or os.path.join(ROOT, "android-sdk")
@@ -18,13 +20,25 @@ ACTIVITY_WINDOW = PKG + "/" + PKG + ".GameActivity"
 OUT = os.path.join(ROOT, "build", "e2e")
 KEYPRESS = os.path.join(ROOT, "tools", "keypress.sh")
 
-# The touch pad's default layout in portrait 1080x1920 (CLAUDE.md, ADR 0017/0020/0022).
+# The emulator's screen; tests that need another shape set it and restore this one.
 SCREEN_SIZE = "1080x1920"
-TAP = {
-    "A": (637, 1779), "B": (793, 1779), "C": (948, 1779),
-    "DPAD_DOWN": (259, 1781),   # D-pad centre (259,1661), below its dead zone
-    "GEAR": (540, 455),
-}
+
+# The touch pad's default layout: TouchGamepadView.layoutControls (ADR 0017, 0022, 0023), in
+# units (a fifth of the screen's short side). Change these with it. The AVD has no cutout.
+FACE_POS = {"A": (1.80, 0.40), "B": (1.08, 0.40), "C": (0.36, 0.40),
+            "X": (1.80, 1.16), "Y": (1.08, 1.16), "Z": (0.36, 1.16)}
+BTN_RADIUS = 0.32
+SETTINGS_RADIUS = 0.24
+DPAD_RADIUS = 0.95
+SHOULDER_W = 0.95
+SHOULDER_H = 0.42
+MARGIN = 0.25
+GAME_ASPECT = 4 / 3
+CONTROLS_WIDTH = FACE_POS["A"][0] + BTN_RADIUS + MARGIN + 0.05
+UNITS_PER_SHORT_SIDE = 5
+MIN_UNITS_PER_SHORT_SIDE = 6.5
+# Where a D-pad tap lands, as a fraction of its radius from the centre: past the dead zone.
+DPAD_TAP = 0.58
 
 
 def adb(*args, check=True):
@@ -108,12 +122,46 @@ def set_rotation(quarter_turns):
     shell("settings put system user_rotation %d" % quarter_turns)
 
 
+def rotate(quarter_turns):
+    """Rotates and waits for it; True if done. A request during a rotation or a screen size
+    change can be lost, so it is sent again (switching away first, so the setting changes)."""
+    expected = "ROTATION_%d" % (90 * quarter_turns)
+    for attempt in range(3):
+        if attempt:
+            set_rotation((quarter_turns + 1) % 4)
+            time.sleep(1)
+        set_rotation(quarter_turns)
+        if wait_until(5, lambda: rotation() == expected, interval=0.5):
+            time.sleep(1.5)   # the app relays out after the display has turned
+            return True
+    return False
+
+
+def set_screen_size(size):
+    """SIZE like "1080x2400" (portrait width x height), or None for the real one."""
+    shell("wm size " + (size or "reset"))
+    time.sleep(1)   # the display reconfigures
+
+
 def rotation():
     """e.g. ROTATION_90."""
     for line in shell("dumpsys window displays").splitlines():
         if "mCurrentRotation=" in line:
             return line.split("mCurrentRotation=")[1].split()[0]
     return ""
+
+
+def screen_size():
+    """(width, height) of the screen as it is turned now: the game's window, in immersive mode."""
+    sizes = {}
+    for line in shell("wm size").splitlines():
+        kind, _, value = line.partition(" size: ")
+        if value:
+            sizes[kind.strip()] = tuple(int(n) for n in value.strip().split("x"))
+    w, h = sizes.get("Override") or sizes["Physical"]
+    if rotation() in ("ROTATION_90", "ROTATION_270"):
+        w, h = h, w
+    return w, h
 
 
 def focus():
@@ -130,15 +178,114 @@ def screenshot(name):
         subprocess.run([ADB, "exec-out", "screencap", "-p"], stdout=f, check=False)
 
 
+class Screen:
+    """The screen's pixels, to sample colours (never compared with a reference picture)."""
+
+    def __init__(self):
+        data = subprocess.run([ADB, "exec-out", "screencap"], stdout=subprocess.PIPE,
+                              check=True).stdout
+        # Raw screencap: width, height, format (and on newer Androids a colour space), then RGBA.
+        self.width, self.height, _ = struct.unpack_from("<III", data)
+        self.header = len(data) - self.width * self.height * 4
+        self.data = data
+
+    def rgb(self, x, y):
+        offset = self.header + (int(y) * self.width + int(x)) * 4
+        return tuple(self.data[offset:offset + 3])
+
+
+# --- the touch pad's default layout -------------------------------------------------------------
+
+def pad_layout(width, height):
+    """The default layout on a WIDTH x HEIGHT screen, like TouchGamepadView.layoutControls.
+
+    Returns {control: (cx, cy, half_width, half_height)} for A B C X Y Z L R DPAD GEAR, and
+    "PICTURE": (left, top, right, bottom), where the engine draws the 4:3 game picture.
+    """
+    short = min(width, height)
+    unit = short / UNITS_PER_SHORT_SIDE
+    gw = min(width, height * GAME_ASPECT)
+    gh = gw / GAME_ASPECT
+    picture = ((width - gw) / 2, (height - gh) / 2, (width + gw) / 2, (height + gh) / 2)
+    if width > height:   # landscape: shrink the pad into the side bars when they're wide enough
+        bar = min(picture[0], width - picture[2])
+        unit = max(short / MIN_UNITS_PER_SHORT_SIDE, min(unit, bar / CONTROLS_WIDTH))
+    margin = unit * MARGIN
+    dpad_r = unit * DPAD_RADIUS
+    btn_r = unit * BTN_RADIUS
+    set_r = unit * SETTINGS_RADIUS
+    controls = {"DPAD": (margin + dpad_r, height - margin - dpad_r, dpad_r, dpad_r)}
+    for name, (fx, fy) in FACE_POS.items():
+        controls[name] = (width - margin - unit * fx, height - margin - unit * fy, btn_r, btn_r)
+    hw = unit * SHOULDER_W / 2
+    hh = unit * SHOULDER_H / 2
+    y = max(picture[1] - margin - hh, margin + hh)
+    controls["L"] = (margin + hw, y, hw, hh)
+    controls["R"] = (width - margin - hw, y, hw, hh)
+    if height >= width:
+        controls["GEAR"] = (width / 2, y, set_r, set_r)
+    else:
+        controls["GEAR"] = (margin + hw, y + hh + margin + set_r, set_r, set_r)
+    for name, (cx, cy, hw_, hh_) in controls.items():   # kept on screen
+        controls[name] = (max(hw_, min(width - hw_, cx)), max(hh_, min(height - hh_, cy)),
+                          hw_, hh_)
+    controls["PICTURE"] = picture
+    return controls
+
+
+def tap_point(button, size=None):
+    """Where to tap BUTTON (a control, or DPAD_DOWN / DPAD_UP) on a screen of SIZE (now's)."""
+    layout = pad_layout(*(size or screen_size()))
+    if button in ("DPAD_DOWN", "DPAD_UP"):
+        cx, cy, r, _ = layout["DPAD"]
+        return cx, cy + (r if button == "DPAD_DOWN" else -r) * DPAD_TAP
+    return layout[button][:2]
+
+
 # --- input --------------------------------------------------------------------------------------
 
 def tap(button):
-    x, y = TAP[button]
+    """Taps a touch pad control, at its default place on the screen as it is now."""
+    x, y = tap_point(button)
     shell("input tap %d %d" % (x, y))
 
 
 def back():
     shell("input keyevent BACK")
+
+
+def home():
+    shell("input keyevent HOME")
+
+
+# --- Android's own views (the editor's panel and dialogs), through uiautomator ------------------
+
+def ui_nodes():
+    """Every view on screen with a text: [(text, (cx, cy))]."""
+    dump = shell("uiautomator dump /data/local/tmp/ui.xml >/dev/null && cat /data/local/tmp/ui.xml")
+    start, end = dump.find("<?xml"), dump.rfind(">")
+    if start < 0:
+        return []
+    nodes = []
+    for node in ElementTree.fromstring(dump[start:end + 1]).iter("node"):
+        text, bounds = node.get("text"), node.get("bounds")
+        if text and bounds:
+            left, top, right, bottom = (int(n) for n in
+                                        bounds.replace("][", ",").strip("[]").split(","))
+            nodes.append((text, ((left + right) // 2, (top + bottom) // 2)))
+    return nodes
+
+
+def tap_text(text, seconds=10):
+    """Taps the view showing TEXT (a prefix of it, e.g. "Change key" for "Change key…").
+    Waits for it up to SECONDS; True if it was found."""
+    def find():
+        return next((pos for t, pos in ui_nodes() if t.startswith(text)), None)
+    pos = wait_until(seconds, find, interval=0.5)
+    if pos:
+        shell("input tap %d %d" % pos)
+        time.sleep(1)
+    return bool(pos)
 
 
 def keypress(*keys):
@@ -171,6 +318,16 @@ def install(apk, replace=False):
 def clear_data():
     """Wipes the app's data (game files, saves, pad layout) and stops it."""
     shell("pm clear " + PKG)
+
+
+def kill_in_background():
+    """Kills the app the way Android does to a background app it needs the memory of."""
+    shell("am kill " + PKG)
+
+
+def touch_pad_prefs():
+    """The pad's saved setup (GamepadConfig, ADR 0022): SharedPreferences XML, '' if none."""
+    return run_as("cat shared_prefs/touch_pad.xml")
 
 
 # --- the probe (fixture/scripts) ----------------------------------------------------------------

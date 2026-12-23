@@ -1,6 +1,6 @@
 # 0045. Scripted end-to-end tests on the emulator, with a self-authored probe game
 
-- Status: accepted
+- Status: accepted (extended by 0046)
 - Date: 2026-12-21
 
 ## Context and Problem Statement

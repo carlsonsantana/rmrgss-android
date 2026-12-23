@@ -1,6 +1,7 @@
 # The probe's helpers (ADR 0045). The tests (tests/e2e/test_*.py) talk to the probe only through
 # files in the game folder, <filesDir>/game, read and written with `adb shell run-as`:
 #   e2e-out/results.txt    one line per check (PASS / FAIL / INFO), then DONE
+#   e2e-out/current.txt    the check running now, so a hang names its check
 #   e2e-out/heartbeat.txt  "<pid> <frame_count>", rewritten every HEARTBEAT frames
 #   e2e-out/input.txt      one line per RGSS button newly pressed (Input.trigger?)
 #   e2e-out/cmd.txt        written by the tests: "quit" ends the game, "raise" raises an error
@@ -24,6 +25,7 @@ module E2E
     # Runs the block as the check NAME. It passes unless it raises; a String result is shown
     # beside PASS as a detail.
     def check(name)
+      write("current.txt", name)
       result = yield
       detail = result.is_a?(String) ? " (#{result})" : ""
       @lines << "PASS #{name}#{detail}"

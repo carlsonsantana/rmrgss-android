@@ -1,0 +1,30 @@
+diff --git a/src/display/graphics.cpp b/src/display/graphics.cpp
+index 3345468..0761ccd 100644
+--- a/src/display/graphics.cpp
++++ b/src/display/graphics.cpp
+@@ -423,6 +423,13 @@ struct Movie
+     ~Movie()
+     {
+         if (hasAudio) {
++            // Stop the audio thread before freeing what it uses: it may be
++            // about to lock audioMutex or read the queue.
++            audioThreadTermReq.set();
++            if(audioThread) {
++                SDL_WaitThread(audioThread, 0);
++                audioThread = 0;
++            }
+             if (audioQueueTail) {
+                 THEORAPLAY_freeAudio(audioQueueTail->audio);
+             }
+@@ -433,11 +440,6 @@ struct Movie
+             }
+             audioQueueHead = NULL;
+             SDL_DestroyMutex(audioMutex);
+-            audioThreadTermReq.set();
+-            if(audioThread) {
+-                SDL_WaitThread(audioThread, 0);
+-                audioThread = 0;
+-            }
+             alSourceStop(audioSource);
+             alDeleteSources(1, &audioSource);
+             alDeleteBuffers(STREAM_BUFS, alBuffers);

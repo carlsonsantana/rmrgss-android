@@ -4,8 +4,11 @@
 passed = E2E.lines.count { |l| l.start_with?("PASS") }
 failed = E2E.lines.count { |l| l.start_with?("FAIL") }
 
+# A solid blue picture: the tests find where the engine draws it on the screen (letterboxing,
+# test_screens.py) by sampling a screenshot for this colour.
 screen = Sprite.new
 screen.bitmap = Bitmap.new(640, 480)
+screen.bitmap.fill_rect(screen.bitmap.rect, Color.new(0, 0, 255))
 screen.bitmap.font.size = 28
 screen.bitmap.draw_text(0, 160, 640, 40, "rmrgss e2e probe", 1)
 screen.bitmap.draw_text(0, 210, 640, 40, "#{passed} passed, #{failed} failed", 1)

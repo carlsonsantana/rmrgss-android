@@ -2,7 +2,7 @@
 """Regenerates the e2e fixture's media (ADR 0045): tiny, self-made files, so they carry no
 third-party licence. Not part of a test run: the outputs are committed.
 
-Needs ffmpeg (with libvorbis and libmp3lame) and ImageMagick (`magick`).
+Needs ffmpeg (with libvorbis, libmp3lame and libtheora) and ImageMagick (`magick`).
 Usage: python3 -I tests/e2e/make_media.py [OUTDIR]   (default: tests/e2e/fixture/media)
 """
 import os
@@ -13,7 +13,7 @@ import zipfile
 
 DEFAULT_OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixture", "media")
 FILES = ["img_red.png", "img_red.jpg", "img_red.bmp", "img_red.gif", "archive.zip",
-         "tone.wav", "tone.ogg", "tone.mp3", "bgm.mid"]
+         "tone.wav", "tone.ogg", "tone.mp3", "tone_long.ogg", "bgm.mid", "movie.ogv"]
 
 
 def red_image(path):
@@ -21,11 +21,26 @@ def red_image(path):
     subprocess.run(["magick", "-size", "8x8", "xc:#ff0000", "-strip", path], check=True)
 
 
-def tone(path, *codec):
-    """0.3 s of a 440 Hz tone, mono."""
-    subprocess.run(["ffmpeg", "-f", "lavfi", "-i", "sine=frequency=440:duration=0.3:sample_rate=22050",
+def tone(path, *codec, seconds=0.3):
+    """A 440 Hz tone, mono (0.3 s by default)."""
+    subprocess.run(["ffmpeg", "-f", "lavfi",
+                    "-i", "sine=frequency=440:duration=%s:sample_rate=22050" % seconds,
                     "-ac", "1", "-map_metadata", "-1", "-y", "-loglevel", "error", *codec, path],
                    check=True)
+
+
+def movie(path):
+    """1 s of ffmpeg's moving test pattern, 64x48 4:2:0 at 10 FPS (Theora), with a tone (Vorbis).
+
+    theoraplay never finishes starting on some valid files, and mkxp-z then waits forever
+    (ADR 0046): a still picture (Theora writes empty packets for repeated frames) or 4:4:4
+    video. Keep the picture moving and 4:2:0.
+    """
+    subprocess.run(["ffmpeg", "-f", "lavfi", "-i", "testsrc=s=64x48:r=10:d=1",
+                    "-f", "lavfi", "-i", "sine=frequency=440:duration=1:sample_rate=22050",
+                    "-ac", "1", "-pix_fmt", "yuv420p", "-map_metadata", "-1", "-y",
+                    "-loglevel", "error", "-c:v", "libtheora", "-q:v", "1",
+                    "-c:a", "libvorbis", "-q:a", "0", "-shortest", path], check=True)
 
 
 def one_note_midi(path):
@@ -58,6 +73,10 @@ def main():
     tone(os.path.join(out, "tone.ogg"), "-c:a", "libvorbis", "-q:a", "0")
     tone(os.path.join(out, "tone.mp3"), "-c:a", "libmp3lame", "-b:a", "32k")
     one_note_midi(os.path.join(out, "bgm.mid"))
+    # Long enough to watch Audio.bgm_pos / bgs_pos advance, and to pause the BGM under an ME.
+    tone(os.path.join(out, "tone_long.ogg"), "-c:a", "libvorbis", "-q:a", "0", seconds=4)
+    # Graphics.play_movie: Theora video + Vorbis audio through theoraplay.
+    movie(os.path.join(out, "movie.ogv"))
 
     for name in FILES:
         print("%6d %s" % (os.path.getsize(os.path.join(out, name)), name))
