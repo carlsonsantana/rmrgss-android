@@ -7,8 +7,8 @@ system-library stubs for API <min-sdk>. A miss means the library fails to load (
 locate symbol") on devices at that API level, even if it loads on a newer emulator.
 
 Weak undefined symbols are reported but don't fail the check: the code must handle them
-being NULL. Example: OpenSSL references getentropy() weakly (API 28+), checks for NULL at
-runtime and falls back to getrandom()/urandom.
+being NULL. Example: the static libc++ references __cxa_thread_atexit_impl weakly and has a
+fallback for when it is NULL.
 
 Also checks: ELF class/machine match the ABI, and every PT_LOAD is 16 KB aligned.
 

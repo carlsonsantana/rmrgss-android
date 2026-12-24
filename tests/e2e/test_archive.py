@@ -1,5 +1,5 @@
-"""A game shipped as an encrypted Game.rgssad boots from it (ADR 0031, 0046): mkxp-z's own
-RGSSAD reader, which only the real game exercised before (if it ships one)."""
+"""A game shipped as an encrypted Game.rgssad boots from it (ADR 0031, 0046), through
+mkxp-z's own RGSSAD reader."""
 import base
 import device
 

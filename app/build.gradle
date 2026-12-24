@@ -46,7 +46,7 @@ android {
     }
 
     // SDL's Java glue (org.libsdl.app.*) is used straight from the fetched SDL2 tree,
-    // so it always matches the native libSDL2.so version (ADR 0011).
+    // so it always matches the SDL2 linked into libmain.so (ADR 0011, 0035).
     sourceSets {
         main {
             java.srcDirs += 'jni/SDL2/android-project/app/src/main/java'
@@ -109,7 +109,8 @@ android {
 
 // The game baked into the APK (ADR 0002, 0018): the folder named by the Gradle property
 // rpg.gameDir (default: <repo>/game, the real game), minus Windows-only binaries, plus our Android overlay
-// (src/main/game-overlay: mkxp.json) and mkxp-z's preload scripts (android/*.rb, ADR 0039).
+// (src/main/game-overlay: mkxp.json and our preload android/game_files.rb, ADR 0048) and mkxp-z's
+// preload scripts (android/*.rb, ADR 0039).
 // Generated into build/, so the game's own folder is never modified. The engine reads assets/game/ from
 // the APK (ADR 0048); GameInstaller only copies the .rb files, which Ruby's `require` needs on disk.
 def gameSrcDir = rootProject.file(providers.gradleProperty('rpg.gameDir').getOrElse('game'))

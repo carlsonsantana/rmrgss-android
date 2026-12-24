@@ -98,7 +98,7 @@ class HomeAndResume(base.FixtureTestCase):
 
 class KilledInBackground(base.FixtureTestCase):
     """Android kills the app while it's in the background; the next launch starts over in a new
-    process, with the save, and without extracting the game again."""
+    process, with the save, and without copying the .rb files again."""
 
     @classmethod
     def setUpClass(cls):
@@ -127,7 +127,7 @@ class KilledInBackground(base.FixtureTestCase):
         token = self.save_line.split("(new ")[1]
         self.assertIn("PASS save (existing " + token, device.results())
 
-    def test_game_not_extracted_again(self):
+    def test_scripts_not_copied_again(self):
         self.assertIn("game up to date", device.log_since(self.relaunch_since))
 
     def test_logcat_clean(self):

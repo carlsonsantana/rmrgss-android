@@ -1,5 +1,5 @@
 # Wraps the libraries pre-built by app/jni/Makefile (build-$(ABI)/) as ndk-build modules.
-# ndk-build can't compile these itself (autotools/CMake/Configure). ADR 0012.
+# ndk-build can't compile these itself (autotools/CMake). ADR 0012.
 PREBUILT_DIR := $(call my-dir)/build-$(TARGET_ARCH_ABI)
 
 ifneq ($(words $(wildcard $(PREBUILT_DIR)/lib/libruby-android.a $(PREBUILT_DIR)/lib/libopenal.a)),2)

@@ -38,7 +38,7 @@ tone_ogg = files.fetch("media/tone.ogg")
 # scripts spell it (Graphics/Pictures/Title for title.png). mkxp-z's path cache fixes that.
 files["Graphics/Pictures/title.png"] = red_png
 files["Audio/SE/tone.ogg"] = tone_ogg
-# Japanese and accented names (and a space): aapt -> APK -> GameInstaller -> PhysFS.
+# Japanese and accented names (and a space): aapt -> APK (or Game.rgssad in it) -> PhysFS.
 files["media/日本語の画像.png"] = red_png
 files["media/café crème.png"] = red_png
 files["media/効果音.ogg"] = tone_ogg

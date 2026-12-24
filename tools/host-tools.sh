@@ -11,7 +11,7 @@
 #       Autoconf 2.72 + automake 1.17  -> host-tools/autotools/bin (own prefix: not on the
 #                                         Makefile's PATH, so pixman keeps the system autotools)
 # Every tarball is SHA-256 pinned (each was GPG-verified against the GNU keyring when pinned).
-# Usage: tools/host-tools.sh        then: export PATH="$PWD/host-tools/bin:$PATH"
+# Usage: tools/host-tools.sh        (app/jni/Makefile finds the tools there by itself)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PREFIX="$ROOT/host-tools"

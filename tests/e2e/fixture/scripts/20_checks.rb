@@ -62,8 +62,8 @@ E2E.check("case-image") do
   e2e_red?(Bitmap.new("GRAPHICS/pictures/TITLE.PNG"))
 end
 E2E.check("case-audio") { Audio.se_play("audio/se/TONE") }
-# Non-ASCII names (ADR 0046): Japanese, and accented with a space; through aapt, the APK,
-# GameInstaller (or the RGSSAD archive) and PhysFS.
+# Non-ASCII names (ADR 0046): Japanese, and accented with a space; through aapt, the APK
+# (or the RGSSAD archive in it) and PhysFS.
 E2E.check("non-ascii-image-japanese") { e2e_red?(Bitmap.new("media/日本語の画像.png")) }
 E2E.check("non-ascii-image-accented") { e2e_red?(Bitmap.new("media/café crème")) }
 E2E.check("non-ascii-audio") { Audio.se_play("media/効果音") }

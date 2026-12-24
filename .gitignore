@@ -3,9 +3,7 @@
 # ---------------------------------------------------------------------------
 # vendored Android SDK/NDK
 android-sdk/
-# meson + ninja venv
-build-tools-venv/
-# host bison + Ruby 3.1.7 (tools/host-tools.sh)
+# host bison, Ruby 3.1.7, gperf, Autoconf + automake (tools/host-tools.sh)
 host-tools/
 # emulator AVD images (multi-GB)
 .avd/

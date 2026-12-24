@@ -66,7 +66,7 @@ final class GameInstaller {
     private GameInstaller() { }
 
     /**
-     * Where the game is installed and runs.
+     * Where the game runs and writes its saves.
      *
      * @param ctx any context of the app
      * @return {@code <filesDir>/game}

@@ -1,7 +1,6 @@
 # SDL_ttf (static, linked into libmain.so: ADR 0035) + HarfBuzz (static, the submodule's Android.mk) + FreeType (static, our
 # freetype.mk: ADR 0033). Replaces the submodule's own Android.mk, which always included
-# external/freetype/Android.mk with every FreeType driver. Same module as before otherwise;
-# the unused SDL2_ttf_static module is gone.
+# external/freetype/Android.mk with every FreeType driver.
 SDL_TTF_DIR := $(call my-dir)/SDL2_ttf
 include $(call my-dir)/freetype.mk
 include $(SDL_TTF_DIR)/external/harfbuzz/Android.mk

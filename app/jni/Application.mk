@@ -7,7 +7,7 @@ APP_OPTIM := release
 # now that everything is linked statically into libmain.so (ADR 0035).
 APP_MODULES := main
 
-# Static libc++: every .so we ship is built by us, so all are 16 KB aligned
+# Static libc++: libmain.so stays the only .so we ship, and it is 16 KB aligned
 # (NDK r25's prebuilt libc++_shared.so is not).
 APP_STL      := c++_static
 APP_CPPFLAGS := -std=c++14 -frtti -fexceptions

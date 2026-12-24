@@ -27,7 +27,7 @@ HOST_RUBY ?= $(HOST_TOOLS)/bin/ruby
 HOST_AUTOTOOLS ?= $(HOST_TOOLS)/autotools
 NPROC     := $(shell nproc 2>/dev/null || echo 4)
 
-# minSdk of the app (app/build.gradle). Must match, or the .so files may use newer APIs.
+# minSdk of the app (app/build.gradle). Must match, or the libraries may use newer APIs.
 API ?= 24
 ABI ?= x86_64
 
@@ -69,7 +69,8 @@ OBJCOPY := $(TOOLCHAIN)/bin/llvm-objcopy
 OBJDUMP := $(TOOLCHAIN)/bin/llvm-objdump
 LD      := $(TOOLCHAIN)/bin/ld
 
-# 16 KB page alignment for every shared object (Android 15+ 16 KB devices). Keep it.
+# 16 KB page alignment (Android 15+ 16 KB devices) for anything linked here. What ships is static:
+# libmain.so gets its alignment from Application.mk.
 PAGE_LDFLAGS := -Wl,-z,max-page-size=16384
 
 # Autotools deps (pixman, libiconv, Ruby): one section per function/object, so libmain.so's
@@ -260,9 +261,9 @@ $(LIBDIR)/libfluidsynth.a: $(call head,fluidsynth)
 # kgl2_wrap.rb preload requires it (ADR 0039).
 # Static, linked into libmain.so (ADR 0035). libruby-static.a holds only the interpreter, with
 # dummy Init_ext/Init_enc (dmyext.o, dmyenc.o); the static C extensions and encodings stay in
-# the build tree for the `ruby` executable. libruby-android.a = all of them in one archive,
-# what libruby.so used to contain: the interpreter minus the dummies, ext/extinit.o + every
-# ext/*/*.a (exts.mk's EXTOBJS), enc/encinit.o + enc/libenc.a + enc/libtrans.a (ENCOBJS).
+# the build tree for the `ruby` executable. libruby-android.a = all of them in one archive:
+# the interpreter minus the dummies, ext/extinit.o + every ext/*/*.a (exts.mk's EXTOBJS),
+# enc/encinit.o + enc/libenc.a + enc/libtrans.a (ENCOBJS).
 RUBY_A := $(LIBDIR)/libruby-android.a
 ruby: init check-host $(RUBY_A)
 $(RUBY_A): ruby/configure

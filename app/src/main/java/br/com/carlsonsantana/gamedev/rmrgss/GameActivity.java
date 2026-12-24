@@ -16,7 +16,7 @@ import org.libsdl.app.SDLSurface;
 
 /**
  * App entry point: a thin subclass of SDL's SDLActivity (ADR 0007). SDL loads
- * the libraries below in order, then calls SDL_main() in the last one (mkxp-z).
+ * libmain.so (mkxp-z and everything it needs), then calls its SDL_main().
  * The engine reads the game baked into assets/game/ from the APK and runs in
  * <filesDir>/game, prepared before it starts (ADR 0016, 0048). A touch gamepad
  * overlay makes it playable without a keyboard (ADR 0009, 0017); its gear
@@ -41,8 +41,8 @@ public final class GameActivity extends ImmersiveSDLActivity {
         if (mLayout != null) {
             // mkxp-z reads the game directory from $SRCDIR (on __linux__, which
             // includes Android) before falling back to SDL_GetBasePath(), which
-            // SDL2 doesn't support on Android. The game lives in
-            // <filesDir>/game (ADR 0008); it must be set before SDL_main runs
+            // SDL2 doesn't support on Android. The game runs, and saves, in
+            // <filesDir>/game (ADR 0048). It must be set before SDL_main runs
             // (SDL thread, after onCreate). Set through SDL's JNI, not
             // android.system.Os.setenv: the variable must land in the
             // environment of the libc the native libs use. Under ARM
@@ -224,8 +224,8 @@ public final class GameActivity extends ImmersiveSDLActivity {
 
     /**
      * SDL calls this on the SDL thread right before SDL_main(): the ideal hook
-     * to install the game: off the UI thread (no ANR for big games) and
-     * guaranteed to finish before mkxp-z reads anything. ADR 0016.
+     * to prepare the game folder: off the UI thread, and guaranteed to finish
+     * before mkxp-z reads anything. ADR 0016, 0048.
      *
      * @return SDL's arguments for SDL_main()
      */
