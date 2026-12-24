@@ -192,6 +192,13 @@ check-host:
 	@test -x "$(HOST_TOOLS)/bin/gperf" -a -x "$(HOST_AUTOTOOLS)/bin/automake-1.17" || \
 		{ echo "Missing gperf / automake 1.17: run tools/host-tools.sh"; exit 1; }
 
+# -------------------- rebuild after a pin bump --------------------
+# $(call head,<dep>): the submodule's HEAD file, which git rewrites on every checkout. As a
+# prerequisite it rebuilds the library when its pin moves. The autotools deps have it on
+# `configure`, so that is generated again too, and the .a follows. Changed flags (*_ARGS, CFLAGS)
+# are not tracked: delete build-<abi>/lib/<lib>.a by hand.
+head = $(shell git -C $(1) rev-parse --absolute-git-dir)/HEAD
+
 # -------------------- pixman (autotools, static) --------------------
 # mkxp-z uses only pixman's region functions (Bitmap's list of drawn rectangles); its drawing
 # runs on the GPU. pixman's SIMD code only speeds up pixel operations (composite, fill, blit),
@@ -207,7 +214,7 @@ $(LIBDIR)/libpixman-1.a: pixman/configure
 		--disable-arm-iwmmxt --disable-arm-iwmmxt2
 	$(MAKE) -C $(OBJ)/pixman -j$(NPROC)
 	$(MAKE) -C $(OBJ)/pixman install
-pixman/configure: pixman/configure.ac
+pixman/configure: pixman/configure.ac $(call head,pixman)
 	cd pixman && NOCONFIGURE=1 autoreconf -fi
 
 # -------------------- libiconv (autotools, static) --------------------
@@ -224,14 +231,14 @@ $(LIBDIR)/libiconv.a: libiconv/libcharset/configure
 # would need groff -Thtml; we never ship them, so MAN2HTML=cat. libcharset's Makefile.devel
 # names aclocal-1.16: its autogen.sh accepts 1.11..1.17, so it gets our aclocal-1.17 (ADR 0025).
 # Target = the last file autogen.sh writes, so an interrupted bootstrap runs again.
-libiconv/libcharset/configure: libiconv/configure.ac
+libiconv/libcharset/configure: libiconv/configure.ac $(call head,libiconv) $(call head,gnulib)
 	cd libiconv && PATH="$(HOST_AUTOTOOLS)/bin:$$PATH" GNULIB_SRCDIR="$(CURDIR)/gnulib" \
 		MAKEFLAGS="MAN2HTML=cat ACLOCAL=aclocal-1.17" ./autogen.sh
 
 # -------------------- OpenAL Soft (CMake, static) --------------------
 openal: init check-host $(LIBDIR)/libopenal.a
-# Rebuilt when its patches change; `| patch` = apply them first without forcing a rebuild.
-$(LIBDIR)/libopenal.a: $(filter patches/openal/%,$(PATCHES)) | patch
+# Rebuilt when its pin or its patches change; `| patch` = apply them first without forcing a rebuild.
+$(LIBDIR)/libopenal.a: $(call head,openal) $(filter patches/openal/%,$(PATCHES)) | patch
 	rm -rf $(OBJ)/openal && mkdir -p $(OBJ)/openal
 	cd $(OBJ)/openal && PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" $(CMAKE_BIN) $(CURDIR)/openal $(CMAKE_ARGS) $(OPENAL_ARGS)
 	$(MAKE) -C $(OBJ)/openal -j$(NPROC)
@@ -239,7 +246,7 @@ $(LIBDIR)/libopenal.a: $(filter patches/openal/%,$(PATCHES)) | patch
 
 # -------------------- FluidSynth (CMake, static) --------------------
 fluidsynth: init check-host $(LIBDIR)/libfluidsynth.a
-$(LIBDIR)/libfluidsynth.a:
+$(LIBDIR)/libfluidsynth.a: $(call head,fluidsynth)
 	rm -rf $(OBJ)/fluidsynth && mkdir -p $(OBJ)/fluidsynth
 	cd $(OBJ)/fluidsynth && PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" $(CMAKE_BIN) $(CURDIR)/fluidsynth $(CMAKE_ARGS) $(FLUIDSYNTH_ARGS)
 	$(MAKE) -C $(OBJ)/fluidsynth -j$(NPROC) libfluidsynth
@@ -272,7 +279,7 @@ $(RUBY_A): ruby/configure
 		$(AR) q $@.tmp ext/extinit.o enc/encinit.o && \
 		$(AR) qL $@.tmp $$(echo $$exts | tr ' ' '\n' | grep '\.a$$') enc/libenc.a enc/libtrans.a && \
 		$(RANLIB) $@.tmp && mv $@.tmp $@
-ruby/configure: ruby/configure.ac
+ruby/configure: ruby/configure.ac $(call head,ruby)
 	cd ruby && PATH="$(HOST_TOOLS)/bin:$$PATH" autoreconf -fi
 
 clean:

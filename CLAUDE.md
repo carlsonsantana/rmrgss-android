@@ -210,6 +210,10 @@ advance to the next milestone on unverified work.
   delete `app/build/intermediates/cxx/*/*/obj/local/<abi>/objs/main` or the old objects are reused.
   The same goes for a dependency whose source list or flags change: delete its `objs/<module>`, and
   its `lib<module>.a`/`.so` there too (for example `freetype` + `SDL2_ttf`).
+- **`make -C app/jni` doesn't rebuild on flag changes either:** a pin bump rebuilds the pre-built
+  library by itself (its submodule's `HEAD` is a prerequisite), but after editing its flags in the
+  `Makefile` (`RUBY_ARGS`, `--with-out-ext`, `OPENAL_ARGS`, …) delete `build-<abi>/lib/<lib>.a` for
+  every ABI (Ruby: `libruby-android.a`) and run `make` again.
 - **Rotation / fullscreen (ADR 0023):** always immersive via `ImmersiveSDLActivity` (SDL drops
   fullscreen on every pause → bars flash → surface change → SDL resumes). In landscape the pad
   shrinks into the side bars when they're wide enough; controls over the picture draw faint.
