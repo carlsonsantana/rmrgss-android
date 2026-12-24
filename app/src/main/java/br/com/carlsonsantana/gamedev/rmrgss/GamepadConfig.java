@@ -159,9 +159,9 @@ final class GamepadConfig {
      * @return the key's name without its "(left)" / "(right)" part
      */
     static String shortKeyName(final int keyCode) {
-        String n = keyName(keyCode);
-        int paren = n.indexOf(" (");
-        return paren > 0 ? n.substring(0, paren) : n;
+        String name = keyName(keyCode);
+        int paren = name.indexOf(" (");
+        return paren > 0 ? name.substring(0, paren) : name;
     }
 
     /**
@@ -176,12 +176,12 @@ final class GamepadConfig {
     /**
      * The orientation a view size has: positions are saved per orientation.
      *
-     * @param w the view width
-     * @param h the view height
+     * @param width the view width
+     * @param height the view height
      * @return "land" or "port"
      */
-    static String orientation(final int w, final int h) {
-        return w > h ? "land" : "port";
+    static String orientation(final int width, final int height) {
+        return width > height ? "land" : "port";
     }
 
     /**
@@ -220,14 +220,14 @@ final class GamepadConfig {
      * stays: it is the only way back into the editor.
      *
      * @param control a control, 0 to {@link #COUNT} - 1
-     * @param on true to show it
+     * @param shown true to show it
      */
-    void setPresent(final int control, final boolean on) {
+    void setPresent(final int control, final boolean shown) {
         if (control == SETTINGS) {
             return;
         }
-        present[control] = on;
-        prefs.edit().putBoolean("hide" + control, !on).apply();
+        present[control] = shown;
+        prefs.edit().putBoolean("hide" + control, !shown).apply();
     }
 
     /**
@@ -235,16 +235,16 @@ final class GamepadConfig {
      *
      * @param orient "land" or "port", see {@link #orientation}
      * @param control a control, 0 to {@link #COUNT} - 1
-     * @return {fx, fy} fractions of the view size, or null for the default
+     * @return {x, y} fractions of the view size, or null for the default
      *         place
      */
     float[] position(final String orient, final int control) {
-        String k = orient + control;
-        if (!prefs.contains(k + "x")) {
+        String prefix = orient + control;
+        if (!prefs.contains(prefix + "x")) {
             return null;
         }
         return new float[] {
-            prefs.getFloat(k + "x", 0f), prefs.getFloat(k + "y", 0f),
+            prefs.getFloat(prefix + "x", 0f), prefs.getFloat(prefix + "y", 0f),
         };
     }
 
@@ -253,37 +253,40 @@ final class GamepadConfig {
      *
      * @param orient "land" or "port", see {@link #orientation}
      * @param control a control, 0 to {@link #COUNT} - 1
-     * @param fx the centre's x, as a fraction of the view width
-     * @param fy the centre's y, as a fraction of the view height
+     * @param fractionX the centre's x, as a fraction of the view width
+     * @param fractionY the centre's y, as a fraction of the view height
      */
-    void setPosition(final String orient, final int control, final float fx,
-            final float fy) {
-        String k = orient + control;
-        prefs.edit().putFloat(k + "x", fx).putFloat(k + "y", fy).apply();
+    void setPosition(final String orient, final int control,
+            final float fractionX, final float fractionY) {
+        String prefix = orient + control;
+        prefs.edit()
+                .putFloat(prefix + "x", fractionX)
+                .putFloat(prefix + "y", fractionY)
+                .apply();
     }
 
     /**
      * All controls back on screen, at their default places (both orientations).
      */
     void resetLayout() {
-        SharedPreferences.Editor e = prefs.edit();
+        SharedPreferences.Editor editor = prefs.edit();
         for (int i = 0; i < COUNT; i++) {
             present[i] = true;
-            e.remove("hide" + i);
-            for (String o : new String[] {"port", "land"}) {
-                e.remove(o + i + "x").remove(o + i + "y");
+            editor.remove("hide" + i);
+            for (String orient : new String[] {"port", "land"}) {
+                editor.remove(orient + i + "x").remove(orient + i + "y");
             }
         }
-        e.apply();
+        editor.apply();
     }
 
     /** Every button back to its default key (ADR 0020). */
     void resetKeys() {
-        SharedPreferences.Editor e = prefs.edit();
+        SharedPreferences.Editor editor = prefs.edit();
         for (int i = 0; i < BUTTON_COUNT; i++) {
             keys[i] = DEFAULT_KEYS[i];
-            e.remove("key" + i);
+            editor.remove("key" + i);
         }
-        e.apply();
+        editor.apply();
     }
 }

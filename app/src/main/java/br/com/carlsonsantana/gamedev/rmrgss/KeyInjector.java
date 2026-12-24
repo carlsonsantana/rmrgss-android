@@ -76,18 +76,18 @@ final class KeyInjector {
      * @param keyCode the Android keycode
      */
     void up(final int keyCode) {
-        int i = downAt.indexOfKey(keyCode);
-        if (i < 0 || pendingUp.get(keyCode) != null) {
+        int index = downAt.indexOfKey(keyCode);
+        if (index < 0 || pendingUp.get(keyCode) != null) {
             return;
         }
-        long held = SystemClock.uptimeMillis() - downAt.valueAt(i);
+        long held = SystemClock.uptimeMillis() - downAt.valueAt(index);
         if (held >= MIN_HOLD_MS) {
             release(keyCode);
             return;
         }
-        Runnable r = () -> release(keyCode);
-        pendingUp.put(keyCode, r);
-        handler.postDelayed(r, MIN_HOLD_MS - held);
+        Runnable deferred = () -> release(keyCode);
+        pendingUp.put(keyCode, deferred);
+        handler.postDelayed(deferred, MIN_HOLD_MS - held);
     }
 
     /**

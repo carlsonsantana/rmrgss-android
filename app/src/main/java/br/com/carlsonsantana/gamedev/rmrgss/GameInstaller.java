@@ -8,13 +8,15 @@ import android.util.Log;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.io.OutputStreamWriter;
 import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -93,7 +95,7 @@ final class GameInstaller {
             return true;
         }
 
-        long t0 = SystemClock.elapsedRealtime();
+        long start = SystemClock.elapsedRealtime();
         try (ZipFile apk = new ZipFile(ctx.getPackageCodePath())) {
             SortedMap<String, ZipEntry> wanted = wanted(apk);
             if (!wanted.containsKey(GAME + "/")) {
@@ -128,7 +130,7 @@ final class GameInstaller {
             writeLines(stampFile, Collections.singletonList(stamp));
             Log.i(TAG, "installed game: " + wanted.size()
                     + " files and folders in "
-                    + (SystemClock.elapsedRealtime() - t0) + " ms ("
+                    + (SystemClock.elapsedRealtime() - start) + " ms ("
                     + stamp + ")");
             return true;
         } catch (IOException e) {
@@ -145,10 +147,10 @@ final class GameInstaller {
      */
     private static String apkStamp(final Context ctx) {
         try {
-            PackageInfo pi = ctx.getPackageManager()
+            PackageInfo info = ctx.getPackageManager()
                     .getPackageInfo(ctx.getPackageName(), 0);
-            @SuppressWarnings("deprecation") long code = pi.versionCode;
-            return code + ":" + pi.lastUpdateTime;
+            @SuppressWarnings("deprecation") long code = info.versionCode;
+            return code + ":" + info.lastUpdateTime;
         } catch (PackageManager.NameNotFoundException e) {
             return "unknown";
         }
@@ -201,12 +203,12 @@ final class GameInstaller {
     private static void copy(final ZipFile apk, final ZipEntry entry,
             final File dst, final byte[] buf) throws IOException {
         File tmp = new File(dst.getPath() + ".part");
-        try (InputStream in = apk.getInputStream(entry);
+        try (InputStream input = apk.getInputStream(entry);
              OutputStream out = new FileOutputStream(tmp)) {
-            int r = in.read(buf);
-            while (r > 0) {
-                out.write(buf, 0, r);
-                r = in.read(buf);
+            int count = input.read(buf);
+            while (count > 0) {
+                out.write(buf, 0, count);
+                count = input.read(buf);
             }
         }
         if (!tmp.renameTo(dst)) {
@@ -217,35 +219,36 @@ final class GameInstaller {
     /**
      * Reads the first non-empty line of a file.
      *
-     * @param f the file
+     * @param file the file
      * @return the line, or null if the file is missing or empty
      */
-    private static String readFirstLine(final File f) {
-        List<String> l = readLines(f);
-        return l.isEmpty() ? null : l.get(0);
+    private static String readFirstLine(final File file) {
+        List<String> lines = readLines(file);
+        return lines.isEmpty() ? null : lines.get(0);
     }
 
     /**
      * Reads the non-empty lines of a file.
      *
-     * @param f the file
+     * @param file the file
      * @return the lines; empty if the file is missing or unreadable
      */
-    private static List<String> readLines(final File f) {
+    private static List<String> readLines(final File file) {
         List<String> out = new ArrayList<>();
-        if (!f.isFile()) {
+        if (!file.isFile()) {
             return out;
         }
-        try (BufferedReader r = new BufferedReader(new FileReader(f))) {
-            String s = r.readLine();
-            while (s != null) {
-                if (!s.isEmpty()) {
-                    out.add(s);
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                new FileInputStream(file), StandardCharsets.UTF_8))) {
+            String line = reader.readLine();
+            while (line != null) {
+                if (!line.isEmpty()) {
+                    out.add(line);
                 }
-                s = r.readLine();
+                line = reader.readLine();
             }
         } catch (IOException e) {
-            Log.w(TAG, "could not read " + f, e);
+            Log.w(TAG, "could not read " + file, e);
         }
         return out;
     }
@@ -253,19 +256,20 @@ final class GameInstaller {
     /**
      * Replaces a file with the given lines, through a temporary file.
      *
-     * @param f the file
+     * @param file the file
      * @param lines the lines to write
      * @throws IOException if writing fails
      */
-    private static void writeLines(final File f,
+    private static void writeLines(final File file,
             final Collection<String> lines) throws IOException {
-        File tmp = new File(f.getPath() + ".tmp");
-        try (Writer w = new FileWriter(tmp)) {
-            for (String s : lines) {
-                w.write(s + "\n");
+        File tmp = new File(file.getPath() + ".tmp");
+        try (Writer writer = new OutputStreamWriter(
+                new FileOutputStream(tmp), StandardCharsets.UTF_8)) {
+            for (String line : lines) {
+                writer.write(line + "\n");
             }
         }
-        if (!tmp.renameTo(f)) {
+        if (!tmp.renameTo(file)) {
             throw new IOException("rename failed: " + tmp);
         }
     }

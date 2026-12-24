@@ -89,7 +89,7 @@ names and sizes (mdpi 48, hdpi 72, xhdpi 96, xxhdpi 144, xxxhdpi 192 pixels).
 export ANDROID_HOME="$PWD/android-sdk"   # in every new shell
 tools/host-tools.sh          # builds host bison, Ruby 3.1, gperf, Autoconf 2.72, automake 1.17
 make -C app/jni all-abis     # patches the native sources, pre-builds Ruby, OpenAL, FluidSynth, … for every ABI
-./gradlew assembleDebug      # APK -> app/build/outputs/apk/debug/app-debug.apk (fails on any Checkstyle or Lint finding,
+./gradlew assembleDebug      # APK -> app/build/outputs/apk/debug/app-debug.apk (fails on any Checkstyle, PMD or Lint finding,
                              # or if libmain.so can't load on minSdk, has the wrong arch or isn't 16 KB aligned)
 ```
 
@@ -135,6 +135,8 @@ for that: publish a source bundle that includes the fetched submodules.
 The Java style check uses [Checkstyle](https://checkstyle.org) (LGPL-2.1-or-later), which Gradle
 downloads at build time. [`config/checkstyle/checkstyle.xml`](config/checkstyle/checkstyle.xml) is
 its `sun_checks.xml` with a few marked additions (ADR 0041, 0043). Nothing from Checkstyle goes into the APK.
+[PMD](https://pmd.github.io) (BSD-style license) checks good practice the same way, with the rules in
+[`config/pmd/pmd.xml`](config/pmd/pmd.xml) (ADR 0049).
 
 ## License
 

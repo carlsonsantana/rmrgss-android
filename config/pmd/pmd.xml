@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PMD rules (ADR 0049). Each rule is named, never a whole category, so a PMD
+     bump can't add rules by itself. -->
+<ruleset name="rmrgss"
+        xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+    <description>Good practice rules for the app's own Java.</description>
+
+    <!-- Meaningful names: at least 3 letters. Coordinates are clear as they
+         are. PMD itself allows short loop, catch and lambda variables. -->
+    <rule ref="category/java/codestyle.xml/ShortVariable">
+        <properties>
+            <property name="violationSuppressXPath"
+                    value="self::VariableId[@Name = ('x', 'y', 'dx', 'dy')]" />
+        </properties>
+    </rule>
+
+    <!-- Files and errors. -->
+    <rule ref="category/java/errorprone.xml/CloseResource" />
+    <rule ref="category/java/bestpractices.xml/UseTryWithResources" />
+    <rule ref="category/java/errorprone.xml/EmptyCatchBlock" />
+    <rule ref="category/java/bestpractices.xml/PreserveStackTrace" />
+    <rule ref="category/java/errorprone.xml/AvoidCatchingGenericException" />
+    <rule ref="category/java/errorprone.xml/ReturnFromFinallyBlock" />
+    <rule ref="category/java/errorprone.xml/UnusedReturnValue" />
+    <rule ref="category/java/bestpractices.xml/RelianceOnDefaultCharset" />
+
+    <!-- Logic mistakes. -->
+    <rule ref="category/java/errorprone.xml/ImplicitSwitchFallThrough" />
+    <rule ref="category/java/errorprone.xml/IdenticalConditionalBranches" />
+    <rule ref="category/java/errorprone.xml/BrokenNullCheck" />
+    <rule ref="category/java/errorprone.xml/CompareObjectsWithEquals" />
+    <rule ref="category/java/errorprone.xml/UseLocaleWithCaseConversions" />
+    <rule ref="category/java/bestpractices.xml/NonExhaustiveSwitch" />
+    <rule ref="category/java/bestpractices.xml/MissingOverride" />
+
+    <!-- Unused code (private and local only: PMD reads one file at a time). -->
+    <rule ref="category/java/bestpractices.xml/UnusedAssignment" />
+    <rule ref="category/java/bestpractices.xml/UnusedPrivateField" />
+    <rule ref="category/java/bestpractices.xml/UnusedPrivateMethod" />
+
+    <!-- Early returns: limit nesting. OnlyOneReturn, the opposite, stays off. -->
+    <rule ref="category/java/design.xml/CognitiveComplexity" />
+    <rule ref="category/java/design.xml/AvoidDeeplyNestedIfStmts" />
+    <rule ref="category/java/codestyle.xml/ConfusingTernary" />
+    <rule ref="category/java/design.xml/CollapsibleIfStatements" />
+
+    <!-- Readability. -->
+    <rule ref="category/java/codestyle.xml/VariableCanBeInlined" />
+    <rule ref="category/java/codestyle.xml/UnnecessaryReturn" />
+    <rule ref="category/java/codestyle.xml/UnnecessaryCast" />
+    <rule ref="category/java/codestyle.xml/UselessParentheses" />
+    <rule ref="category/java/bestpractices.xml/AvoidReassigningLoopVariables" />
+
+    <!-- Design and threads. -->
+    <rule ref="category/java/design.xml/SingularField" />
+    <rule ref="category/java/design.xml/ImmutableField" />
+    <rule ref="category/java/bestpractices.xml/LooseCoupling" />
+    <rule ref="category/java/multithreading.xml/NonThreadSafeSingleton" />
+
+    <!-- Logging goes through android.util.Log. -->
+    <rule ref="category/java/bestpractices.xml/SystemPrintln" />
+    <rule ref="category/java/bestpractices.xml/AvoidPrintStackTrace" />
+</ruleset>

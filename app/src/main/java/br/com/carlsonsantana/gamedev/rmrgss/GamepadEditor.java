@@ -271,10 +271,10 @@ final class GamepadEditor implements TouchGamepadView.Listener {
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         int padding = dp(PANEL_PADDING_DP);
         box.setPadding(padding, padding, padding, padding);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(PANEL_COLOR);
-        bg.setCornerRadius(dp(PANEL_PADDING_DP));
-        box.setBackground(bg);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(PANEL_COLOR);
+        background.setCornerRadius(dp(PANEL_PADDING_DP));
+        box.setBackground(background);
 
         TextView title = new TextView(activity);
         title.setText(R.string.editor_title);
@@ -306,28 +306,28 @@ final class GamepadEditor implements TouchGamepadView.Listener {
      * A panel button.
      *
      * @param label the button's text, a string resource
-     * @param l what a tap does
+     * @param onTap what a tap does
      * @return the button
      */
-    private Button button(final int label, final View.OnClickListener l) {
-        Button b = new Button(activity);
-        b.setText(label);
-        b.setAllCaps(false);
+    private Button button(final int label, final View.OnClickListener onTap) {
+        Button button = new Button(activity);
+        button.setText(label);
+        button.setAllCaps(false);
         // A physical keyboard's keys keep going to SDL.
-        b.setFocusable(false);
-        b.setOnClickListener(l);
-        return b;
+        button.setFocusable(false);
+        button.setOnClickListener(onTap);
+        return button;
     }
 
     /**
      * Converts dp to pixels.
      *
-     * @param v a length in dp
+     * @param length a length in dp
      * @return the length in pixels, rounded
      */
-    private int dp(final int v) {
+    private int dp(final int length) {
         return Math.round(
-                v * activity.getResources().getDisplayMetrics().density);
+                length * activity.getResources().getDisplayMetrics().density);
     }
 
     /** What the editor tells its activity. */

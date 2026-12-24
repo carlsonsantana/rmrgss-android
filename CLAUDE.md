@@ -38,12 +38,13 @@ meson/ninja are **not** needed: `gen_mkxpz.py` replaces mkxp-z's meson step (ADR
 CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
-docs/adr/                # MADR architecture decision records (0001-0048)
+docs/adr/                # MADR architecture decision records (0001-0049)
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
 gradle/gradle-daemon-jvm.properties  # daemon runs on JDK 17 (ADR 0006)
 config/checkstyle/checkstyle.xml     # stock Sun rules + UTF-8, fails every build (ADR 0041)
+config/pmd/pmd.xml                   # PMD good practice rules, fails every build (ADR 0049)
 settings.gradle, build.gradle
 app/
   build.gradle
@@ -95,6 +96,7 @@ make -C app/jni all-abis            # apply patches/<dep>/*.patch (ADR 0038), pr
 ./gradlew assembleDebug -Prpg.abis=x86_64   # fast dev build: emulator ABI only
 ./gradlew :app:checkstyle                   # Java style alone (also runs before every build: ADR 0041)
 ./gradlew :app:lintDebug                    # Android Lint alone (also runs before every APK: ADR 0042)
+./gradlew :app:pmd                          # Java good practice alone (also runs before every APK: ADR 0049)
 # gate (ADR 0044): ndk-build checks libmain.so after linking it (loads on minSdk, right arch, 16 KB aligned)
 # and fails the build; by hand on an APK (every ABI, minSdk read from it):
 python3 -I app/jni/check-symbols.py [app.apk]
@@ -264,6 +266,11 @@ advance to the next milestone on unverified work.
   findings by hand on an SDL pin bump** (its USB receiver lacks `RECEIVER_EXPORTED`: ADR 0042).
   UI text goes in `res/values/strings.xml`, not `setText("…")`. Lint doesn't see
   `this::performClick` as a call: use `() -> performClick()`. Report: `app/build/reports/lint-results-debug.html`.
+- **PMD fails every build too (ADR 0049):** `package<Variant>` depends on `:app:pmd`, with the rules named
+  one by one in `config/pmd/pmd.xml`. Names need 3+ letters (except `x`, `y`, `dx`, `dy`, and loop, catch and
+  lambda variables); return early rather than nest (`CognitiveComplexity` below 15). Don't use `// NOPMD`
+  or `@SuppressWarnings("PMD…")`: fix the code. `onTouchEvent` itself must call `performClick()`, or Lint
+  fails. Report: `app/build/reports/pmd/pmd.html`.
 - **E2E tests (ADR 0045, 0046):** Python `unittest` in `tests/e2e/` builds the probe fixture in three
   variants (`base`; `update` = its version 2, with changed `lib/*.rb`; `rgssad` = packed in `Game.rgssad`) and the real game, and checks them on the emulator. The probe talks
   through files in `files/game/e2e-out/`. Each class starts from a fresh fixture (`base.FixtureTestCase`); a

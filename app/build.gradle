@@ -1,6 +1,7 @@
 plugins {
     id 'com.android.application'
     id 'checkstyle'
+    id 'pmd'
 }
 
 // ABIs packed into the APK (ADR 0024). Default: all four Android ABIs. Each needs its deps
@@ -185,6 +186,24 @@ def checkstyleTask = tasks.register('checkstyle', Checkstyle) {
 tasks.named('preBuild') { dependsOn checkstyleTask }
 tasks.named('check') { dependsOn checkstyleTask }
 
+// Java good practice (ADR 0049): PMD with the rules named in config/pmd/pmd.xml, on our
+// sources only. Any violation fails the build. It needs the compiled classes to resolve
+// types, so like Lint it runs before packaging (see below), not from preBuild.
+pmd {
+    toolVersion = '7.30.0'
+    ruleSets = []   // drop Gradle's default rule set
+    ruleSetFiles = files(rootProject.file('config/pmd/pmd.xml'))
+    ignoreFailures = false
+}
+def pmdTask = tasks.register('pmd', Pmd) {
+    source = 'src/main/java'
+    include '**/*.java'
+    def javac = tasks.named('compileDebugJavaWithJavac', JavaCompile)
+    classpath = files(javac.flatMap { it.destinationDirectory },
+            { javac.get().classpath }, { android.bootClasspath })
+}
+tasks.named('check') { dependsOn pmdTask }
+
 // Android Lint fails every build too (ADR 0042). Not from preBuild like Checkstyle:
 // lint reads the compiled classes, and compiling depends on preBuild (a cycle).
 // package<Variant> runs after compiling and is on the way of both assemble<Variant>
@@ -192,5 +211,6 @@ tasks.named('check') { dependsOn checkstyleTask }
 ['Debug', 'Release'].each { variant ->
     tasks.matching { it.name == "package${variant}" }.configureEach {
         dependsOn "lint${variant}"
+        dependsOn pmdTask
     }
 }
