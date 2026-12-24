@@ -4,15 +4,12 @@ Guidance for Claude Code (and humans) working in this repo.
 
 ## Project purpose
 
-Build a **standalone Android app that IS one specific RPG Maker XP game**: the game is baked
+Build a **standalone Android app that IS one specific RPG Maker XP, VX or VX Ace game**: the game is baked
 into the APK and launches directly — no file browser, no sideloading by the end user. The
 engine is [mkxp-z](https://github.com/mkxp-z/mkxp-z) (an open RGSS reimplementation on SDL2 +
 Ruby), **cross-compiled from upstream with the Android NDK** (we do not fork a prebuilt port).
 
-We mine two existing ports **as reference recipes only**:
-- `BookerRues9/mkxp-z-android-reworked` — the most complete recipe; has x86_64 support, a
-  `Makefile` that infers target/API from `ABI=`, `get_deps.sh`, `make_xxd.sh`, Docker `build.sh`.
-- `thehatkid/mkxp-z-android` — the original native port.
+Reference recipes only: `BookerRues9/mkxp-z-android-reworked` and `thehatkid/mkxp-z-android`.
 
 ## Environment contract
 
@@ -28,17 +25,16 @@ We mine two existing ports **as reference recipes only**:
 | ABIs | **all four**: x86_64, arm64-v8a, x86, armeabi-v7a (ADR 0024); x86_64 = dev/test ABI (ADR 0004) |
 | Test device | AVD `rpgtest` (android-30 google_apis x86_64), stored in `./.avd` → `export ANDROID_AVD_HOME="$PWD/.avd"` |
 
-Do not assume global `$ANDROID_HOME`; export it per-shell: `export ANDROID_HOME="$PWD/android-sdk"`.
-The `app/jni` Makefile, `app/jni/check-symbols.py` (by hand) and `tools/keypress.sh` use it too (else `./android-sdk`).
+Do not assume a global `$ANDROID_HOME`: export it per shell (see the commands below).
 meson/ninja are **not** needed: `gen_mkxpz.py` replaces mkxp-z's meson step (ADR 0013).
 
-## Repo layout (target)
+## Repo layout
 
 ```
 CLAUDE.md
 README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
-docs/adr/                # MADR architecture decision records (0001-0050)
+docs/adr/                # MADR architecture decision records
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
@@ -84,6 +80,9 @@ app/debug.keystore                      # pinned debug signing key (ADR 0015)
 
 ## Build / run commands
 
+**Work is done only when its check passes on the x86_64 emulator** (the e2e tests below, for app
+behaviour). Never build on unverified work.
+
 ```bash
 export ANDROID_HOME="$PWD/android-sdk"
 # one-time setup (all required before the first Gradle build)
@@ -108,26 +107,11 @@ python3 -I -m unittest discover -v tests/e2e     # -k input: one area; E2E_NO_BU
 # install + launch + logs
 $ANDROID_HOME/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
 $ANDROID_HOME/platform-tools/adb logcat | grep -iE 'mkxp|SDL|RGSS|AndroidRuntime'
-# driving the game (M5+); the APK bakes <repo>/game (Gradle syncGameAssets; another folder: -Prpg.gameDir=<dir>)
-tools/keypress.sh DOWN ENTER ESC                    # real held keys; NOT `adb shell input keyevent`
+# driving the game; the APK bakes <repo>/game (Gradle syncGameAssets; another folder: -Prpg.gameDir=<dir>)
+tools/keypress.sh DOWN ENTER ESC                    # real held keys (see Key injection below)
 # emulator
 $ANDROID_HOME/emulator/emulator -avd rpgtest -no-window -no-audio &   # -no-window when there is no X display
 ```
-
-## The working method: milestone ladder (test every step)
-
-**Rule: a milestone is "done" only when its check passes on the x86_64 emulator.** Never
-advance to the next milestone on unverified work.
-
-- **M0** scaffold + toolchain (NDK r25c) + this file + ADRs
-- **M1** empty APK installs & launches (proves Gradle/AGP/JDK17/SDK36/x86_64)
-- **M2** SDL2 native smoke window (proves NDK cross-compile + JNI load)
-- **M3** cross-compile all binary deps; verify arch of each `.a`/`.so` (`llvm-readelf`)
-- **M4** link `libmain.so`; verify no undefined symbols
-- **M5** engine runs sample game sideloaded; keyboard input works
-- **M6** bake game into `assets/`, first-launch extractor → `filesDir`, standalone + saves persist
-- **M7** on-screen touch gamepad; playable with no keyboard
-- **M8** (follow-on) real game + arm64-v8a (all four ABIs build: ADR 0024)
 
 ## Known pitfalls
 
@@ -145,27 +129,24 @@ advance to the next milestone on unverified work.
 - **Emulator is API 30, minSdk is 24:** a lib can load here and fail on old devices. ndk-build runs
   `app/jni/check-symbols.py` on `libmain.so` after every link (ADR 0044) and fails the build. It
   writes `obj/local/<abi>/libmain.so.checked` only on success, so a failure is re-checked on every
-  build; after changing the rule in `Android.mk`, delete that stamp. Re-check the rule's ndk-build
-  internals on an NDK bump.
+  build; after changing the rule in `Android.mk`, delete that stamp.
 - Changing mkxp-z (or another dep): edit in `app/jni/<dep>`, then save as a new
   `patches/<dep>/NNNN-*.patch` (`git -C app/jni/<dep> diff`) — only the submodule's commit is
   tracked, its edits are not.
-- **Native sources are submodules (ADR 0025, 0037):** fetch recursively (`git clone
-  --recurse-submodules --shallow-submodules`, or `git submodule update --init --recursive --depth 1`),
-  then `make -C app/jni` applies the patches first (target `patch`, ADR 0038). `ignore = dirty`, so
-  `git status` won't show edits inside them. Bump a pin: fetch + checkout the tag in the
-  submodule, `git add app/jni/<dep>`, update its comment in `.gitmodules` and README Credits.
+- **Native sources are submodules (ADR 0025, 0037, 0038)** with `ignore = dirty`, so `git status` won't show
+  edits inside them. Bump a pin: fetch + checkout the tag in the submodule, `git add app/jni/<dep>`,
+  update its comment in `.gitmodules` and README Credits.
 - **libiconv from git has no configure:** the Makefile generates it with `host-tools/autotools`
   (Autoconf 2.72 + automake 1.17, what the 1.18 release used; its autogen.sh rejects newer),
   gperf 3.2 and the pinned `gnulib` submodule. pixman keeps using the system autotools.
 - CMake deps can pick up **host** packages via pkg-config — always set `PKG_CONFIG_LIBDIR`
   to `build-$(ABI)/lib/pkgconfig` and disable desktop backends (OpenAL).
-- 64-bit ABIs require **minSdk ≥ 21**. Recipe uses **`c++_static`** (not `libc++_shared`).
-- Reworked recipe enforces **16KB page alignment** via linker flags — keep them.
+- C++ runtime: **`c++_static`** (not `libc++_shared`).
 - **compileSdk 36 → AGP 8.13.2 on Gradle 8.13** (ADR 0010), run under JDK 17 (the daemon finds an installed JDK 17 itself, whatever `JAVA_HOME` is). Use `prop = value` syntax in Groovy DSL.
-- **ABIs (ADR 0024):** `rpgtest` runs x86_64 and x86 natively and ARM through `libndk_translation`,
-  which can't run our ARM builds far (arm64: unimplemented `fcvtzs`; armv7: random crashes). ARM
-  needs a real device. `adb install -r --abi X` does **not** change an installed app's ABI:
+- **ABIs (ADR 0024):** `rpgtest` is an x86_64 image, for x86_64 computers (the only ones the build supports).
+  It runs x86_64 and x86 natively and ARM through `libndk_translation`, which can't run our ARM builds
+  far (arm64: unimplemented `fcvtzs`; armv7: random crashes, probably the translator too). Test ARM on
+  a real device. `adb install -r --abi X` does **not** change an installed app's ABI:
   build a single-ABI APK (`-Prpg.abis=X`), back up data, `adb uninstall`, install, check
   `dumpsys package … | grep primaryCpuAbi`.
 - **Env vars for native code:** set them with `SDLActivity.nativeSetenv` (after `super.onCreate`),
@@ -185,18 +166,16 @@ advance to the next milestone on unverified work.
   touch tests (the injector stretches the instant tap) — ADR 0017.
 - **Touch buttons A B C X Y Z L R press VX Ace's default keys** LShift X Z A S D Q W (user's
   choice, all RGSS versions) — ADR 0020. On XP games mkxp-z reads Z as button **A**, so touch
-  C ≠ RGSS C there; in Drekirokr touch can't confirm menus (known, accepted for now).
-  Portrait tap coords (default layout, immersive 1080x1920): C (948,1779) B (793,1779)
-  A (637,1779) Z (948,1615) Y (793,1615) X (637,1615) L (157,455) R (923,455) gear (540,455);
-  D-pad centre (259,1661). Landscape (1920x1080): gear (120,192), C (1818,970).
+  C ≠ RGSS C there: with the default keys, touch can't confirm menus (known, accepted for now).
+  Tap coordinates of the default layout: `device.tap_point` / `device.pad_layout` in `tests/e2e/device.py`.
 - **The player can remap buttons and move/remove/add controls** via the gear (ADR 0022), saved in
-  SharedPreferences `touch_pad`. Coordinates above assume the defaults: if taps miss, open the
+  SharedPreferences `touch_pad`. Those coordinates assume the defaults: if taps miss, open the
   gear → Reset, or `pm clear` (also wipes `files/`, i.e. saves). The editor pauses SDL itself;
   `GameActivity.onWindowFocusChanged` must keep ignoring focus-gained while it is open.
 - **Never edit `game/`.** Gradle copies mkxp-z's
   `scripts/preload/*.rb` into `<game>/android/`, and `mkxp.json` loads **all of them**:
   `ruby_classic_wrap.rb` (Ruby 1.8 `Object#type`, …), `win32_wrap.rb`, `kgl2_wrap.rb`, `mkxp_wrap.rb`
-  (Ancurio's `MKXP.*` names). A new preload after a pin bump must be added to `mkxp.json` by hand.
+  (Ancurio's `MKXP.*` names).
   No custom-engine extensions, no `%APPDATA%`/`%SystemRoot%`. Saves land in `files/game/`.
 - **`game_files.rb` (ours, ADR 0048)** wraps Ruby's file API inside the game folder: `\` and any case
   work, and it reads the APK's loose files through `System.apk_files/apk_read/apk_time`. Ruby's own class
@@ -224,24 +203,25 @@ advance to the next milestone on unverified work.
   Rotate the AVD with `adb emu sensor set acceleration 9.81:0:0` (landscape) / `0:9.81:0`
   (portrait) after `settings put system accelerometer_rotation 1`; `wm size 1080x2400` = 20:9.
 - Ruby `$stderr`/`puts` from game scripts don't reach logcat; probes should write a file.
-- **No HTTPLite, no OpenSSL** (ADR 0027): patch 0004 drops mkxp-z's `HTTPLite` module and
-  `mkxp-z.mk` skips `http-binding.cpp` + `src/net/`. Re-check both when bumping the mkxp-z pin.
-- **Ruby has no `openssl` and no `socket` ext** (ADR 0026, 0028): both are in `--with-out-ext`;
-  `require 'socket'` raises `LoadError`. The app has no `INTERNET` permission.
-- **Ruby has no developer/terminal exts** (ADR 0036): `cgi/escape`, `coverage`, `io/console`,
-  `pty`, `racc/cparse`, `ripper` and `syslog` are in `--with-out-ext` too. No RGSS runtime has
-  them. Exception: `objspace` is built, because `kgl2_wrap.rb` requires it (ADR 0039).
-- **SDL_sound has only WAV, MP3 and Vorbis decoders** (ADR 0029): our `SDL2_sound.mk` replaces the
-  submodule's `Android.mk`. SEs (OGG too) decode through it. Another format → enable its decoder there.
-- **OpenAL has no HRTF data**, not even embedded (ADR 0030): mkxp-z creates its context with
-  `ALC_HRTF_SOFT, ALC_FALSE`. When bumping the mkxp-z pin, check that it still does.
-- **PhysicsFS reads only folders and ZIP** (ADR 0031). The RGSSAD/RGSS2A/RGSS3A readers are mkxp-z's
-  own. An RTP or a patch for `mkxp.json` must be a folder or a zip (no 7z).
-- **SDL_image loads only PNG, JPG, BMP and GIF** (ADR 0032): our `SDL2_image.mk` replaces the
-  submodule's `Android.mk`. GIF must stay: `IMG_isGIF` sends GIFs to mkxp-z's libnsgif.
-- **FreeType has only the TrueType, CFF, sfnt, autofit, smooth and raster modules** (ADR 0033):
-  `SDL2_ttf.mk` + `freetype.mk` replace SDL_ttf's `Android.mk`, and the registered modules are in
-  `generated/freetype/ftmodule.h`. `raster` must stay because `solidFonts` renders monochrome.
+- **Left out of the native build on purpose** (reasons in the ADRs and the `.mk` files):
+  - mkxp-z: `HTTPLite` and OpenSSL (ADR 0027; patch 0004, `mkxp-z.mk`).
+  - Ruby (`--with-out-ext`): `openssl`, `socket` (ADR 0026, 0028; `require 'socket'` raises `LoadError`, and
+    the app has no `INTERNET` permission), developer/terminal exts (ADR 0036). `objspace` must stay:
+    `kgl2_wrap.rb` requires it (ADR 0039).
+  - SDL_sound: all but WAV, MP3 and Vorbis (ADR 0029, `SDL2_sound.mk`). SEs, OGG too, decode through it.
+  - SDL_image: all but PNG, JPG, BMP and GIF (ADR 0032, `SDL2_image.mk`). GIF must stay: `IMG_isGIF` sends
+    GIFs to mkxp-z's libnsgif.
+  - FreeType: all but the .ttf/.otf modules (ADR 0033, `generated/freetype/ftmodule.h`). `raster` must stay:
+    `solidFonts` renders monochrome.
+  - PhysicsFS: all but folders and ZIP (ADR 0031), so an RTP or a patch for `mkxp.json` can't be a 7z. The
+    RGSSAD/RGSS2A/RGSS3A readers are mkxp-z's own.
+  - OpenAL: HRTF data (ADR 0030).
+- **On a pin bump, re-check:**
+  - mkxp-z: the patches still apply; source lists and defines in `mkxp-z.mk` against upstream's meson files; new
+    `scripts/preload/*.rb` (add to `mkxp.json` by hand); HTTPLite (patch 0004); the movie crash fix (patch
+    0005); the context is still created with `ALC_HRTF_SOFT, ALC_FALSE`; the exports in `libmain.map`.
+  - SDL2: the exports in `libmain.map`; SDL's Lint findings, by hand (ADR 0042).
+  - NDK: the ndk-build internals used by the check rule in `Android.mk` (ADR 0044).
 - **One native library (ADR 0035):** SDL2 (+image/ttf/sound), OpenAL and Ruby are static in
   `libmain.so`; `getLibraries()` is `{ "main" }`, `APP_MODULES := main`. Ruby's archive is
   `libruby-android.a` (interpreter + static exts + encodings, assembled by the Makefile). OpenAL's
@@ -249,23 +229,18 @@ advance to the next milestone on unverified work.
 - **`libmain.so` exports only `SDL_main`, `JNI_OnLoad` and `Java_org_libsdl_app_*`** (ADR 0034,
   0035, `app/jni/libmain.map`): SDL2 `dlsym`s `SDL_main`, registers its natives in `JNI_OnLoad`, and
   the JVM finds the HIDAPI natives by name. Anything else that must be found from outside has to be
-  added to the map. Re-check when bumping the mkxp-z or SDL2 pin.
-- mkxp-z/physfs needs a **writable path** for saves/config → we use `filesDir` (ADR 0008).
-- **Checkstyle fails every build (ADR 0041):** `:app:checkstyle` runs in `preBuild` with the
-  stock **Sun** rules (Checkstyle 12.3.1: the newest that runs on JDK 17). Any violation stops
-  `assembleDebug`. Write Java to Sun's rules from the start: 80 columns, `final` parameters,
-  Javadoc with `@param`/`@return` on every method and every field, named constants (only
-  -1, 0, 1, 2 are free), braces always, one declaration per line, no parameter or local named like
-  a field, members in declaration order (static fields, instance fields, constructors, methods,
-  nested types last; ADR 0043). There's **no suppression mechanism**: fix the code. Sources must
-  be valid UTF-8 without a BOM. Only `app/src/main/java` is checked (SDL's glue isn't). Report:
-  `app/build/reports/checkstyle/`. Bumping Checkstyle = recopy `sun_checks.xml` from the new jar
-  and re-apply the `rmrgss` blocks.
+  added to the map.
+- **Checkstyle fails every build (ADR 0041, 0043)**, from `preBuild`, with the stock **Sun** rules. Write to them
+  from the start: 80 columns, `final` parameters, Javadoc with `@param`/`@return` on every method and
+  field, named constants (only -1, 0, 1, 2 are free), no parameter or local named like a field, members
+  in declaration order. There's **no suppression mechanism**: fix the code. Only `app/src/main/java`
+  is checked. 12.3.1 is the newest Checkstyle that runs on JDK 17; bumping it = recopy `sun_checks.xml`
+  from the new jar and re-apply the `rmrgss` blocks.
 - **Android Lint fails every build too (ADR 0042):** `package<Variant>` depends on
   `lint<Variant>` (not `preBuild`: Lint needs the compiled classes, a cycle), with
   `warningsAsErrors`. Exceptions live only in `app/lint.xml`, each with a comment saying why; no
-  `@SuppressLint`/`tools:ignore` in code. `jni/SDL2/**` is ignored there, so **review SDL's
-  findings by hand on an SDL pin bump** (its USB receiver lacks `RECEIVER_EXPORTED`: ADR 0042).
+  `@SuppressLint`/`tools:ignore` in code. `jni/SDL2/**` is ignored there
+  (its USB receiver lacks `RECEIVER_EXPORTED`: ADR 0042).
   UI text goes in `res/values/strings.xml`, not `setText("…")`. Lint doesn't see
   `this::performClick` as a call: use `() -> performClick()`. Report: `app/build/reports/lint-results-debug.html`.
 - **PMD fails every build too (ADR 0049):** `package<Variant>` depends on `:app:pmd`, with the rules named
@@ -295,7 +270,7 @@ advance to the next milestone on unverified work.
   to judge a change, compare `build/e2e/performance.json` before and after on the same machine and GL renderer.
 - **Movies (ADR 0046):** `Graphics.play_movie` (theoraplay) waits **forever** if theoraplay can't start a
   movie: mkxp-z never checks for a decode error. Still pictures and 4:4:4 video do that. Patch
-  `mkxp-z/0005` fixes a crash when a movie ends (audio thread vs. freed mutex): re-check on an mkxp-z pin bump.
+  `mkxp-z/0005` fixes a crash when a movie ends (audio thread vs. freed mutex).
 - **`bgm_pos` after a short looping BGM** jumps back once on the next BGM (mkxp-z, ADR 0046): position checks
   in the probe run first, on fresh tracks.
 
