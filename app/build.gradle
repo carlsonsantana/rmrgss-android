@@ -204,6 +204,76 @@ def pmdTask = tasks.register('pmd', Pmd) {
 }
 tasks.named('check') { dependsOn pmdTask }
 
+// Unused code, public or not (ADR 0050): R8 (from the SDK's build-tools) looks at the whole
+// app from the entry points in config/r8/unused-code.pro and lists what nothing reaches. We
+// only read its report. SDL's glue is on the classpath: calls to it are known, but its own
+// unused code isn't ours.
+def unusedCodeTask = tasks.register('unusedCode', JavaExec) {
+    group = 'verification'
+    description = 'Fails if our Java has code that nothing uses.'
+    def javac = tasks.named('compileDebugJavaWithJavac', JavaCompile)
+    def classesDir = javac.flatMap { it.destinationDirectory }
+    def sourceDir = file('src/main/java')
+    def ourClasses = fileTree(classesDir) {
+        include { it.directory || new File(sourceDir,
+                it.path.replaceFirst(/(\$.*)?\.class$/, '.java')).isFile() }
+    }
+    def libraries = files({ javac.get().classpath })
+    def bootClasspath = files({ android.bootClasspath })
+    def rules = rootProject.file('config/r8/unused-code.pro')
+    def outDir = layout.buildDirectory.dir('reports/unused-code').get().asFile
+    def usage = new File(outDir, 'usage.txt')
+    def usageRule = new File(temporaryDir, 'usage.pro')
+    dependsOn javac
+    inputs.files(ourClasses, libraries, bootClasspath, rules)
+    outputs.dir(outDir)
+
+    classpath = files({ "${android.sdkDirectory}/build-tools/${android.buildToolsVersion}/lib/d8.jar" })
+    mainClass = 'com.android.tools.r8.R8'
+    argumentProviders.add({
+        ['--release', '--min-api', android.defaultConfig.minSdk.toString(),
+         '--output', new File(temporaryDir, 'unused-code.zip').path,
+         '--pg-conf', rules.path, '--pg-conf', usageRule.path,
+         *bootClasspath.files.collectMany { ['--lib', it.path] },
+         *(libraries.files - bootClasspath.files).findAll { it.exists() }
+                 .collectMany { ['--classpath', it.path] },
+         '--classpath', classesDir.get().asFile.path,
+         *ourClasses.files*.path]
+    } as CommandLineArgumentProvider)
+    doFirst {
+        if (ourClasses.empty) {
+            throw new GradleException('unusedCode: no classes of ours found to check')
+        }
+        usage.delete()
+        usageRule.text = "-printusage '${usage.path}'\n"
+    }
+    doLast {
+        // "a.b.Class" (all of it) or "a.b.Class:" followed by its indented members.
+        def unused = []
+        def owner = ''
+        usage.eachLine('UTF-8') { line ->
+            if (!line.startsWith(' ')) {
+                owner = line - ~/:$/
+                if (!line.endsWith(':')) {
+                    unused << owner
+                }
+                return
+            }
+            // javac copies constants into the code that uses them, so R8 can't see their use.
+            def constant = line =~ /\bstatic final (boolean|byte|char|short|int|long|float|double|java\.lang\.String) \w+$/
+            // Checkstyle asks for this one in classes with only static methods.
+            def utilityConstructor = line.trim() == 'private void <init>()'
+            if (!constant && !utilityConstructor) {
+                unused << "${owner}: ${line.trim()}"
+            }
+        }
+        if (unused) {
+            throw new GradleException("Unused code (remove it; ADR 0050):\n  ${unused.join('\n  ')}")
+        }
+    }
+}
+tasks.named('check') { dependsOn unusedCodeTask }
+
 // Android Lint fails every build too (ADR 0042). Not from preBuild like Checkstyle:
 // lint reads the compiled classes, and compiling depends on preBuild (a cycle).
 // package<Variant> runs after compiling and is on the way of both assemble<Variant>
@@ -211,6 +281,6 @@ tasks.named('check') { dependsOn pmdTask }
 ['Debug', 'Release'].each { variant ->
     tasks.matching { it.name == "package${variant}" }.configureEach {
         dependsOn "lint${variant}"
-        dependsOn pmdTask
+        dependsOn pmdTask, unusedCodeTask
     }
 }

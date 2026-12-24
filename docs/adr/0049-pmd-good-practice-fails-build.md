@@ -52,7 +52,7 @@ Chosen option: PMD with named rules.
 
 - Good: names, nesting and common mistakes are checked on every build.
 - Bad: PMD reads one file at a time, so it doesn't report unused package-private or public
-  members. That needs a whole-program tool such as R8's `-printusage`.
+  members. R8 does (ADR 0050).
 - Note: PMD honours `// NOPMD` and `@SuppressWarnings("PMD…")`. As with Checkstyle, we don't use
   them: fix the code, or change the rule list with a reason.
 - Note: PMD marks old rules as deprecated in the build output. On a bump, replace them.
