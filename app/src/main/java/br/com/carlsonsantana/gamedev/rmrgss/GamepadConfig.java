@@ -16,9 +16,9 @@ import java.util.Set;
 /**
  * The user's touch pad setup (ADR 0022), kept in SharedPreferences:
  * - which keyboard key each RPG Maker button (A B C X Y Z L R) presses
- *   (default: ADR 0020);
+ *   (default: GamepadDefaults);
  * - which controls are on screen (any but the settings button can be removed,
- *   and added back);
+ *   and added back; default: GamepadDefaults);
  * - where each control sits, per orientation, as a fraction of the view's width
  *   / height. A control without a saved position uses its default place
  *   (TouchGamepadView).
@@ -83,6 +83,8 @@ final class GamepadConfig {
 
     /** Where the setup is saved. */
     private final SharedPreferences prefs;
+    /** The game's own setup: enabled buttons and default keys. */
+    private final GamepadDefaults defaults;
     /** The key each button presses. */
     private final Map<GamepadControl, Integer> keys =
             new EnumMap<>(GamepadControl.class);
@@ -98,13 +100,15 @@ final class GamepadConfig {
     GamepadConfig(final Context context) {
         prefs = context.getSharedPreferences("touch_pad",
                 Context.MODE_PRIVATE);
+        defaults = new GamepadDefaults(context);
         for (GamepadControl control : GamepadControl.values()) {
             if (control.isButton()) {
                 keys.put(control, prefs.getInt(keyPref(control),
-                        control.defaultKey()));
+                        defaults.key(control)));
             }
             if (control == GamepadControl.SETTINGS
-                    || !prefs.getBoolean(hidePref(control), false)) {
+                    || !prefs.getBoolean(hidePref(control),
+                            !defaults.isEnabled(control))) {
                 present.add(control);
             }
         }
@@ -190,6 +194,16 @@ final class GamepadConfig {
     }
 
     /**
+     * The key a button presses unless the player changes it.
+     *
+     * @param button a button, A to R
+     * @return the Android keycode
+     */
+    int defaultKey(final GamepadControl button) {
+        return defaults.key(button);
+    }
+
+    /**
      * Maps a button to a key, and saves it.
      *
      * @param button a button, A to R
@@ -265,12 +279,17 @@ final class GamepadConfig {
     }
 
     /**
-     * All controls back on screen, at their default places (both orientations).
+     * Back to the controls the game enables, at their default places (both
+     * orientations).
      */
     void resetLayout() {
         SharedPreferences.Editor editor = prefs.edit();
         for (GamepadControl control : GamepadControl.values()) {
-            present.add(control);
+            if (defaults.isEnabled(control)) {
+                present.add(control);
+            } else {
+                present.remove(control);
+            }
             editor.remove(hidePref(control));
             for (Orientation orient : Orientation.values()) {
                 String prefix = positionPref(orient, control);
@@ -280,12 +299,12 @@ final class GamepadConfig {
         editor.apply();
     }
 
-    /** Every button back to its default key (ADR 0020). */
+    /** Every button back to its default key. */
     void resetKeys() {
         SharedPreferences.Editor editor = prefs.edit();
         for (GamepadControl control : GamepadControl.values()) {
             if (control.isButton()) {
-                keys.put(control, control.defaultKey());
+                keys.put(control, defaults.key(control));
                 editor.remove(keyPref(control));
             }
         }

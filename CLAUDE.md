@@ -52,6 +52,8 @@ app/
   src/main/java/.../GameInstaller.java  # .rb files + empty folders -> filesDir, keeps saves (ADR 0016, 0048)
   src/main/java/.../TouchGamepadView.java, KeyInjector.java  # touch pad -> SDL keys (ADR 0017, 0020)
   src/main/java/.../GamepadConfig.java, GamepadEditor.java   # gear: user keys + layout (ADR 0022)
+  src/main/assets/touch_buttons.json    # which of A B C X Y Z L R show by default + their default keys (ADR 0051)
+  src/main/java/.../GamepadDefaults.java # reads touch_buttons.json
   src/main/java/.../GamepadControl.java # enum of the pad's controls; saved by ordinal, so never reorder
   src/main/java/org/libsdl/app/ImmersiveSDLActivity.java     # always-immersive bridge (ADR 0023)
   src/main/game-overlay/mkxp.json       # added to the game; loads the preloads (ADR 0018, 0039)
@@ -168,6 +170,9 @@ $ANDROID_HOME/emulator/emulator -avd rpgtest -no-window -no-audio &   # -no-wind
 - **Touch buttons A B C X Y Z L R press** LShift X Enter A S D Q W (ADR 0020): the keys that mean the
   same RGSS button in XP, VX and VX Ace. Don't use the Z key: it is A on XP, C on VX / VX Ace.
   Tap coordinates of the default layout: `device.tap_point` / `device.pad_layout` in `tests/e2e/device.py`.
+- **Enabled buttons and default keys** come from `app/src/main/assets/touch_buttons.json` (ADR 0051), not from
+  Java. A disabled button is only hidden by default: the player can add it in the editor. A mistake in the file crashes the start (logcat
+  `AndroidRuntime`). The e2e tests expect the shipped file, except `test_buttons.py`, which swaps it in the APK.
 - **The player can remap buttons and move/remove/add controls** via the gear (ADR 0022), saved in
   SharedPreferences `touch_pad`. Those coordinates assume the defaults: if taps miss, open the
   gear → Reset, or `pm clear` (also wipes `files/`, i.e. saves). The editor pauses SDL itself;

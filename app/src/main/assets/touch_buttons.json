@@ -1,0 +1,10 @@
+{
+  "A": { "enabled": true, "key": "SHIFT_LEFT" },
+  "B": { "enabled": true, "key": "X" },
+  "C": { "enabled": true, "key": "ENTER" },
+  "X": { "enabled": true, "key": "A" },
+  "Y": { "enabled": true, "key": "S" },
+  "Z": { "enabled": true, "key": "D" },
+  "L": { "enabled": true, "key": "Q" },
+  "R": { "enabled": true, "key": "W" }
+}

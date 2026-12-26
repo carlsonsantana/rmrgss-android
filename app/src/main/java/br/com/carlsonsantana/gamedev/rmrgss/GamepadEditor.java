@@ -165,7 +165,7 @@ final class GamepadEditor implements TouchGamepadView.Listener {
                 current = i;
             }
         }
-        int def = button.defaultKey();
+        int def = config.defaultKey(button);
         dialog().setTitle(activity.getString(R.string.editor_key_title,
                         button.label()))
                 .setSingleChoiceItems(GamepadConfig.keyChoiceNames(), current,
@@ -194,7 +194,7 @@ final class GamepadEditor implements TouchGamepadView.Listener {
         pad.invalidate();
     }
 
-    /** Lets the player put back a control that was removed. */
+    /** Lets the player add a control that is not on screen. */
     private void add() {
         List<GamepadControl> missing = new ArrayList<>();
         List<String> names = new ArrayList<>();

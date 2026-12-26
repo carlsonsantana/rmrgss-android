@@ -1,7 +1,5 @@
 package br.com.carlsonsantana.gamedev.rmrgss;
 
-import android.view.KeyEvent;
-
 /**
  * The touch pad's controls: RPG Maker's buttons, the d-pad and the settings
  * (gear) button. GamepadConfig saves the player's setup under each control's
@@ -9,44 +7,40 @@ import android.view.KeyEvent;
  */
 enum GamepadControl {
     /** Button A. */
-    BTN_A("A", KeyEvent.KEYCODE_SHIFT_LEFT),
+    BTN_A("A", true),
     /** Button B. */
-    BTN_B("B", KeyEvent.KEYCODE_X),
+    BTN_B("B", true),
     /** Button C. */
-    BTN_C("C", KeyEvent.KEYCODE_ENTER),
+    BTN_C("C", true),
     /** Button X. */
-    BTN_X("X", KeyEvent.KEYCODE_A),
+    BTN_X("X", true),
     /** Button Y. */
-    BTN_Y("Y", KeyEvent.KEYCODE_S),
+    BTN_Y("Y", true),
     /** Button Z. */
-    BTN_Z("Z", KeyEvent.KEYCODE_D),
+    BTN_Z("Z", true),
     /** Button L. */
-    BTN_L("L", KeyEvent.KEYCODE_Q),
+    BTN_L("L", true),
     /** Button R. */
-    BTN_R("R", KeyEvent.KEYCODE_W),
+    BTN_R("R", true),
     /** The d-pad. */
-    DPAD("D-pad", KeyEvent.KEYCODE_UNKNOWN),
+    DPAD("D-pad", false),
     /** The settings (gear) button. */
-    SETTINGS("Settings", KeyEvent.KEYCODE_UNKNOWN);
+    SETTINGS("Settings", false);
 
     /** Display name. */
     private final String label;
-    /**
-     * The default key, if it is a button: one that means this button in RPG
-     * Maker XP, VX and VX Ace alike (ADR 0020).
-     */
-    private final int defaultKey;
+    /** Whether it presses a key the player can choose. */
+    private final boolean button;
 
     /**
      * Describes a control.
      *
      * @param name the display name
-     * @param keyCode the default key's Android keycode, or KEYCODE_UNKNOWN if
-     *     the control has no key of its own
+     * @param pressesKey whether it presses a key the player can choose
      */
-    GamepadControl(final String name, final int keyCode) {
+    GamepadControl(final String name, final boolean pressesKey) {
         this.label = name;
-        this.defaultKey = keyCode;
+        this.button = pressesKey;
     }
 
     /**
@@ -59,21 +53,12 @@ enum GamepadControl {
     }
 
     /**
-     * The key a button presses unless the player changes it (ADR 0020).
-     *
-     * @return the Android keycode, KEYCODE_UNKNOWN if it is not a button
-     */
-    int defaultKey() {
-        return defaultKey;
-    }
-
-    /**
      * Whether this is a button that presses a key the player can choose.
      *
      * @return true for A to R, false for the d-pad and the settings button
      */
     boolean isButton() {
-        return defaultKey != KeyEvent.KEYCODE_UNKNOWN;
+        return button;
     }
 
     /**

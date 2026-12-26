@@ -24,6 +24,6 @@
     <string name="editor_add_title">Add a button</string>
     <string name="editor_add_none">Every button is already on screen. Each button can only be added once.</string>
     <string name="editor_reset_title">Reset</string>
-    <string name="editor_reset_layout">Default layout (all buttons, default places)</string>
-    <string name="editor_reset_keys">Default keys (VX Ace keys)</string>
+    <string name="editor_reset_layout">Default layout (default buttons and places)</string>
+    <string name="editor_reset_keys">Default keys</string>
 </resources>

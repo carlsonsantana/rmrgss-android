@@ -83,6 +83,16 @@ The launcher icon is a blank placeholder: replace the five
 `app/src/main/res/mipmap-*/ic_launcher.png` files with your own square PNGs, keeping their
 names and sizes (mdpi 48, hdpi 72, xhdpi 96, xxhdpi 144, xxxhdpi 192 pixels).
 
+To choose the touch buttons, edit `app/src/main/assets/touch_buttons.json`. For each of A B C X Y Z L R:
+
+- `enabled`: `false` leaves the button off the screen until the player adds it with the gear button.
+- `key`: the keyboard key it presses until the player picks another one, as an
+  [Android keycode](https://developer.android.com/reference/android/view/KeyEvent) name without
+  `KEYCODE_` (`ENTER`, `SHIFT_LEFT`, `Z`, `PAGE_UP`, …).
+
+The D-pad and the gear button are always there. A mistake in the file stops the app at start; logcat
+says what is wrong.
+
 ### 5. Build
 
 ```bash
