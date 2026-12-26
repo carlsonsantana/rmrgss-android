@@ -79,6 +79,7 @@ android {
     sourceSets {
         main {
             assets.srcDirs += layout.buildDirectory.dir('generated/gameAssets').get().asFile
+            assets.srcDirs += layout.buildDirectory.dir('generated/licenseAssets').get().asFile
         }
     }
 
@@ -166,6 +167,34 @@ def syncGameAssets = tasks.register('syncGameAssets', Sync) {
     inputs.property('gameSrcDir', gameSrcDir.absolutePath)
 }
 tasks.named('preBuild') { dependsOn syncGameAssets }
+
+// License texts for the About screen (ADR 0052): the files that src/main/assets/licenses.json names
+// (paths from the repo root) ship as assets/licenses/<path>. Most come from the submodules, so they
+// always match the pinned versions; src/main/licenses/ has those that no submodule includes.
+def licensesJson = file('src/main/assets/licenses.json')
+def licensePaths = new groovy.json.JsonSlurper().parse(licensesJson, 'UTF-8').collectMany { project ->
+    def missing = ['name', 'url', 'license', 'role', 'files'].findAll { project[it] == null }
+    if (missing) {
+        throw new GradleException("licenses.json: ${project.name ?: 'a project'} has no ${missing.join(', ')}")
+    }
+    project.files
+}.unique()
+def syncLicenses = tasks.register('syncLicenses', Sync) {
+    doFirst {
+        def missing = licensePaths.findAll { !rootProject.file(it).isFile() }
+        if (missing) {
+            throw new GradleException("License files named in licenses.json are missing: ${missing.join(', ')}. " +
+                "Run git submodule update --init --recursive --depth 1, or fix their paths.")
+        }
+    }
+    licensePaths.each { path ->
+        from(rootProject.file(path)) { into "licenses/${new File(path).parent ?: ''}" }
+    }
+    into(layout.buildDirectory.dir('generated/licenseAssets'))
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    inputs.property('licensePaths', licensePaths)
+}
+tasks.named('preBuild') { dependsOn syncLicenses }
 
 // Java style (ADR 0041): Checkstyle with the stock Sun rules + UTF-8 without BOM
 // (config/checkstyle/checkstyle.xml). Any violation fails the build: the task runs

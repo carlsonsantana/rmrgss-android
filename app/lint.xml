@@ -13,9 +13,11 @@
     <issue id="NewerVersionAvailable" severity="ignore" />
 
     <!-- android:preferMinimalPostProcessing is a hint for API 30+ (low-latency game mode);
-         older Androids ignore it, which is what we want. -->
+         older Androids ignore it, which is what we want. Icon shortcuts are from API 25+:
+         Android 7.0 has none, and the gear button opens the same screen there (ADR 0052). -->
     <issue id="UnusedAttribute">
         <ignore regexp="preferMinimalPostProcessing" />
+        <ignore path="src/main/res/xml/shortcuts.xml" />
     </issue>
 
     <!-- TouchGamepadView is only built in code (GameActivity), never inflated from XML,

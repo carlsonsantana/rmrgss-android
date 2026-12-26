@@ -1,0 +1,349 @@
+[
+  {
+    "name": "RM RGSS",
+    "url": "https://github.com/carlsonsantana/rmrgss-android",
+    "license": "GPL-3.0-or-later",
+    "role": "This app: runs the game on Android",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "mkxp-z",
+    "url": "https://github.com/mkxp-z/mkxp-z",
+    "license": "GPL-2.0-or-later",
+    "role": "The game engine, built with small patches",
+    "files": [
+      "app/jni/mkxp-z/COPYING"
+    ]
+  },
+  {
+    "name": "mkxp",
+    "url": "https://github.com/Ancurio/mkxp",
+    "license": "GPL-2.0-or-later",
+    "role": "The engine mkxp-z comes from, by Ancurio",
+    "files": [
+      "app/jni/mkxp-z/COPYING"
+    ]
+  },
+  {
+    "name": "mkxp-z-android-reworked",
+    "url": "https://github.com/BookerRues9/mkxp-z-android-reworked",
+    "license": "GPL-3.0",
+    "role": "Android port by BookerRues9: parts of the native build come from it",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "mkxp-z-android",
+    "url": "https://github.com/thehatkid/mkxp-z-android",
+    "license": "No license stated",
+    "role": "The original Android port, by thehatkid, which the reworked one grew from",
+    "files": []
+  },
+  {
+    "name": "SDL2",
+    "url": "https://github.com/libsdl-org/SDL",
+    "license": "Zlib",
+    "role": "Window, input, audio and the Android Java layer",
+    "files": [
+      "app/jni/SDL2/LICENSE.txt"
+    ]
+  },
+  {
+    "name": "HIDAPI",
+    "url": "https://github.com/libusb/hidapi",
+    "license": "HIDAPI License",
+    "role": "USB and Bluetooth controllers, part of SDL2",
+    "files": [
+      "app/jni/SDL2/src/hidapi/LICENSE-orig.txt"
+    ]
+  },
+  {
+    "name": "SDL_image",
+    "url": "https://github.com/libsdl-org/SDL_image",
+    "license": "Zlib",
+    "role": "Image files",
+    "files": [
+      "app/jni/SDL2_image/LICENSE.txt"
+    ]
+  },
+  {
+    "name": "SDL_ttf",
+    "url": "https://github.com/libsdl-org/SDL_ttf",
+    "license": "Zlib",
+    "role": "Text drawing",
+    "files": [
+      "app/jni/SDL2_ttf/LICENSE.txt"
+    ]
+  },
+  {
+    "name": "SDL_sound",
+    "url": "https://github.com/icculus/SDL_sound",
+    "license": "Zlib",
+    "role": "Sound files",
+    "files": [
+      "app/jni/SDL2_sound/LICENSE.txt"
+    ]
+  },
+  {
+    "name": "FreeType",
+    "url": "https://freetype.org",
+    "license": "FTL or GPL-2.0-or-later",
+    "role": "Fonts. Portions of this software are copyright © The FreeType Project (freetype.org). All rights reserved.",
+    "files": [
+      "app/jni/SDL2_ttf/external/freetype/LICENSE.TXT",
+      "app/jni/SDL2_ttf/external/freetype/docs/FTL.TXT"
+    ]
+  },
+  {
+    "name": "HarfBuzz",
+    "url": "https://github.com/harfbuzz/harfbuzz",
+    "license": "MIT (old style)",
+    "role": "Text shaping",
+    "files": [
+      "app/jni/SDL2_ttf/external/harfbuzz/COPYING"
+    ]
+  },
+  {
+    "name": "Ruby",
+    "url": "https://github.com/mkxp-z/ruby",
+    "license": "Ruby or BSD-2-Clause",
+    "role": "Runs the game's scripts (mkxp-z's Ruby 3.1)",
+    "files": [
+      "app/jni/ruby/COPYING",
+      "app/jni/ruby/BSDL",
+      "app/jni/ruby/LEGAL"
+    ]
+  },
+  {
+    "name": "LibYAML",
+    "url": "https://github.com/yaml/libyaml",
+    "license": "MIT",
+    "role": "YAML files, part of Ruby. Its license is under ext/psych/yaml below.",
+    "files": [
+      "app/jni/ruby/LEGAL"
+    ]
+  },
+  {
+    "name": "FluidSynth",
+    "url": "https://github.com/FluidSynth/fluidsynth",
+    "license": "LGPL-2.1-or-later",
+    "role": "MIDI playback",
+    "files": [
+      "app/jni/fluidsynth/LICENSE"
+    ]
+  },
+  {
+    "name": "GCE-Math (gcem)",
+    "url": "https://github.com/kthohr/gcem",
+    "license": "Apache-2.0",
+    "role": "Maths, used by FluidSynth",
+    "files": [
+      "app/jni/fluidsynth/gcem/LICENSE"
+    ]
+  },
+  {
+    "name": "GeneralUser GS",
+    "url": "https://github.com/mrbumpy409/GeneralUser-GS",
+    "license": "GeneralUser GS License",
+    "role": "MIDI SoundFont, by S. Christian Collins",
+    "files": [
+      "app/jni/soundfont/documentation/LICENSE.txt"
+    ]
+  },
+  {
+    "name": "OpenAL Soft",
+    "url": "https://github.com/kcat/openal-soft",
+    "license": "LGPL-2.0-or-later",
+    "role": "Audio mixing, built with a small patch (includes PFFFT)",
+    "files": [
+      "app/jni/openal/COPYING",
+      "app/jni/openal/BSD-3Clause",
+      "app/jni/openal/LICENSE-pffft"
+    ]
+  },
+  {
+    "name": "{fmt}",
+    "url": "https://github.com/fmtlib/fmt",
+    "license": "MIT",
+    "role": "Text formatting, used by OpenAL Soft",
+    "files": [
+      "app/jni/openal/fmt-11.1.1/LICENSE"
+    ]
+  },
+  {
+    "name": "PhysicsFS",
+    "url": "https://github.com/icculus/physfs",
+    "license": "Zlib",
+    "role": "Game file system",
+    "files": [
+      "app/jni/physfs/LICENSE.txt"
+    ]
+  },
+  {
+    "name": "pixman",
+    "url": "https://gitlab.freedesktop.org/pixman/pixman",
+    "license": "MIT",
+    "role": "Graphics regions",
+    "files": [
+      "app/jni/pixman/COPYING"
+    ]
+  },
+  {
+    "name": "GNU libiconv",
+    "url": "https://www.gnu.org/software/libiconv/",
+    "license": "LGPL-2.1-or-later",
+    "role": "Text encodings",
+    "files": [
+      "app/jni/libiconv/COPYING.LIB"
+    ]
+  },
+  {
+    "name": "uchardet",
+    "url": "https://gitlab.freedesktop.org/uchardet/uchardet",
+    "license": "MPL-1.1, GPL-2.0-or-later or LGPL-2.1-or-later",
+    "role": "Text encoding detection",
+    "files": [
+      "app/jni/uchardet/COPYING"
+    ]
+  },
+  {
+    "name": "libogg",
+    "url": "https://github.com/xiph/ogg",
+    "license": "BSD-3-Clause",
+    "role": "Ogg files",
+    "files": [
+      "app/jni/libogg/COPYING"
+    ]
+  },
+  {
+    "name": "libvorbis",
+    "url": "https://github.com/xiph/vorbis",
+    "license": "BSD-3-Clause",
+    "role": "Ogg Vorbis audio",
+    "files": [
+      "app/jni/libvorbis/COPYING"
+    ]
+  },
+  {
+    "name": "libtheora",
+    "url": "https://github.com/xiph/theora",
+    "license": "BSD-3-Clause",
+    "role": "Movies",
+    "files": [
+      "app/jni/libtheora/COPYING",
+      "app/jni/libtheora/LICENSE"
+    ]
+  },
+  {
+    "name": "theoraplay",
+    "url": "https://github.com/icculus/theoraplay",
+    "license": "Zlib",
+    "role": "Movies",
+    "files": [
+      "app/jni/theoraplay/LICENSE.txt"
+    ]
+  },
+  {
+    "name": "libnsgif",
+    "url": "https://www.netsurf-browser.org/projects/libnsgif/",
+    "license": "MIT",
+    "role": "Animated GIFs, part of mkxp-z",
+    "files": [
+      "app/src/main/licenses/libnsgif.txt"
+    ]
+  },
+  {
+    "name": "ghc::filesystem",
+    "url": "https://github.com/gulrak/filesystem",
+    "license": "MIT",
+    "role": "File paths, part of mkxp-z",
+    "files": [
+      "app/src/main/licenses/ghc-filesystem.txt"
+    ]
+  },
+  {
+    "name": "sigslot",
+    "url": "https://github.com/palacaze/sigslot",
+    "license": "MIT",
+    "role": "Signals, part of mkxp-z",
+    "files": [
+      "app/src/main/licenses/sigslot.txt"
+    ]
+  },
+  {
+    "name": "json5pp",
+    "url": "https://github.com/kimushu/json5pp",
+    "license": "MIT",
+    "role": "Configuration files, part of mkxp-z",
+    "files": [
+      "app/src/main/licenses/json5pp.txt"
+    ]
+  },
+  {
+    "name": "rapidcsv",
+    "url": "https://github.com/d99kris/rapidcsv",
+    "license": "BSD-3-Clause",
+    "role": "CSV files, part of mkxp-z",
+    "files": [
+      "app/src/main/licenses/rapidcsv.txt"
+    ]
+  },
+  {
+    "name": "SDL_GameControllerDB",
+    "url": "https://github.com/mdqinc/SDL_GameControllerDB",
+    "license": "Zlib",
+    "role": "Controller mappings, part of mkxp-z",
+    "files": [
+      "app/src/main/licenses/gamecontrollerdb.txt"
+    ]
+  },
+  {
+    "name": "Liberation Sans",
+    "url": "https://github.com/liberationfonts/liberation-fonts",
+    "license": "OFL-1.1",
+    "role": "Default font, part of mkxp-z",
+    "files": [
+      "app/src/main/licenses/liberation.txt"
+    ]
+  },
+  {
+    "name": "SFML",
+    "url": "https://www.sfml-dev.org",
+    "license": "Zlib",
+    "role": "Geometry code, part of mkxp-z",
+    "files": [
+      "app/src/main/licenses/sfml.txt"
+    ]
+  },
+  {
+    "name": "doing-sdl-right",
+    "url": "https://github.com/Sentmoraap/doing-sdl-right",
+    "license": "MIT",
+    "role": "Bicubic and Lanczos3 scaling shaders by Lilian Gimenez (Sentmoraap), part of mkxp-z",
+    "files": [
+      "app/src/main/licenses/doing-sdl-right.txt"
+    ]
+  },
+  {
+    "name": "Hue shader",
+    "url": "https://gamedev.stackexchange.com/a/59808",
+    "license": "CC-BY-SA-4.0",
+    "role": "Hue changes, by sam hocevar, part of mkxp-z",
+    "files": [
+      "app/src/main/licenses/hue-shader.txt"
+    ]
+  },
+  {
+    "name": "Android NDK",
+    "url": "https://developer.android.com/ndk",
+    "license": "Apache-2.0 with LLVM exception, BSD-2-Clause",
+    "role": "C++ runtime (libc++) and processor detection (cpufeatures)",
+    "files": [
+      "app/src/main/licenses/libcxx.txt",
+      "app/src/main/licenses/android-cpufeatures.txt"
+    ]
+  }
+]

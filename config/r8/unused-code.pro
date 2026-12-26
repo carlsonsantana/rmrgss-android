@@ -6,6 +6,7 @@
 
 # Entry points: what Android starts by name (AndroidManifest.xml).
 -keep class br.com.carlsonsantana.gamedev.rmrgss.GameActivity { <init>(); }
+-keep class br.com.carlsonsantana.gamedev.rmrgss.AboutActivity { <init>(); }
 
 # Annotated code is used by whoever reads the annotation. Source-only
 # annotations (@Override, @SuppressWarnings) aren't in the class files,

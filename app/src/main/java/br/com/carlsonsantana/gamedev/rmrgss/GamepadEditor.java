@@ -2,6 +2,7 @@ package br.com.carlsonsantana.gamedev.rmrgss;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -20,7 +21,7 @@ import java.util.List;
  * open the game is paused (GameActivity) and the pad is in edit mode: drag a
  * control to move it, tap it to change its key or remove it. A small panel in
  * the middle of the screen offers Add (only controls not on screen: each exists
- * once), Reset and Done. Back = Done.
+ * once), Reset and Done, and the licenses screen (ADR 0052). Back = Done.
  */
 final class GamepadEditor implements TouchGamepadView.Listener {
     /** Theme of the editor's dialogs. */
@@ -255,7 +256,8 @@ final class GamepadEditor implements TouchGamepadView.Listener {
     // ---- panel --------------------------------------------------------------
 
     /**
-     * Builds the panel: a title, a hint and the Add / Reset / Done buttons.
+     * Builds the panel: a title, a hint, the Add / Reset / Done buttons and
+     * the licenses button.
      *
      * @return the panel
      */
@@ -291,6 +293,8 @@ final class GamepadEditor implements TouchGamepadView.Listener {
         row.addView(button(R.string.editor_reset, v -> reset()));
         row.addView(button(R.string.editor_done, v -> close()));
         box.addView(row);
+        box.addView(button(R.string.about_title, v -> activity.startActivity(
+                new Intent(activity, AboutActivity.class))));
         // Touches on the panel must not reach the pad underneath.
         box.setClickable(true);
         return box;

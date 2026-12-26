@@ -31,6 +31,21 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Long press on the app's icon (Android 7.1+): the licenses, ADR 0052 -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- About and licenses (ADR 0052). A task of its own: the shortcut clears the task it
+             opens in, which must never be the game's. -->
+        <activity
+            android:name=".AboutActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:label="@string/about_title"
+            android:launchMode="singleTask"
+            android:taskAffinity=".about"
+            android:theme="@android:style/Theme.DeviceDefault" />
     </application>
 </manifest>

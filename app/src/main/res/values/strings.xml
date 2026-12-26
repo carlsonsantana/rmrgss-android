@@ -26,4 +26,17 @@
     <string name="editor_reset_title">Reset</string>
     <string name="editor_reset_layout">Default layout (default buttons and places)</string>
     <string name="editor_reset_keys">Default keys</string>
+
+    <!-- About and licenses screen (AboutActivity, ADR 0052) -->
+    <string name="about_title">About &amp; licenses</string>
+    <string name="about_shortcut">Licenses</string>
+    <!-- %1$s: the app's name; %2$s: its version -->
+    <string name="about_version">%1$s %2$s</string>
+    <string name="about_notice">This app runs the game with RM RGSS, Copyright © 2026 Carlson Santana Cruz.\n\nRM RGSS is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 or later. It comes with ABSOLUTELY NO WARRANTY.\n\nThe game itself belongs to its authors and has its own terms.\n\nSource code: %1$s</string>
+    <string name="about_source">Open source code page</string>
+    <string name="about_projects">Projects used. Tap one to read its license.</string>
+    <string name="about_website">Website</string>
+    <string name="about_close">Close</string>
+    <!-- %1$s: the web address -->
+    <string name="about_no_browser">No app can open %1$s</string>
 </resources>

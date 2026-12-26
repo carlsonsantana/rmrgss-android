@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shortcuts on the app's icon (ADR 0052). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="licenses"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/about_shortcut"
+        android:shortcutLongLabel="@string/about_title">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="br.com.carlsonsantana.gamedev.rmrgss"
+            android:targetClass="br.com.carlsonsantana.gamedev.rmrgss.AboutActivity" />
+    </shortcut>
+</shortcuts>

@@ -32,7 +32,7 @@ meson/ninja are **not** needed: `gen_mkxpz.py` replaces mkxp-z's meson step (ADR
 
 ```
 CLAUDE.md
-README.md                # public overview + credits (keep the Credits table in sync with .gitmodules)
+README.md                # public overview + credits (keep the Credits table in sync with .gitmodules and licenses.json)
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
 docs/adr/                # MADR architecture decision records
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
@@ -55,6 +55,10 @@ app/
   src/main/java/.../GamepadConfig.java, GamepadEditor.java   # gear: user keys + layout (ADR 0022)
   src/main/assets/touch_buttons.json    # which of A B C X Y Z L R show by default + their default keys (ADR 0051)
   src/main/java/.../GamepadDefaults.java # reads touch_buttons.json
+  src/main/java/.../AboutActivity.java, Project.java  # About & licenses screen (ADR 0052)
+  src/main/assets/licenses.json         # its projects, with paths of their license files; README Credits must match
+  src/main/licenses/                    # license texts of code embedded in mkxp-z without its license file, and of the NDK
+  src/main/res/xml/shortcuts.xml        # long press on the icon -> About; has the app id written in it
   src/main/java/.../GamepadControl.java # enum of the pad's controls; saved by ordinal, so never reorder
   src/main/java/org/libsdl/app/ImmersiveSDLActivity.java     # always-immersive bridge (ADR 0023)
   src/main/game-overlay/mkxp.json       # added to the game; loads the preloads (ADR 0018, 0039)
@@ -139,7 +143,7 @@ $ANDROID_HOME/emulator/emulator -avd rpgtest -no-window -no-audio &   # -no-wind
   tracked, its edits are not.
 - **Native sources are submodules (ADR 0025, 0037, 0038)** with `ignore = dirty`, so `git status` won't show
   edits inside them. Bump a pin: fetch + checkout the tag in the submodule, `git add app/jni/<dep>`,
-  update its comment in `.gitmodules` and README Credits.
+  update its comment in `.gitmodules`, README Credits and `licenses.json`.
 - **libiconv from git has no configure:** the Makefile generates it with `host-tools/autotools`
   (Autoconf 2.72 + automake 1.17, what the 1.18 release used; its autogen.sh rejects newer),
   gperf 3.2 and the pinned `gnulib` submodule. pixman keeps using the system autotools.
@@ -174,6 +178,9 @@ $ANDROID_HOME/emulator/emulator -avd rpgtest -no-window -no-audio &   # -no-wind
 - **Enabled buttons and default keys** come from `app/src/main/assets/touch_buttons.json` (ADR 0051), not from
   Java. A disabled button is only hidden by default: the player can add it in the editor. A mistake in the file crashes the start (logcat
   `AndroidRuntime`). The e2e tests expect the shipped file, except `test_buttons.py`, which swaps it in the APK.
+- **About & licenses (ADR 0052)**: a new dependency (or code embedded in one) needs an entry in `licenses.json` and
+  README Credits. `syncLicenses` packs the files it names and fails the build if one is missing. `AboutActivity`
+  must keep its own `taskAffinity`: Android opens icon shortcuts with `CLEAR_TASK`, which would end the game.
 - **The player can remap buttons and move/remove/add controls** via the gear (ADR 0022), saved in
   SharedPreferences `touch_pad`. Those coordinates assume the defaults: if taps miss, open the
   gear → Reset, or `pm clear` (also wipes `files/`, i.e. saves). The editor pauses SDL itself;
@@ -223,6 +230,7 @@ $ANDROID_HOME/emulator/emulator -avd rpgtest -no-window -no-audio &   # -no-wind
     RGSSAD/RGSS2A/RGSS3A readers are mkxp-z's own.
   - OpenAL: HRTF data (ADR 0030).
 - **On a pin bump, re-check:**
+  - All: new or removed license files and embedded code (`licenses.json`).
   - mkxp-z: the patches still apply; source lists and defines in `mkxp-z.mk` against upstream's meson files; new
     `scripts/preload/*.rb` (add to `mkxp.json` by hand); HTTPLite (patch 0004); the movie crash fix (patch
     0005); the context is still created with `ALC_HRTF_SOFT, ALC_FALSE`; the exports in `libmain.map`.
