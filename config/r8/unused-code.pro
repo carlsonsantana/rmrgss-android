@@ -12,3 +12,6 @@
 # so they don't count.
 -keep @** class *
 -keepclassmembers class * { @** *; }
+
+# The compiler adds valueOf to every enum, used or not: it can't be removed.
+-keepclassmembers enum * { public static ** valueOf(java.lang.String); }

@@ -2,10 +2,16 @@ package br.com.carlsonsantana.gamedev.rmrgss;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.PointF;
 import android.view.KeyEvent;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * The user's touch pad setup (ADR 0022), kept in SharedPreferences:
@@ -18,45 +24,6 @@ import java.util.List;
  *   (TouchGamepadView).
  */
 final class GamepadConfig {
-    /** Button A. */
-    static final int BTN_A = 0;
-    /** Button B. */
-    static final int BTN_B = 1;
-    /** Button C. */
-    static final int BTN_C = 2;
-    /** Button X. */
-    static final int BTN_X = 3;
-    /** Button Y. */
-    static final int BTN_Y = 4;
-    /** Button Z. */
-    static final int BTN_Z = 5;
-    /** Button L. */
-    static final int BTN_L = 6;
-    /** Button R. */
-    static final int BTN_R = 7;
-    /** The d-pad. */
-    static final int DPAD = 8;
-    /** The settings (gear) button. */
-    static final int SETTINGS = 9;
-    /** Number of buttons that press a key: A to R. */
-    static final int BUTTON_COUNT = 8;
-    /** Number of controls: the buttons, the d-pad and the settings button. */
-    static final int COUNT = 10;
-    /** Display name of each control. */
-    static final String[] LABELS = {
-        "A", "B", "C", "X", "Y", "Z", "L", "R", "D-pad", "Settings",
-    };
-
-    /** RPG Maker VX Ace's default key for each button (ADR 0020). */
-    static final int[] DEFAULT_KEYS = {
-        // A B C
-        KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_X, KeyEvent.KEYCODE_Z,
-        // X Y Z
-        KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_S, KeyEvent.KEYCODE_D,
-        // L R
-        KeyEvent.KEYCODE_Q, KeyEvent.KEYCODE_W,
-    };
-
     /** Keys a button can be mapped to, in the order the picker lists them. */
     static final int[] KEY_CHOICES;
 
@@ -117,9 +84,11 @@ final class GamepadConfig {
     /** Where the setup is saved. */
     private final SharedPreferences prefs;
     /** The key each button presses. */
-    private final int[] keys = new int[BUTTON_COUNT];
-    /** Whether each control is on screen. */
-    private final boolean[] present = new boolean[COUNT];
+    private final Map<GamepadControl, Integer> keys =
+            new EnumMap<>(GamepadControl.class);
+    /** The controls on screen. */
+    private final Set<GamepadControl> present =
+            EnumSet.noneOf(GamepadControl.class);
 
     /**
      * Loads the saved setup.
@@ -129,11 +98,15 @@ final class GamepadConfig {
     GamepadConfig(final Context context) {
         prefs = context.getSharedPreferences("touch_pad",
                 Context.MODE_PRIVATE);
-        for (int i = 0; i < BUTTON_COUNT; i++) {
-            keys[i] = prefs.getInt("key" + i, DEFAULT_KEYS[i]);
-        }
-        for (int i = 0; i < COUNT; i++) {
-            present[i] = i == SETTINGS || !prefs.getBoolean("hide" + i, false);
+        for (GamepadControl control : GamepadControl.values()) {
+            if (control.isButton()) {
+                keys.put(control, prefs.getInt(keyPref(control),
+                        control.defaultKey()));
+            }
+            if (control == GamepadControl.SETTINGS
+                    || !prefs.getBoolean(hidePref(control), false)) {
+                present.add(control);
+            }
         }
     }
 
@@ -174,91 +147,117 @@ final class GamepadConfig {
     }
 
     /**
-     * The orientation a view size has: positions are saved per orientation.
+     * The preference that holds a button's key.
      *
-     * @param width the view width
-     * @param height the view height
-     * @return "land" or "port"
+     * @param button a button
+     * @return the preference's name
      */
-    static String orientation(final int width, final int height) {
-        return width > height ? "land" : "port";
+    private static String keyPref(final GamepadControl button) {
+        return "key" + button.ordinal();
+    }
+
+    /**
+     * The preference that tells whether a control was removed.
+     *
+     * @param control a control
+     * @return the preference's name
+     */
+    private static String hidePref(final GamepadControl control) {
+        return "hide" + control.ordinal();
+    }
+
+    /**
+     * The start of the preferences that hold a control's centre: "x" and "y"
+     * follow it.
+     *
+     * @param orient the orientation the centre is for
+     * @param control a control
+     * @return the start of the preferences' names
+     */
+    private static String positionPref(final Orientation orient,
+            final GamepadControl control) {
+        return orient.prefix + control.ordinal();
     }
 
     /**
      * The key a button presses.
      *
-     * @param button a button, {@link #BTN_A} to {@link #BTN_R}
+     * @param button a button, A to R
      * @return the Android keycode
      */
-    int key(final int button) {
-        return keys[button];
+    int key(final GamepadControl button) {
+        return keys.get(button);
     }
 
     /**
      * Maps a button to a key, and saves it.
      *
-     * @param button a button, {@link #BTN_A} to {@link #BTN_R}
+     * @param button a button, A to R
      * @param keyCode the Android keycode
      */
-    void setKey(final int button, final int keyCode) {
-        keys[button] = keyCode;
-        prefs.edit().putInt("key" + button, keyCode).apply();
+    void setKey(final GamepadControl button, final int keyCode) {
+        keys.put(button, keyCode);
+        prefs.edit().putInt(keyPref(button), keyCode).apply();
     }
 
     /**
      * Whether a control is on screen.
      *
-     * @param control a control, 0 to {@link #COUNT} - 1
+     * @param control a control
      * @return true if it is shown
      */
-    boolean isPresent(final int control) {
-        return present[control];
+    boolean isPresent(final GamepadControl control) {
+        return present.contains(control);
     }
 
     /**
      * Shows or removes a control, and saves it. The settings button always
      * stays: it is the only way back into the editor.
      *
-     * @param control a control, 0 to {@link #COUNT} - 1
+     * @param control a control
      * @param shown true to show it
      */
-    void setPresent(final int control, final boolean shown) {
-        if (control == SETTINGS) {
+    void setPresent(final GamepadControl control, final boolean shown) {
+        if (control == GamepadControl.SETTINGS) {
             return;
         }
-        present[control] = shown;
-        prefs.edit().putBoolean("hide" + control, !shown).apply();
+        if (shown) {
+            present.add(control);
+        } else {
+            present.remove(control);
+        }
+        prefs.edit().putBoolean(hidePref(control), !shown).apply();
     }
 
     /**
      * A control's saved centre.
      *
-     * @param orient "land" or "port", see {@link #orientation}
-     * @param control a control, 0 to {@link #COUNT} - 1
-     * @return {x, y} fractions of the view size, or null for the default
-     *         place
+     * @param orient the orientation the centre is for
+     * @param control a control
+     * @return the centre, as fractions of the view size, or empty for the
+     *         default place
      */
-    float[] position(final String orient, final int control) {
-        String prefix = orient + control;
+    Optional<PointF> position(final Orientation orient,
+            final GamepadControl control) {
+        String prefix = positionPref(orient, control);
         if (!prefs.contains(prefix + "x")) {
-            return null;
+            return Optional.empty();
         }
-        return new float[] {
-            prefs.getFloat(prefix + "x", 0f), prefs.getFloat(prefix + "y", 0f),
-        };
+        return Optional.of(new PointF(prefs.getFloat(prefix + "x", 0f),
+                prefs.getFloat(prefix + "y", 0f)));
     }
 
     /**
      * Saves a control's centre.
      *
-     * @param orient "land" or "port", see {@link #orientation}
-     * @param control a control, 0 to {@link #COUNT} - 1
+     * @param orient the orientation the centre is for
+     * @param control a control
      * @param fractionX the centre's x, as a fraction of the view width
      * @param fractionY the centre's y, as a fraction of the view height
      */
-    void setPosition(final String orient, final int control,
+    void setPosition(final Orientation orient, final GamepadControl control,
             final float fractionX, final float fractionY) {
-        String prefix = orient + control;
+        String prefix = positionPref(orient, control);
         prefs.edit()
                 .putFloat(prefix + "x", fractionX)
                 .putFloat(prefix + "y", fractionY)
@@ -270,11 +269,12 @@ final class GamepadConfig {
      */
     void resetLayout() {
         SharedPreferences.Editor editor = prefs.edit();
-        for (int i = 0; i < COUNT; i++) {
-            present[i] = true;
-            editor.remove("hide" + i);
-            for (String orient : new String[] {"port", "land"}) {
-                editor.remove(orient + i + "x").remove(orient + i + "y");
+        for (GamepadControl control : GamepadControl.values()) {
+            present.add(control);
+            editor.remove(hidePref(control));
+            for (Orientation orient : Orientation.values()) {
+                String prefix = positionPref(orient, control);
+                editor.remove(prefix + "x").remove(prefix + "y");
             }
         }
         editor.apply();
@@ -283,10 +283,43 @@ final class GamepadConfig {
     /** Every button back to its default key (ADR 0020). */
     void resetKeys() {
         SharedPreferences.Editor editor = prefs.edit();
-        for (int i = 0; i < BUTTON_COUNT; i++) {
-            keys[i] = DEFAULT_KEYS[i];
-            editor.remove("key" + i);
+        for (GamepadControl control : GamepadControl.values()) {
+            if (control.isButton()) {
+                keys.put(control, control.defaultKey());
+                editor.remove(keyPref(control));
+            }
         }
         editor.apply();
+    }
+
+    /** A view's orientation: positions are saved for each one. */
+    enum Orientation {
+        /** Taller than wide, or square. */
+        PORTRAIT("port"),
+        /** Wider than tall. */
+        LANDSCAPE("land");
+
+        /** Start of the saved positions' names: never change it. */
+        private final String prefix;
+
+        /**
+         * Describes an orientation.
+         *
+         * @param prefPrefix the start of the saved positions' names
+         */
+        Orientation(final String prefPrefix) {
+            this.prefix = prefPrefix;
+        }
+
+        /**
+         * The orientation a view size has.
+         *
+         * @param width the view width
+         * @param height the view height
+         * @return the orientation
+         */
+        static Orientation of(final int width, final int height) {
+            return width > height ? LANDSCAPE : PORTRAIT;
+        }
     }
 }

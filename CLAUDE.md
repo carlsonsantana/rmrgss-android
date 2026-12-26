@@ -52,6 +52,7 @@ app/
   src/main/java/.../GameInstaller.java  # .rb files + empty folders -> filesDir, keeps saves (ADR 0016, 0048)
   src/main/java/.../TouchGamepadView.java, KeyInjector.java  # touch pad -> SDL keys (ADR 0017, 0020)
   src/main/java/.../GamepadConfig.java, GamepadEditor.java   # gear: user keys + layout (ADR 0022)
+  src/main/java/.../GamepadControl.java # enum of the pad's controls; saved by ordinal, so never reorder
   src/main/java/org/libsdl/app/ImmersiveSDLActivity.java     # always-immersive bridge (ADR 0023)
   src/main/game-overlay/mkxp.json       # added to the game; loads the preloads (ADR 0018, 0039)
   src/main/game-overlay/android/game_files.rb  # our preload: Ruby's File/Dir on Windows paths + APK files (ADR 0048)

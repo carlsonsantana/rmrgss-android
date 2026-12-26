@@ -1,18 +1,11 @@
 package br.com.carlsonsantana.gamedev.rmrgss;
 
-import static br.com.carlsonsantana.gamedev.rmrgss.GamepadConfig.BTN_L;
-import static br.com.carlsonsantana.gamedev.rmrgss.GamepadConfig.BTN_R;
-import static br.com.carlsonsantana.gamedev.rmrgss.GamepadConfig.BUTTON_COUNT;
-import static br.com.carlsonsantana.gamedev.rmrgss.GamepadConfig.COUNT;
-import static br.com.carlsonsantana.gamedev.rmrgss.GamepadConfig.DPAD;
-import static br.com.carlsonsantana.gamedev.rmrgss.GamepadConfig.LABELS;
-import static br.com.carlsonsantana.gamedev.rmrgss.GamepadConfig.SETTINGS;
-
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PointF;
 import android.graphics.RectF;
 import android.os.Build;
 import android.view.DisplayCutout;
@@ -23,7 +16,9 @@ import android.view.ViewConfiguration;
 import android.view.WindowInsets;
 
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -49,17 +44,14 @@ import java.util.Set;
  * touch.
  */
 final class TouchGamepadView extends View {
-    /** Pointer owner: none (went down on no control). */
-    private static final int OWNER_NONE = 0;
-    /** Pointer owner: the D-pad. */
-    private static final int OWNER_DPAD = 1;
-    /** Pointer owner: the buttons (it may slide from one to another). */
-    private static final int OWNER_BUTTONS = 2;
-    /** Pointer owner: the gear. */
-    private static final int OWNER_SETTINGS = 3;
     /** Pointer ids tracked (MotionEvent ids are small). */
     private static final int MAX_POINTERS = 32;
 
+    /** The face buttons, in the order of {@link #FACE_POS}. */
+    private static final GamepadControl[] FACE_BUTTONS = {
+        GamepadControl.BTN_A, GamepadControl.BTN_B, GamepadControl.BTN_C,
+        GamepadControl.BTN_X, GamepadControl.BTN_Y, GamepadControl.BTN_Z,
+    };
     /**
      * Default face button centres as (left, up) offsets in units from the
      * bottom-right corner.
@@ -228,13 +220,12 @@ final class TouchGamepadView extends View {
     private float btnR;
     /** Gear radius, in pixels. */
     private float setR;
-    /** Control centres, x (index = GamepadConfig control id). */
-    private final float[] centreX = new float[COUNT];
-    /** Control centres, y (index = GamepadConfig control id). */
-    private final float[] centreY = new float[COUNT];
+    /** Control centres, in pixels. */
+    private final Map<GamepadControl, PointF> centres =
+            new EnumMap<>(GamepadControl.class);
 
     /** Per pointer id: which control owns it. */
-    private final int[] owner = new int[MAX_POINTERS];
+    private final Owner[] owner = new Owner[MAX_POINTERS];
     /** Keys this pad currently holds through the KeyInjector. */
     private final Set<Integer> held = new HashSet<>();
     /** Hidden while a physical keyboard / gamepad is in use. */
@@ -244,8 +235,8 @@ final class TouchGamepadView extends View {
 
     /** Edit mode (ADR 0022). */
     private boolean editing;
-    /** Edit mode: the control being dragged, or -1. */
-    private int dragControl = -1;
+    /** Edit mode: the control being dragged, or null. */
+    private GamepadControl dragControl;
     /** Edit mode: offset from the touch to the dragged control's centre, x. */
     private float dragDX;
     /** Edit mode: offset from the touch to the dragged control's centre, y. */
@@ -269,6 +260,10 @@ final class TouchGamepadView extends View {
         super(context);
         this.keys = injector;
         this.config = cfg;
+        for (GamepadControl control : GamepadControl.values()) {
+            centres.put(control, new PointF());
+        }
+        Arrays.fill(owner, Owner.NONE);
         // Keys must keep going to the SDL surface.
         setFocusable(false);
         stroke.setStyle(Paint.Style.STROKE);
@@ -318,7 +313,7 @@ final class TouchGamepadView extends View {
         reset();
         editing = enabled;
         hidden = false;
-        dragControl = -1;
+        dragControl = null;
         invalidate();
     }
 
@@ -412,11 +407,12 @@ final class TouchGamepadView extends View {
         dpadR = unit * DPAD_RADIUS;
         btnR = unit * BTN_RADIUS;
         setR = unit * SETTINGS_RADIUS;
-        centreX[DPAD] = safe.left + margin + dpadR;
-        centreY[DPAD] = safe.bottom - margin - dpadR;
-        for (int i = 0; i < FACE_POS.length; i++) {
-            centreX[i] = safe.right - margin - unit * FACE_POS[i][0];
-            centreY[i] = safe.bottom - margin - unit * FACE_POS[i][1];
+        centre(GamepadControl.DPAD).set(safe.left + margin + dpadR,
+                safe.bottom - margin - dpadR);
+        for (int i = 0; i < FACE_BUTTONS.length; i++) {
+            centre(FACE_BUTTONS[i]).set(
+                    safe.right - margin - unit * FACE_POS[i][0],
+                    safe.bottom - margin - unit * FACE_POS[i][1]);
         }
         // L / R in the top corners, like real shoulder buttons, kept off the
         // game picture: in portrait just above it, in landscape at the top of
@@ -427,27 +423,24 @@ final class TouchGamepadView extends View {
         if (y < safe.top + margin + halfHeight) {
             y = safe.top + margin + halfHeight;
         }
-        centreX[BTN_L] = safe.left + margin + halfWidth;
-        centreX[BTN_R] = safe.right - margin - halfWidth;
-        centreY[BTN_L] = y;
-        centreY[BTN_R] = y;
+        float leftX = safe.left + margin + halfWidth;
+        centre(GamepadControl.BTN_L).set(leftX, y);
+        centre(GamepadControl.BTN_R).set(safe.right - margin - halfWidth, y);
         // Gear: between L and R in portrait, under L (left side bar) in
         // landscape.
         if (safeHeight >= safeWidth) {
-            centreX[SETTINGS] = (safe.left + safe.right) / 2f;
-            centreY[SETTINGS] = y;
+            centre(GamepadControl.SETTINGS).set(
+                    (safe.left + safe.right) / 2f, y);
         } else {
-            centreX[SETTINGS] = centreX[BTN_L];
-            centreY[SETTINGS] = y + halfHeight + margin + setR;
+            centre(GamepadControl.SETTINGS).set(leftX,
+                    y + halfHeight + margin + setR);
         }
-        String orient = GamepadConfig.orientation(width, height);
-        for (int i = 0; i < COUNT; i++) {
-            float[] saved = config.position(orient, i);
-            if (saved != null) {
-                centreX[i] = saved[0] * width;
-                centreY[i] = saved[1] * height;
-            }
-            clamp(i);
+        GamepadConfig.Orientation orient =
+                GamepadConfig.Orientation.of(width, height);
+        for (GamepadControl control : GamepadControl.values()) {
+            config.position(orient, control).ifPresent(saved ->
+                    centre(control).set(saved.x * width, saved.y * height));
+            clamp(control);
         }
         stroke.setStrokeWidth(unit * STROKE_WIDTH);
         dashed.setStrokeWidth(unit * DASH_WIDTH);
@@ -471,19 +464,29 @@ final class TouchGamepadView extends View {
     }
 
     /**
+     * The centre of a control.
+     *
+     * @param control a control
+     * @return its centre, in pixels: changing it moves the control
+     */
+    private PointF centre(final GamepadControl control) {
+        return centres.get(control);
+    }
+
+    /**
      * Half the width of a control.
      *
      * @param control a control
      * @return the half width, in pixels
      */
-    private float halfW(final int control) {
-        if (control == DPAD) {
+    private float halfW(final GamepadControl control) {
+        if (control == GamepadControl.DPAD) {
             return dpadR;
         }
-        if (control == SETTINGS) {
+        if (control == GamepadControl.SETTINGS) {
             return setR;
         }
-        if (control == BTN_L || control == BTN_R) {
+        if (control.isShoulder()) {
             return unit * SHOULDER_W / 2;
         }
         return btnR;
@@ -495,8 +498,8 @@ final class TouchGamepadView extends View {
      * @param control a control
      * @return the half height, in pixels
      */
-    private float halfH(final int control) {
-        if (control == BTN_L || control == BTN_R) {
+    private float halfH(final GamepadControl control) {
+        if (control.isShoulder()) {
             return unit * SHOULDER_H / 2;
         }
         return halfW(control);
@@ -507,13 +510,15 @@ final class TouchGamepadView extends View {
      *
      * @param control a control
      */
-    private void clamp(final int control) {
+    private void clamp(final GamepadControl control) {
         float halfWidth = halfW(control);
         float halfHeight = halfH(control);
-        centreX[control] = Math.max(safe.left + halfWidth,
-                Math.min(safe.right - halfWidth, centreX[control]));
-        centreY[control] = Math.max(safe.top + halfHeight,
-                Math.min(safe.bottom - halfHeight, centreY[control]));
+        PointF centre = centre(control);
+        centre.set(
+                Math.max(safe.left + halfWidth,
+                        Math.min(safe.right - halfWidth, centre.x)),
+                Math.max(safe.top + halfHeight,
+                        Math.min(safe.bottom - halfHeight, centre.y)));
     }
 
     /**
@@ -523,11 +528,12 @@ final class TouchGamepadView extends View {
      * @param control a control
      * @return true if it overlaps the picture
      */
-    private boolean overGame(final int control) {
-        return centreX[control] + halfW(control) > game.left
-                && centreX[control] - halfW(control) < game.right
-                && centreY[control] + halfH(control) > game.top
-                && centreY[control] - halfH(control) < game.bottom;
+    private boolean overGame(final GamepadControl control) {
+        PointF centre = centre(control);
+        return centre.x + halfW(control) > game.left
+                && centre.x - halfW(control) < game.right
+                && centre.y + halfH(control) > game.top
+                && centre.y - halfH(control) < game.bottom;
     }
 
     // ---- input --------------------------------------------------------------
@@ -555,13 +561,13 @@ final class TouchGamepadView extends View {
                 continue;
             }
             switch (owner[pointerId]) {
-                case OWNER_DPAD:
+                case DPAD:
                     addDpadKeys(event.getX(i), event.getY(i), wanted);
                     break;
-                case OWNER_BUTTONS:
+                case BUTTONS:
                     addButtonKey(event.getX(i), event.getY(i), wanted);
                     break;
-                case OWNER_SETTINGS:
+                case SETTINGS:
                     gear = true;
                     break;
                 default:
@@ -596,12 +602,12 @@ final class TouchGamepadView extends View {
                 break;
             case MotionEvent.ACTION_POINTER_UP:
                 if (tracked) {
-                    owner[pointerId] = OWNER_NONE;
+                    owner[pointerId] = Owner.NONE;
                 }
                 break;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
-                Arrays.fill(owner, OWNER_NONE);
+                Arrays.fill(owner, Owner.NONE);
                 break;
             default:
                 break;
@@ -622,9 +628,9 @@ final class TouchGamepadView extends View {
         }
         int index = event.getActionIndex();
         int pointerId = event.getPointerId(index);
-        return pointerId < owner.length && owner[pointerId] == OWNER_SETTINGS
+        return pointerId < owner.length && owner[pointerId] == Owner.SETTINGS
                 && controlAt(event.getX(index), event.getY(index), false)
-                        == SETTINGS;
+                        == GamepadControl.SETTINGS;
     }
 
     /**
@@ -636,8 +642,8 @@ final class TouchGamepadView extends View {
      */
     private void addButtonKey(final float x, final float y,
             final Set<Integer> out) {
-        int button = controlAt(x, y, true);
-        if (button >= 0) {
+        GamepadControl button = controlAt(x, y, true);
+        if (button != null) {
             out.add(config.key(button));
         }
     }
@@ -660,20 +666,20 @@ final class TouchGamepadView extends View {
     /**
      * Which owner a pointer that went down on a control gets.
      *
-     * @param control the control, or -1 for none
-     * @return one of the OWNER_* values
+     * @param control the control, or null for none
+     * @return the owner
      */
-    private static int ownerOf(final int control) {
-        if (control < 0) {
-            return OWNER_NONE;
+    private static Owner ownerOf(final GamepadControl control) {
+        if (control == null) {
+            return Owner.NONE;
         }
-        if (control == DPAD) {
-            return OWNER_DPAD;
+        if (control == GamepadControl.DPAD) {
+            return Owner.DPAD;
         }
-        if (control == SETTINGS) {
-            return OWNER_SETTINGS;
+        if (control == GamepadControl.SETTINGS) {
+            return Owner.SETTINGS;
         }
-        return OWNER_BUTTONS;
+        return Owner.BUTTONS;
     }
 
     /**
@@ -703,7 +709,7 @@ final class TouchGamepadView extends View {
 
     /** Release everything this overlay holds (focus loss / pause / editor). */
     void reset() {
-        Arrays.fill(owner, OWNER_NONE);
+        Arrays.fill(owner, Owner.NONE);
         for (Integer k : held) {
             keys.up(k);
         }
@@ -723,9 +729,10 @@ final class TouchGamepadView extends View {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 dragControl = controlAt(x, y, false);
-                if (dragControl >= 0) {
-                    dragDX = centreX[dragControl] - x;
-                    dragDY = centreY[dragControl] - y;
+                if (dragControl != null) {
+                    PointF centre = centre(dragControl);
+                    dragDX = centre.x - x;
+                    dragDY = centre.y - y;
                 }
                 downX = x;
                 downY = y;
@@ -733,7 +740,7 @@ final class TouchGamepadView extends View {
                 invalidate();
                 break;
             case MotionEvent.ACTION_MOVE:
-                if (dragControl < 0) {
+                if (dragControl == null) {
                     break;
                 }
                 if (!dragMoved
@@ -741,8 +748,7 @@ final class TouchGamepadView extends View {
                     break;
                 }
                 dragMoved = true;
-                centreX[dragControl] = x + dragDX;
-                centreY[dragControl] = y + dragDY;
+                centre(dragControl).set(x + dragDX, y + dragDY);
                 clamp(dragControl);
                 invalidate();
                 break;
@@ -750,7 +756,7 @@ final class TouchGamepadView extends View {
                 endEditTouch();
                 break;
             case MotionEvent.ACTION_CANCEL:
-                dragControl = -1;
+                dragControl = null;
                 // Drop the unsaved move.
                 layoutControls();
                 break;
@@ -761,18 +767,18 @@ final class TouchGamepadView extends View {
 
     /** Edit mode touch lifted: save the move, or report the tap. */
     private void endEditTouch() {
-        int control = dragControl;
-        dragControl = -1;
+        GamepadControl control = dragControl;
+        dragControl = null;
         invalidate();
-        if (control < 0) {
+        if (control == null) {
             return;
         }
         if (dragMoved) {
             int width = getWidth();
             int height = getHeight();
-            config.setPosition(GamepadConfig.orientation(width, height),
-                    control, centreX[control] / width,
-                    centreY[control] / height);
+            PointF centre = centre(control);
+            config.setPosition(GamepadConfig.Orientation.of(width, height),
+                    control, centre.x / width, centre.y / height);
         } else if (listener != null) {
             listener.onControlTapped(control);
         }
@@ -785,21 +791,20 @@ final class TouchGamepadView extends View {
      * @param x the touch x
      * @param y the touch y
      * @param buttonsOnly just A..R
-     * @return the control, or -1 if none
+     * @return the control, or null if none
      */
-    private int controlAt(final float x, final float y,
+    private GamepadControl controlAt(final float x, final float y,
             final boolean buttonsOnly) {
-        // The buttons are the first controls.
-        int count = buttonsOnly ? BUTTON_COUNT : COUNT;
-        int best = -1;
+        GamepadControl best = null;
         float bestScore = Float.MAX_VALUE;
-        for (int i = 0; i < count; i++) {
-            if (!config.isPresent(i)) {
+        for (GamepadControl control : GamepadControl.values()) {
+            if (!config.isPresent(control)
+                    || buttonsOnly && !control.isButton()) {
                 continue;
             }
-            float score = touchDistance(i, x, y);
+            float score = touchDistance(control, x, y);
             if (score <= 1f && score < bestScore) {
-                best = i;
+                best = control;
                 bestScore = score;
             }
         }
@@ -814,16 +819,16 @@ final class TouchGamepadView extends View {
      * @param y the touch y
      * @return 0 at the centre, 1 at the edge of the hit area, more outside
      */
-    private float touchDistance(final int control, final float x,
-            final float y) {
-        float dx = x - centreX[control];
-        float dy = y - centreY[control];
-        if (control == BTN_L || control == BTN_R) {
+    private float touchDistance(final GamepadControl control,
+            final float x, final float y) {
+        float dx = x - centre(control).x;
+        float dy = y - centre(control).y;
+        if (control.isShoulder()) {
             return Math.max(
                     Math.abs(dx) / (halfW(control) * SHOULDER_HIT_X),
                     Math.abs(dy) / (halfH(control) * SHOULDER_HIT_Y));
         }
-        float slack = control == DPAD ? DPAD_HIT : BUTTON_HIT;
+        float slack = control == GamepadControl.DPAD ? DPAD_HIT : BUTTON_HIT;
         return (float) Math.hypot(dx, dy) / (halfW(control) * slack);
     }
 
@@ -837,8 +842,8 @@ final class TouchGamepadView extends View {
      */
     private void addDpadKeys(final float x, final float y,
             final Set<Integer> out) {
-        float dx = x - centreX[DPAD];
-        float dy = y - centreY[DPAD];
+        float dx = x - centre(GamepadControl.DPAD).x;
+        float dy = y - centre(GamepadControl.DPAD).y;
         float dead = dpadR * DPAD_DEAD_ZONE;
         if (dx * dx + dy * dy < dead * dead) {
             return;
@@ -878,9 +883,9 @@ final class TouchGamepadView extends View {
         }
         stroke.setColor(COLOR_OUTLINE);
 
-        for (int i = 0; i < COUNT; i++) {
-            if (config.isPresent(i)) {
-                drawControl(canvas, i);
+        for (GamepadControl control : GamepadControl.values()) {
+            if (config.isPresent(control)) {
+                drawControl(canvas, control);
             }
         }
         if (editing) {
@@ -896,15 +901,16 @@ final class TouchGamepadView extends View {
      * @param canvas the canvas
      * @param control a control
      */
-    private void drawControl(final Canvas canvas, final int control) {
+    private void drawControl(final Canvas canvas,
+            final GamepadControl control) {
         boolean faint = !editing && overGame(control) && !isPressed(control);
         if (faint) {
             surround(control, unit * FAINT_PAD);
             canvas.saveLayerAlpha(pill, OVER_GAME_ALPHA);
         }
-        if (control == DPAD) {
+        if (control == GamepadControl.DPAD) {
             drawDpad(canvas);
-        } else if (control == SETTINGS) {
+        } else if (control == GamepadControl.SETTINGS) {
             drawSettings(canvas);
         } else {
             drawButton(canvas, control);
@@ -920,12 +926,12 @@ final class TouchGamepadView extends View {
      * @param canvas the canvas
      */
     private void drawEditFrames(final Canvas canvas) {
-        for (int i = 0; i < COUNT; i++) {
-            if (!config.isPresent(i)) {
+        for (GamepadControl control : GamepadControl.values()) {
+            if (!config.isPresent(control)) {
                 continue;
             }
-            surround(i, unit * FRAME_PAD);
-            dashed.setAlpha(i == dragControl
+            surround(control, unit * FRAME_PAD);
+            dashed.setAlpha(control == dragControl
                     ? FRAME_ALPHA_DRAGGED : FRAME_ALPHA);
             canvas.drawRect(pill, dashed);
         }
@@ -937,11 +943,12 @@ final class TouchGamepadView extends View {
      * @param control a control
      * @param pad the space on each side, in pixels
      */
-    private void surround(final int control, final float pad) {
+    private void surround(final GamepadControl control, final float pad) {
         float halfWidth = halfW(control) + pad;
         float halfHeight = halfH(control) + pad;
-        pill.set(centreX[control] - halfWidth, centreY[control] - halfHeight,
-                centreX[control] + halfWidth, centreY[control] + halfHeight);
+        PointF centre = centre(control);
+        pill.set(centre.x - halfWidth, centre.y - halfHeight,
+                centre.x + halfWidth, centre.y + halfHeight);
     }
 
     /**
@@ -950,11 +957,11 @@ final class TouchGamepadView extends View {
      * @param control a control
      * @return true if it is pressed (for the D-pad: any arrow)
      */
-    private boolean isPressed(final int control) {
-        if (control == SETTINGS) {
+    private boolean isPressed(final GamepadControl control) {
+        if (control == GamepadControl.SETTINGS) {
             return settingsPressed;
         }
-        if (control == DPAD) {
+        if (control == GamepadControl.DPAD) {
             return keys.isDown(KeyEvent.KEYCODE_DPAD_UP)
                     || keys.isDown(KeyEvent.KEYCODE_DPAD_DOWN)
                     || keys.isDown(KeyEvent.KEYCODE_DPAD_LEFT)
@@ -970,8 +977,9 @@ final class TouchGamepadView extends View {
      */
     private void drawDpad(final Canvas canvas) {
         fill.setColor(COLOR_FILL);
-        canvas.drawCircle(centreX[DPAD], centreY[DPAD], dpadR, fill);
-        canvas.drawCircle(centreX[DPAD], centreY[DPAD], dpadR, stroke);
+        PointF centre = centre(GamepadControl.DPAD);
+        canvas.drawCircle(centre.x, centre.y, dpadR, fill);
+        canvas.drawCircle(centre.x, centre.y, dpadR, stroke);
         drawArrow(canvas, 0, -1, KeyEvent.KEYCODE_DPAD_UP);
         drawArrow(canvas, 0, 1, KeyEvent.KEYCODE_DPAD_DOWN);
         drawArrow(canvas, -1, 0, KeyEvent.KEYCODE_DPAD_LEFT);
@@ -985,34 +993,35 @@ final class TouchGamepadView extends View {
      * @param canvas the canvas
      * @param button a button
      */
-    private void drawButton(final Canvas canvas, final int button) {
+    private void drawButton(final Canvas canvas, final GamepadControl button) {
+        PointF centre = centre(button);
         boolean pressed = !editing && keys.isDown(config.key(button));
         fill.setColor(pressed ? COLOR_FILL_PRESSED : COLOR_FILL);
-        if (button == BTN_L || button == BTN_R) {
+        if (button.isShoulder()) {
             float halfHeight = halfH(button);
             surround(button, 0);
             canvas.drawRoundRect(pill, halfHeight, halfHeight, fill);
             canvas.drawRoundRect(pill, halfHeight, halfHeight, stroke);
         } else {
-            canvas.drawCircle(centreX[button], centreY[button], btnR, fill);
-            canvas.drawCircle(centreX[button], centreY[button], btnR, stroke);
+            canvas.drawCircle(centre.x, centre.y, btnR, fill);
+            canvas.drawCircle(centre.x, centre.y, btnR, stroke);
         }
         text.setColor(pressed ? COLOR_INK_PRESSED : COLOR_INK);
         float size = btnR * LABEL_SIZE;
         if (editing) {
             // Letter plus the key it presses.
             text.setTextSize(size * EDIT_LABEL_SIZE);
-            canvas.drawText(LABELS[button], centreX[button],
-                    centreY[button] - size * EDIT_LABEL_BASELINE, text);
+            canvas.drawText(button.label(), centre.x,
+                    centre.y - size * EDIT_LABEL_BASELINE, text);
             text.setTextSize(size * KEY_NAME_SIZE);
             text.setColor(COLOR_HIGHLIGHT);
             canvas.drawText(GamepadConfig.shortKeyName(config.key(button)),
-                    centreX[button],
-                    centreY[button] + size * KEY_NAME_BASELINE, text);
+                    centre.x,
+                    centre.y + size * KEY_NAME_BASELINE, text);
         } else {
             text.setTextSize(size);
-            canvas.drawText(LABELS[button], centreX[button],
-                    centreY[button] + size * LABEL_BASELINE, text);
+            canvas.drawText(button.label(), centre.x,
+                    centre.y + size * LABEL_BASELINE, text);
         }
     }
 
@@ -1022,8 +1031,8 @@ final class TouchGamepadView extends View {
      * @param canvas the canvas
      */
     private void drawSettings(final Canvas canvas) {
-        float x = centreX[SETTINGS];
-        float y = centreY[SETTINGS];
+        float x = centre(GamepadControl.SETTINGS).x;
+        float y = centre(GamepadControl.SETTINGS).y;
         boolean pressed = settingsPressed || editing;
         fill.setColor(pressed ? COLOR_FILL_PRESSED : COLOR_FILL);
         canvas.drawCircle(x, y, setR, fill);
@@ -1066,8 +1075,8 @@ final class TouchGamepadView extends View {
         float tip = dpadR * ARROW_TIP;
         float base = dpadR * ARROW_BASE;
         float half = dpadR * ARROW_HALF;
-        float x = centreX[DPAD];
-        float y = centreY[DPAD];
+        float x = centre(GamepadControl.DPAD).x;
+        float y = centre(GamepadControl.DPAD).y;
         // Perpendicular unit vector.
         int sideX = -dirY;
         int sideY = dirX;
@@ -1091,8 +1100,20 @@ final class TouchGamepadView extends View {
         /**
          * A control was tapped (not dragged) in edit mode.
          *
-         * @param control a control, 0 to {@link GamepadConfig#COUNT} - 1
+         * @param control a control
          */
-        void onControlTapped(int control);
+        void onControlTapped(GamepadControl control);
+    }
+
+    /** What a pointer belongs to: the kind of control it went down on. */
+    private enum Owner {
+        /** It went down on no control. */
+        NONE,
+        /** The D-pad. */
+        DPAD,
+        /** The buttons (it may slide from one to another). */
+        BUTTONS,
+        /** The gear. */
+        SETTINGS,
     }
 }

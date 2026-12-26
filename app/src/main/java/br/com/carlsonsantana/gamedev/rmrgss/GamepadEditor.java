@@ -1,11 +1,5 @@
 package br.com.carlsonsantana.gamedev.rmrgss;
 
-import static br.com.carlsonsantana.gamedev.rmrgss.GamepadConfig.BUTTON_COUNT;
-import static br.com.carlsonsantana.gamedev.rmrgss.GamepadConfig.COUNT;
-import static br.com.carlsonsantana.gamedev.rmrgss.GamepadConfig.DPAD;
-import static br.com.carlsonsantana.gamedev.rmrgss.GamepadConfig.LABELS;
-import static br.com.carlsonsantana.gamedev.rmrgss.GamepadConfig.SETTINGS;
-
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.drawable.GradientDrawable;
@@ -121,15 +115,15 @@ final class GamepadEditor implements TouchGamepadView.Listener {
     }
 
     @Override
-    public void onControlTapped(final int control) {
-        if (control == SETTINGS) {
+    public void onControlTapped(final GamepadControl control) {
+        if (control == GamepadControl.SETTINGS) {
             dialog().setTitle(R.string.editor_settings_title)
                     .setMessage(R.string.editor_settings_message)
                     .setPositiveButton(android.R.string.ok, null)
                     .show();
             return;
         }
-        if (control == DPAD) {
+        if (control == GamepadControl.DPAD) {
             dialog().setTitle(R.string.editor_dpad_title)
                     .setItems(new String[] {
                         activity.getString(R.string.editor_remove),
@@ -140,7 +134,7 @@ final class GamepadEditor implements TouchGamepadView.Listener {
             return;
         }
         String title = activity.getString(R.string.editor_button_title,
-                LABELS[control], GamepadConfig.keyName(config.key(control)));
+                control.label(), GamepadConfig.keyName(config.key(control)));
         dialog().setTitle(title)
                 .setItems(new String[] {
                     activity.getString(R.string.editor_change_key),
@@ -162,19 +156,18 @@ final class GamepadEditor implements TouchGamepadView.Listener {
     /**
      * Lets the player choose the key a button presses.
      *
-     * @param button a button, {@link GamepadConfig#BTN_A} to
-     *     {@link GamepadConfig#BTN_R}
+     * @param button a button, A to R
      */
-    private void pickKey(final int button) {
+    private void pickKey(final GamepadControl button) {
         int current = -1;
         for (int i = 0; i < GamepadConfig.KEY_CHOICES.length; i++) {
             if (GamepadConfig.KEY_CHOICES[i] == config.key(button)) {
                 current = i;
             }
         }
-        int def = GamepadConfig.DEFAULT_KEYS[button];
+        int def = button.defaultKey();
         dialog().setTitle(activity.getString(R.string.editor_key_title,
-                        LABELS[button]))
+                        button.label()))
                 .setSingleChoiceItems(GamepadConfig.keyChoiceNames(), current,
                         (d, which) -> {
                     config.setKey(button, GamepadConfig.KEY_CHOICES[which]);
@@ -194,25 +187,26 @@ final class GamepadEditor implements TouchGamepadView.Listener {
     /**
      * Takes a control off the screen.
      *
-     * @param control a control, 0 to {@link GamepadConfig#COUNT} - 1
+     * @param control a control
      */
-    private void remove(final int control) {
+    private void remove(final GamepadControl control) {
         config.setPresent(control, false);
         pad.invalidate();
     }
 
     /** Lets the player put back a control that was removed. */
     private void add() {
-        List<Integer> missing = new ArrayList<>();
+        List<GamepadControl> missing = new ArrayList<>();
         List<String> names = new ArrayList<>();
-        for (int c = 0; c < COUNT; c++) {
-            if (config.isPresent(c)) {
+        for (GamepadControl control : GamepadControl.values()) {
+            if (config.isPresent(control)) {
                 continue;
             }
-            missing.add(c);
-            names.add(c < BUTTON_COUNT
-                    ? activity.getString(R.string.editor_button_name, LABELS[c])
-                    : LABELS[c]);
+            missing.add(control);
+            names.add(control.isButton()
+                    ? activity.getString(R.string.editor_button_name,
+                            control.label())
+                    : control.label());
         }
         if (missing.isEmpty()) {
             dialog().setTitle(R.string.editor_add_title)

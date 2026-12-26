@@ -20,7 +20,7 @@ can't be removed, and a control can't be added twice.
 
 ## Decision Outcome
 
-A **gear button** (`GamepadConfig.SETTINGS`) is part of the pad. Releasing a touch on it opens
+A **gear button** (`GamepadControl.SETTINGS`) is part of the pad. Releasing a touch on it opens
 the **editor** (`GamepadEditor`):
 
 - The pad switches to edit mode: dimmed, dashed box around each control, each RPG Maker button
