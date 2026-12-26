@@ -122,13 +122,13 @@ class ShapeChecks:
                                  "nothing drawn at %s's place: %s" % (name, rgb))
 
     def test_touch_pad(self):
-        """Same buttons as the portrait test (test_input.py): B, C (= A on XP games), down."""
+        """Same buttons as the portrait test (test_input.py): B, C, down."""
         device.clear_input()
         for button in ("B", "C", "DPAD_DOWN"):
             device.tap(button)
             time.sleep(0.6)
         time.sleep(1)
-        self.assertEqual(device.input_seen(), ["B", "A", "DOWN"])
+        self.assertEqual(device.input_seen(), ["B", "C", "DOWN"])
 
     def test_game_loop_running(self):
         self.assertGameRunning()

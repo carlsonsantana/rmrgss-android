@@ -13,7 +13,7 @@ enum GamepadControl {
     /** Button B. */
     BTN_B("B", KeyEvent.KEYCODE_X),
     /** Button C. */
-    BTN_C("C", KeyEvent.KEYCODE_Z),
+    BTN_C("C", KeyEvent.KEYCODE_ENTER),
     /** Button X. */
     BTN_X("X", KeyEvent.KEYCODE_A),
     /** Button Y. */
@@ -31,7 +31,10 @@ enum GamepadControl {
 
     /** Display name. */
     private final String label;
-    /** RPG Maker VX Ace's default key (ADR 0020), if it is a button. */
+    /**
+     * The default key, if it is a button: one that means this button in RPG
+     * Maker XP, VX and VX Ace alike (ADR 0020).
+     */
     private final int defaultKey;
 
     /**

@@ -20,12 +20,11 @@ class Input(base.FixtureTestCase):
         self.assertEqual(self.seen_after(), ["DOWN", "C", "B"])
 
     def test_touch_pad(self):
-        """Touch buttons press VX Ace's keys (ADR 0020): B -> X key -> B, but C -> Z key, which
-        mkxp-z reads as A on XP games (known and accepted: change this when the mapping does)."""
-        for button in ("B", "C", "DPAD_DOWN"):
+        """With the default keys, every touch button is the RGSS button of its name (ADR 0020)."""
+        for button in ("A", "B", "C", "X", "Y", "Z", "L", "R", "DPAD_DOWN"):
             device.tap(button)
             time.sleep(0.6)
-        self.assertEqual(self.seen_after(), ["B", "A", "DOWN"])
+        self.assertEqual(self.seen_after(), ["A", "B", "C", "X", "Y", "Z", "L", "R", "DOWN"])
 
     def test_back_is_b(self):
         """Android Back = Esc = B, stretched to a real press by KeyInjector."""

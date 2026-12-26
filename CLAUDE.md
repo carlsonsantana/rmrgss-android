@@ -165,9 +165,8 @@ $ANDROID_HOME/emulator/emulator -avd rpgtest -no-window -no-audio &   # -no-wind
 - **Touch pad / Back** inject Android keycodes via `SDLActivity.onNativeKeyDown/Up` through
   `KeyInjector` (min 50 ms hold). Back = Esc = Input::B. `adb shell input tap` works for
   touch tests (the injector stretches the instant tap) — ADR 0017.
-- **Touch buttons A B C X Y Z L R press VX Ace's default keys** LShift X Z A S D Q W (user's
-  choice, all RGSS versions) — ADR 0020. On XP games mkxp-z reads Z as button **A**, so touch
-  C ≠ RGSS C there: with the default keys, touch can't confirm menus (known, accepted for now).
+- **Touch buttons A B C X Y Z L R press** LShift X Enter A S D Q W (ADR 0020): the keys that mean the
+  same RGSS button in XP, VX and VX Ace. Don't use the Z key: it is A on XP, C on VX / VX Ace.
   Tap coordinates of the default layout: `device.tap_point` / `device.pad_layout` in `tests/e2e/device.py`.
 - **The player can remap buttons and move/remove/add controls** via the gear (ADR 0022), saved in
   SharedPreferences `touch_pad`. Those coordinates assume the defaults: if taps miss, open the

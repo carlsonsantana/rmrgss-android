@@ -2,7 +2,27 @@
 
 - Status: accepted (supersedes ADR 0019; extends ADR 0017). The keys are now the *defaults*;
   the player can remap each button (ADR 0022).
-- Date: 2026-12-06
+- Date: 2026-12-06 (updated 2026-12-25: C presses Enter, see below)
+
+## Update (2026-12-25): C presses Enter
+
+The user now wants defaults that work in every XP, VX and VX Ace game, without setting up the
+controls each time. Touch C presses **Enter** instead of Z, which is button A on XP. The rest of the
+table stays:
+
+| Button | A | B | C | X | Y | Z | L | R |
+|---|---|---|---|---|---|---|---|---|
+| Key | LShift | X | Enter | A | S | D | Q | W |
+
+- All eight are in mkxp-z's bindings common to every RGSS version (`defaultKbBindings` in
+  `keybindings.cpp`), so each touch button is the RGSS button of its name. This removes the XP
+  limitation described below.
+- Space is also C everywhere, but games that read the keyboard themselves may use it for something
+  else, while Enter usually confirms.
+- A key the player chose in the editor (ADR 0022) is kept. Games that read the keyboard themselves may
+  still need the editor, and one that reads the Z key no longer gets it from touch C.
+
+The text below is the original decision.
 
 ## Context and Problem Statement
 

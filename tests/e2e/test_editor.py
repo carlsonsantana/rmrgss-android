@@ -140,7 +140,7 @@ class ResetRestoresDefaults(base.FixtureTestCase):
         self.assertEqual(self.seen_changed, ["A"])
 
     def test_reset_restores_default_keys_and_layout(self):
-        self.assertEqual(self.seen_reset, ["B", "A"])
+        self.assertEqual(self.seen_reset, ["B", "C"])
 
     def test_reset_clears_saved_setup(self):
         self.assertNotIn(PREF_KEY_B, self.prefs)

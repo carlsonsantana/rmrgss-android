@@ -111,7 +111,7 @@ does it once in `setUpClass`, and its test methods each assert one outcome. What
   audio in logcat.
 - **Input:** `keypress.sh` DOWN ENTER ESC must give `DOWN C B`; touch-pad taps on B, C and the
   D-pad must give `B A DOWN`, which includes the known touch-C → A of XP games (ADR 0020; change
-  the test when that mapping changes on purpose); Back must give `B`.
+  the test when that mapping changes on purpose. Since 2026-12-25 touch C gives `C`); Back must give `B`.
 - **Gear editor** (ADR 0022): it pauses the game (the frame count stops), Back closes it and the
   game resumes, and that Back doesn't reach the game.
 - **Rotation** (ADR 0023): landscape and back, with the same process and the game still running.
