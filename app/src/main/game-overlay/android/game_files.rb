@@ -30,7 +30,7 @@ module GameFiles
   # A loose file of the APK; name is relative to the game folder.
   Entry = Struct.new(:name, :size) do
     def path
-      "#{ROOT}/#{name}"
+      GameFiles.full_path(name)
     end
 
     def read
@@ -95,6 +95,11 @@ module GameFiles
       path.start_with?("#{ROOT}/") ? path[(ROOT.size + 1)..-1] : nil
     end
 
+    # The absolute path of NAME, which is relative to the game folder.
+    def full_path(name)
+      name.empty? ? ROOT : "#{ROOT}/#{name}"
+    end
+
     # What Ruby's own method should be given for ARG, plus the APK Entry if the file exists
     # only in the APK.
     def find(arg)
@@ -108,7 +113,7 @@ module GameFiles
       return [arg, nil] if name.nil?
       return [typed, nil] if REAL_EXIST.call(full)
       name = true_name(name)
-      full = "#{ROOT}/#{name}"
+      full = full_path(name)
       entry = REAL_EXIST.call(full) ? nil : @entries[name]
       [typed.start_with?("/") ? full : from_cwd(full), entry]
     end
@@ -223,7 +228,7 @@ module GameFiles
       folder = ""
       parts = name.split("/")
       parts.each_with_index do |part, i|
-        base = folder.empty? ? ROOT : "#{ROOT}/#{folder}"
+        base = full_path(folder)
         real = REAL_DIRECTORY.call(base) ? REAL_CHILDREN.call(base, encoding: Encoding::UTF_8) : []
         all = real + @folders[folder]
         match = all.include?(part) ? part : all.find { |n| fold(n) == fold(part) }
@@ -271,7 +276,7 @@ module GameFiles
       start = REAL_ABSOLUTE.call(typed.empty? ? "." : typed, base && !base.empty? ? base : nil)
       name = relative(start)
       return nil if name.nil?
-      folder = name.empty? ? ROOT : "#{ROOT}/#{true_name(name)}"
+      folder = full_path(true_name(name))
       return [] unless REAL_DIRECTORY.call(folder)
       unless typed.empty? || absolute || fixed.any? { |p| p == "." || p == ".." }
         typed = true_name(name).split("/").last(fixed.size).join("/")
@@ -412,12 +417,7 @@ module GameFiles
     def self.of(entry, path, mode = "r", opts = {})
       file = new(ApkFile.decode(entry.read, mode, opts), "r")
       file.send(:opened, entry, path)
-      return file unless block_given?
-      begin
-        yield file
-      ensure
-        file.close unless file.closed?
-      end
+      file
     end
 
     # Applies the encodings and newline conversion of File.open's MODE and OPTS.
@@ -652,15 +652,13 @@ module GameFiles
     def read(arg, length = nil, offset = nil, **opts)
       path, file = apk_open(arg, opts)
       return super(path, *length_and_offset(length, offset), **opts) unless file
-      file.seek(offset) if offset
-      length ? file.read(length) : file.read
+      read_part(file, length, offset)
     end
 
     def binread(arg, length = nil, offset = nil)
       path, file = apk_open(arg, { mode: "rb" })
       return super(path, *length_and_offset(length, offset)) unless file
-      file.seek(offset) if offset
-      length ? file.read(length) : file.read
+      read_part(file, length, offset)
     end
 
     def readlines(arg, *limits, **opts)
@@ -717,6 +715,11 @@ module GameFiles
     # IO.read("| command") runs a program.
     def command?(arg)
       equal?(IO) && arg.is_a?(String) && arg.start_with?("|")
+    end
+
+    def read_part(file, length, offset)
+      file.seek(offset) if offset
+      file.read(length)
     end
 
     def length_and_offset(length, offset)
@@ -871,9 +874,7 @@ module GameFiles
       @names ? @position : super
     end
 
-    def pos
-      @names ? @position : super
-    end
+    alias pos tell
 
     def seek(position)
       return super unless @names
