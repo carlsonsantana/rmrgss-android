@@ -36,6 +36,7 @@ README.md                # public overview + credits (keep the Credits table in 
 LICENSE                  # GPL-3.0 (project is GPL-3.0-or-later; the build recipe derives from GPL code)
 docs/adr/                # MADR architecture decision records
 .gitmodules              # native sources as submodules pinned by commit (ADR 0025)
+.gitattributes           # LF for every text file, CRLF only for *.bat
 local.properties         # sdk.dir (machine-local, gitignored)
 gradle.properties        # daemon + AndroidX settings
 gradle/gradle-daemon-jvm.properties  # daemon runs on JDK 17 (ADR 0006)
