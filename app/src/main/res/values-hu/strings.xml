@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">Érintőgombok szerkesztése</string>
+    <string name="editor_hint">Húzz egy gombot az áthelyezéséhez.\nKoppints rá a billentyűje módosításához vagy az eltávolításához.</string>
+    <string name="editor_add">Új</string>
+    <string name="editor_reset">Visszaállítás</string>
+    <string name="editor_done">Kész</string>
+    <string name="editor_settings_title">Beállítások gomb</string>
+    <string name="editor_settings_message">Ez a gomb nyitja meg a szerkesztőt, ezért nem távolítható el. Húzással áthelyezheted.</string>
+    <string name="editor_dpad_title">Iránygombok</string>
+    <string name="editor_remove">Eltávolítás</string>
+    <string name="editor_change_key">Billentyű módosítása…</string>
+    <string name="editor_button_title">"%1$s gomb  →  %2$s"</string>
+    <string name="editor_button_name">%1$s gomb</string>
+    <string name="editor_key_title">A(z) %1$s gomb billentyűje</string>
+    <string name="editor_key_default">Alapértelmezett (%1$s)</string>
+    <string name="key_space">Szóköz</string>
+    <string name="key_left">%1$s (bal)</string>
+    <string name="key_right">%1$s (jobb)</string>
+    <string name="editor_add_title">Gomb hozzáadása</string>
+    <string name="editor_add_none">Már minden gomb a képernyőn van. Minden gomb csak egyszer adható hozzá.</string>
+    <string name="editor_reset_title">Visszaállítás</string>
+    <string name="editor_reset_layout">Alapértelmezett elrendezés (gombok és helyek)</string>
+    <string name="editor_reset_keys">Alapértelmezett billentyűk</string>
+    <string name="about_title">Névjegy és licencek</string>
+    <string name="about_shortcut">Licencek</string>
+    <string name="about_source">A forráskód oldalának megnyitása</string>
+    <string name="about_projects">Felhasznált projektek. Koppints egyre a licence elolvasásához.</string>
+    <string name="about_website">Webhely</string>
+    <string name="about_close">Bezárás</string>
+    <string name="about_no_browser">Nincs alkalmazás, amely meg tudná nyitni: %1$s</string>
+</resources>

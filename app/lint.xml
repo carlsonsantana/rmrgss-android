@@ -20,6 +20,10 @@
         <ignore path="src/main/res/xml/shortcuts.xml" />
     </issue>
 
+    <!-- A new string may ship before its 26 translations: it shows in English until then
+         (ADR 0053). Wrong placeholders and unknown strings still fail. -->
+    <issue id="MissingTranslation" severity="ignore" />
+
     <!-- TouchGamepadView is only built in code (GameActivity), never inflated from XML,
          so it needs no (Context, AttributeSet) constructor. -->
     <issue id="ViewConstructor">

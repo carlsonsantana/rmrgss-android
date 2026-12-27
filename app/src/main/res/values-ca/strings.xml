@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">Edita els controls tàctils</string>
+    <string name="editor_hint">Arrossega un botó per moure\'l.\nToca\'l per canviar-ne la tecla o treure\'l.</string>
+    <string name="editor_add">Afegeix</string>
+    <string name="editor_reset">Restableix</string>
+    <string name="editor_done">Fet</string>
+    <string name="editor_settings_title">Botó de configuració</string>
+    <string name="editor_settings_message">Aquest botó obre l\'editor i no es pot treure. Arrossega\'l per moure\'l.</string>
+    <string name="editor_dpad_title">Creueta</string>
+    <string name="editor_remove">Treu</string>
+    <string name="editor_change_key">Canvia la tecla…</string>
+    <string name="editor_button_title">"Botó %1$s  →  %2$s"</string>
+    <string name="editor_button_name">Botó %1$s</string>
+    <string name="editor_key_title">Tecla del botó %1$s</string>
+    <string name="editor_key_default">Per defecte (%1$s)</string>
+    <string name="key_space">Espai</string>
+    <string name="key_left">%1$s (esquerra)</string>
+    <string name="key_right">%1$s (dreta)</string>
+    <string name="editor_add_title">Afegeix un botó</string>
+    <string name="editor_add_none">Tots els botons ja són a la pantalla. Cada botó només es pot afegir una vegada.</string>
+    <string name="editor_reset_title">Restableix</string>
+    <string name="editor_reset_layout">Disposició per defecte (botons i llocs per defecte)</string>
+    <string name="editor_reset_keys">Tecles per defecte</string>
+    <string name="about_title">Quant a i llicències</string>
+    <string name="about_shortcut">Llicències</string>
+    <string name="about_source">Obre la pàgina del codi font</string>
+    <string name="about_projects">Projectes utilitzats. Toca\'n un per llegir-ne la llicència.</string>
+    <string name="about_website">Lloc web</string>
+    <string name="about_close">Tanca</string>
+    <string name="about_no_browser">Cap aplicació no pot obrir %1$s</string>
+</resources>

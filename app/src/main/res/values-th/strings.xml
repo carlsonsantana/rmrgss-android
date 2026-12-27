@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">แก้ไขปุ่มสัมผัส</string>
+    <string name="editor_hint">ลากปุ่มเพื่อย้าย\nแตะเพื่อเปลี่ยนแป้นหรือนำปุ่มออก</string>
+    <string name="editor_add">เพิ่ม</string>
+    <string name="editor_reset">รีเซ็ต</string>
+    <string name="editor_done">เสร็จสิ้น</string>
+    <string name="editor_settings_title">ปุ่มการตั้งค่า</string>
+    <string name="editor_settings_message">ปุ่มนี้ใช้เปิดตัวแก้ไข จึงนำออกไม่ได้ ลากเพื่อย้าย</string>
+    <string name="editor_dpad_title">ปุ่มทิศทาง</string>
+    <string name="editor_remove">นำออก</string>
+    <string name="editor_change_key">เปลี่ยนแป้น…</string>
+    <string name="editor_button_title">"ปุ่ม %1$s  →  %2$s"</string>
+    <string name="editor_button_name">ปุ่ม %1$s</string>
+    <string name="editor_key_title">แป้นสำหรับปุ่ม %1$s</string>
+    <string name="editor_key_default">ค่าเริ่มต้น (%1$s)</string>
+    <string name="key_space">เว้นวรรค</string>
+    <string name="key_left">%1$s (ซ้าย)</string>
+    <string name="key_right">%1$s (ขวา)</string>
+    <string name="editor_add_title">เพิ่มปุ่ม</string>
+    <string name="editor_add_none">ทุกปุ่มอยู่บนหน้าจอแล้ว แต่ละปุ่มเพิ่มได้เพียงครั้งเดียว</string>
+    <string name="editor_reset_title">รีเซ็ต</string>
+    <string name="editor_reset_layout">เลย์เอาต์เริ่มต้น (ปุ่มและตำแหน่งเริ่มต้น)</string>
+    <string name="editor_reset_keys">แป้นเริ่มต้น</string>
+    <string name="about_title">เกี่ยวกับและสัญญาอนุญาต</string>
+    <string name="about_shortcut">สัญญาอนุญาต</string>
+    <string name="about_source">เปิดหน้าซอร์สโค้ด</string>
+    <string name="about_projects">โปรเจ็กต์ที่ใช้ แตะเพื่ออ่านสัญญาอนุญาต</string>
+    <string name="about_website">เว็บไซต์</string>
+    <string name="about_close">ปิด</string>
+    <string name="about_no_browser">ไม่มีแอปที่เปิด %1$s ได้</string>
+</resources>

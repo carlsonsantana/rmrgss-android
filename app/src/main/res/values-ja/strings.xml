@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">タッチ操作の編集</string>
+    <string name="editor_hint">ボタンをドラッグすると移動できます。\nタップするとキーの変更や削除ができます。</string>
+    <string name="editor_add">追加</string>
+    <string name="editor_reset">リセット</string>
+    <string name="editor_done">完了</string>
+    <string name="editor_settings_title">設定ボタン</string>
+    <string name="editor_settings_message">このボタンはエディターを開くため、削除できません。ドラッグすると移動できます。</string>
+    <string name="editor_dpad_title">方向パッド</string>
+    <string name="editor_remove">削除</string>
+    <string name="editor_change_key">キーを変更…</string>
+    <string name="editor_button_title">"ボタン %1$s  →  %2$s"</string>
+    <string name="editor_button_name">ボタン %1$s</string>
+    <string name="editor_key_title">ボタン %1$s のキー</string>
+    <string name="editor_key_default">デフォルト（%1$s）</string>
+    <string name="key_space">スペース</string>
+    <string name="key_left">%1$s（左）</string>
+    <string name="key_right">%1$s（右）</string>
+    <string name="editor_add_title">ボタンを追加</string>
+    <string name="editor_add_none">すべてのボタンがすでに画面にあります。各ボタンは 1 つだけ追加できます。</string>
+    <string name="editor_reset_title">リセット</string>
+    <string name="editor_reset_layout">デフォルトの配置（ボタンと位置）</string>
+    <string name="editor_reset_keys">デフォルトのキー</string>
+    <string name="about_title">アプリ情報とライセンス</string>
+    <string name="about_shortcut">ライセンス</string>
+    <string name="about_source">ソースコードのページを開く</string>
+    <string name="about_projects">使用しているプロジェクト。タップするとライセンスを表示します。</string>
+    <string name="about_website">ウェブサイト</string>
+    <string name="about_close">閉じる</string>
+    <string name="about_no_browser">%1$s を開けるアプリがありません</string>
+</resources>

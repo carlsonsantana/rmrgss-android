@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">編輯觸控按鍵</string>
+    <string name="editor_hint">拖曳按鈕即可移動。\n輕觸可變更按鍵或移除按鈕。</string>
+    <string name="editor_add">新增</string>
+    <string name="editor_reset">重設</string>
+    <string name="editor_done">完成</string>
+    <string name="editor_settings_title">設定按鈕</string>
+    <string name="editor_settings_message">此按鈕用來開啟編輯器，因此無法移除。拖曳即可移動。</string>
+    <string name="editor_dpad_title">方向鍵</string>
+    <string name="editor_remove">移除</string>
+    <string name="editor_change_key">變更按鍵…</string>
+    <string name="editor_button_title">"按鈕 %1$s  →  %2$s"</string>
+    <string name="editor_button_name">按鈕 %1$s</string>
+    <string name="editor_key_title">按鈕 %1$s 的按鍵</string>
+    <string name="editor_key_default">預設（%1$s）</string>
+    <string name="key_space">空白鍵</string>
+    <string name="key_left">%1$s（左）</string>
+    <string name="key_right">%1$s（右）</string>
+    <string name="editor_add_title">新增按鈕</string>
+    <string name="editor_add_none">所有按鈕都已在螢幕上。每個按鈕只能新增一次。</string>
+    <string name="editor_reset_title">重設</string>
+    <string name="editor_reset_layout">預設配置（預設按鈕和位置）</string>
+    <string name="editor_reset_keys">預設按鍵</string>
+    <string name="about_title">關於與授權</string>
+    <string name="about_shortcut">授權</string>
+    <string name="about_source">開啟原始碼頁面</string>
+    <string name="about_projects">使用的專案。輕觸專案即可閱讀其授權條款。</string>
+    <string name="about_website">網站</string>
+    <string name="about_close">關閉</string>
+    <string name="about_no_browser">沒有應用程式可以開啟 %1$s</string>
+</resources>

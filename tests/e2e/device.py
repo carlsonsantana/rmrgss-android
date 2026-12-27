@@ -23,6 +23,9 @@ KEYPRESS = os.path.join(ROOT, "tools", "keypress.sh")
 # The emulator's screen; tests that need another shape set it and restore this one.
 SCREEN_SIZE = "1080x1920"
 
+# The language the tests expect; test_languages.py changes it and restores this one.
+LANGUAGE = "en-US"
+
 # The touch pad's default layout: TouchGamepadView.layoutControls (ADR 0017, 0022, 0023), in
 # units (a fifth of the screen's short side). Change these with it. The AVD has no cutout.
 FACE_POS = {"A": (1.80, 0.40), "B": (1.08, 0.40), "C": (0.36, 0.40),
@@ -163,6 +166,37 @@ def screen_size():
     if rotation() in ("ROTATION_90", "ROTATION_270"):
         w, h = h, w
     return w, h
+
+
+_locale_tool = False
+
+
+def set_language(tag):
+    """Changes Android's language (e.g. "pt-BR") while everything keeps running; True if done.
+    Tests that use it must go back to LANGUAGE: the others look for English texts."""
+    global _locale_tool
+    if not _locale_tool:
+        _push_locale_tool()
+        _locale_tool = True
+    shell("CLASSPATH=/data/local/tmp/set-locale.jar app_process / SetLocale " + tag)
+    done = wait_until(10, lambda: shell("settings get system system_locales").strip() == tag,
+                      interval=0.5)
+    time.sleep(1)   # the apps get the new configuration
+    return done
+
+
+def _push_locale_tool():
+    """Compiles SetLocale.java and copies it to the emulator."""
+    android = os.path.join(ANDROID_HOME, "platforms", "android-36", "android.jar")
+    d8 = os.path.join(ANDROID_HOME, "build-tools", "36.0.0", "lib", "d8.jar")
+    classes = os.path.join(OUT, "set-locale")
+    jar = os.path.join(OUT, "set-locale.jar")
+    os.makedirs(classes, exist_ok=True)
+    subprocess.run(["javac", "--release", "11", "-cp", android, "-d", classes,
+                    os.path.join(ROOT, "tests", "e2e", "SetLocale.java")], check=True)
+    subprocess.run(["java", "-cp", d8, "com.android.tools.r8.D8", "--min-api", "30", "--lib", android,
+                    "--output", jar, os.path.join(classes, "SetLocale.class")], check=True)
+    adb("push", jar, "/data/local/tmp/set-locale.jar")
 
 
 def focus():

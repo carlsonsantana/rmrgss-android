@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">编辑触摸按键</string>
+    <string name="editor_hint">拖动按钮可移动位置。\n点按可更改按键或移除按钮。</string>
+    <string name="editor_add">添加</string>
+    <string name="editor_reset">重置</string>
+    <string name="editor_done">完成</string>
+    <string name="editor_settings_title">设置按钮</string>
+    <string name="editor_settings_message">此按钮用于打开编辑器，因此无法移除。拖动可移动位置。</string>
+    <string name="editor_dpad_title">方向键</string>
+    <string name="editor_remove">移除</string>
+    <string name="editor_change_key">更改按键…</string>
+    <string name="editor_button_title">"按钮 %1$s  →  %2$s"</string>
+    <string name="editor_button_name">按钮 %1$s</string>
+    <string name="editor_key_title">按钮 %1$s 的按键</string>
+    <string name="editor_key_default">默认（%1$s）</string>
+    <string name="key_space">空格</string>
+    <string name="key_left">%1$s（左）</string>
+    <string name="key_right">%1$s（右）</string>
+    <string name="editor_add_title">添加按钮</string>
+    <string name="editor_add_none">所有按钮都已在屏幕上。每个按钮只能添加一次。</string>
+    <string name="editor_reset_title">重置</string>
+    <string name="editor_reset_layout">默认布局（默认按钮和位置）</string>
+    <string name="editor_reset_keys">默认按键</string>
+    <string name="about_title">关于和许可证</string>
+    <string name="about_shortcut">许可证</string>
+    <string name="about_source">打开源代码页面</string>
+    <string name="about_projects">使用的项目。点按项目可阅读其许可证。</string>
+    <string name="about_website">网站</string>
+    <string name="about_close">关闭</string>
+    <string name="about_no_browser">没有应用可以打开 %1$s</string>
+</resources>

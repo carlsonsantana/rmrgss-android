@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">Επεξεργασία κουμπιών αφής</string>
+    <string name="editor_hint">Σύρετε ένα κουμπί για να το μετακινήσετε.\nΠατήστε το για να αλλάξετε το πλήκτρο του ή να το αφαιρέσετε.</string>
+    <string name="editor_add">Προσθήκη</string>
+    <string name="editor_reset">Επαναφορά</string>
+    <string name="editor_done">Τέλος</string>
+    <string name="editor_settings_title">Κουμπί ρυθμίσεων</string>
+    <string name="editor_settings_message">Αυτό το κουμπί ανοίγει τον επεξεργαστή, γι\' αυτό δεν μπορεί να αφαιρεθεί. Σύρετέ το για να το μετακινήσετε.</string>
+    <string name="editor_dpad_title">Σταυρός κατεύθυνσης</string>
+    <string name="editor_remove">Αφαίρεση</string>
+    <string name="editor_change_key">Αλλαγή πλήκτρου…</string>
+    <string name="editor_button_title">"Κουμπί %1$s  →  %2$s"</string>
+    <string name="editor_button_name">Κουμπί %1$s</string>
+    <string name="editor_key_title">Πλήκτρο για το κουμπί %1$s</string>
+    <string name="editor_key_default">Αρχικό (%1$s)</string>
+    <string name="key_space">Διάστημα</string>
+    <string name="key_left">%1$s (αριστερό)</string>
+    <string name="key_right">%1$s (δεξί)</string>
+    <string name="editor_add_title">Προσθήκη κουμπιού</string>
+    <string name="editor_add_none">Όλα τα κουμπιά είναι ήδη στην οθόνη. Κάθε κουμπί μπορεί να προστεθεί μόνο μία φορά.</string>
+    <string name="editor_reset_title">Επαναφορά</string>
+    <string name="editor_reset_layout">Προεπιλεγμένη διάταξη (κουμπιά και θέσεις)</string>
+    <string name="editor_reset_keys">Προεπιλεγμένα πλήκτρα</string>
+    <string name="about_title">Πληροφορίες και άδειες</string>
+    <string name="about_shortcut">Άδειες</string>
+    <string name="about_source">Άνοιγμα σελίδας πηγαίου κώδικα</string>
+    <string name="about_projects">Έργα που χρησιμοποιούνται. Πατήστε ένα για να διαβάσετε την άδειά του.</string>
+    <string name="about_website">Ιστότοπος</string>
+    <string name="about_close">Κλείσιμο</string>
+    <string name="about_no_browser">Καμία εφαρμογή δεν μπορεί να ανοίξει το %1$s</string>
+</resources>

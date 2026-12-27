@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">Modificar le controlos tactile</string>
+    <string name="editor_hint">Trahe un button pro displaciar lo.\nTocca lo pro cambiar su clave o remover lo.</string>
+    <string name="editor_add">Adder</string>
+    <string name="editor_reset">Restaurar</string>
+    <string name="editor_done">Finite</string>
+    <string name="editor_settings_title">Button de configuration</string>
+    <string name="editor_settings_message">Iste button aperi le editor, dunque illo non pote esser removite. Trahe lo pro displaciar lo.</string>
+    <string name="editor_dpad_title">Cruce directional</string>
+    <string name="editor_remove">Remover</string>
+    <string name="editor_change_key">Cambiar clave…</string>
+    <string name="editor_button_title">"Button %1$s  →  %2$s"</string>
+    <string name="editor_button_name">Button %1$s</string>
+    <string name="editor_key_title">Clave del button %1$s</string>
+    <string name="editor_key_default">Predefinite (%1$s)</string>
+    <string name="key_space">Spatio</string>
+    <string name="key_left">%1$s (sinistra)</string>
+    <string name="key_right">%1$s (dextra)</string>
+    <string name="editor_add_title">Adder un button</string>
+    <string name="editor_add_none">Tote le buttones es jam sur le schermo. Cata button pote esser addite solmente un vice.</string>
+    <string name="editor_reset_title">Restaurar</string>
+    <string name="editor_reset_layout">Disposition predefinite (buttones e placias predefinite)</string>
+    <string name="editor_reset_keys">Claves predefinite</string>
+    <string name="about_title">A proposito e licentias</string>
+    <string name="about_shortcut">Licentias</string>
+    <string name="about_source">Aperir le pagina del codice fonte</string>
+    <string name="about_projects">Projectos usate. Tocca un pro leger su licentia.</string>
+    <string name="about_website">Sito web</string>
+    <string name="about_close">Clauder</string>
+    <string name="about_no_browser">Nulle application pote aperir %1$s</string>
+</resources>

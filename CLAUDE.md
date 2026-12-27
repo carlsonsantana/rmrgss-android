@@ -48,6 +48,7 @@ app/
   build.gradle
   lint.xml                              # Android Lint exceptions, each with its reason (ADR 0042)
   src/main/AndroidManifest.xml
+  src/main/res/values/strings.xml       # the app's own text (English); values-<language>/ = 26 translations (ADR 0053)
   src/main/res/mipmap-*/ic_launcher.png # placeholder launcher icon, 5 PNG sizes (ADR 0042)
   src/main/java/.../GameActivity.java   # thin, extends SDL's SDLActivity (ADR 0007)
   src/main/java/.../GameInstaller.java  # .rb files + empty folders -> filesDir, keeps saves (ADR 0016, 0048)
@@ -81,6 +82,7 @@ tools/keypress.sh                       # held key presses on the emulator (root
 tests/preload/test_game_files.rb        # host unit tests of game_files.rb (ADR 0048)
 tests/e2e/test_*.py                     # e2e tests on the emulator, one module per area (ADR 0045, 0046)
 tests/e2e/device.py, fixture.py, base.py  # adb + pad layout + uiautomator; builds the APKs; fresh-fixture TestCase
+tests/e2e/SetLocale.java                # changes the emulator's language (device.set_language)
 tests/e2e/fixture/                      # probe game: scripts/*.rb + self-made media/
 tests/e2e/make-fixture.rb, make_media.py  # fixture variants base|update|rgssad -> build/e2e/; regenerate media/
 app/debug.keystore                      # pinned debug signing key (ADR 0015)
@@ -181,6 +183,10 @@ $ANDROID_HOME/emulator/emulator -avd rpgtest -no-window -no-audio &   # -no-wind
 - **About & licenses (ADR 0052)**: a new dependency (or code embedded in one) needs an entry in `licenses.json` and
   README Credits. `syncLicenses` packs the files it names and fails the build if one is missing. `AboutActivity`
   must keep its own `taskAffinity`: Android opens icon shortcuts with `CLEAR_TASK`, which would end the game.
+- **Translations (ADR 0053)**: UI text goes in `res/values/strings.xml`, never in Java, then in the 26 `values-<language>/`
+  files (`in` = Indonesian, `pt` = European Portuguese, `b+zh+Hant` = Traditional Chinese). Lint doesn't report a missing
+  translation (it shows in English). Legal text and `licenses.json` stay in English. `GameActivity` isn't recreated when
+  the language changes: read strings when they are shown, don't keep them. Tests that change the language must restore it.
 - **The player can remap buttons and move/remove/add controls** via the gear (ADR 0022), saved in
   SharedPreferences `touch_pad`. Those coordinates assume the defaults: if taps miss, open the
   gear → Reset, or `pm clear` (also wipes `files/`, i.e. saves). The editor pauses SDL itself;

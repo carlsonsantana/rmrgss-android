@@ -14,6 +14,8 @@ RGSS (the Ruby game runtime of RPG Maker), cross-compiled from upstream with the
   add or remove controls (gear button). A physical keyboard or controller also works.
 - **About & licenses screen** (gear button, or long press on the app's icon): notices, source code link and
   the license of every project used, readable offline.
+- **The app's own screens in 27 languages** (the gear's editor, the About screen), following Android's language.
+  The game's text stays as its authors wrote it.
 - **Portrait and landscape**, always fullscreen. In landscape the pad moves to the side bars.
 - **MIDI music** via FluidSynth and the GeneralUser GS SoundFont.
 - **Stock RPG Maker XP, VX and VX Ace features**, with the game's files never modified. mkxp-z's
@@ -114,10 +116,21 @@ use `make -C app/jni ABI=x86_64` and `./gradlew assembleDebug -Prpg.abis=x86_64`
 With the `rpgtest` emulator (or another x86_64 emulator at 1080×1920) running,
 `python3 -I -m unittest discover -v tests/e2e` builds a small self-made probe game and your game, installs each one and checks
 that they work: Ruby, image, audio and movie formats, file names, RGSSAD archives, fonts, saves,
-keyboard and touch input, the touch-control editor, rotation and screen shapes, updates,
+keyboard and touch input, the touch-control editor, the app's languages, rotation and screen shapes, updates,
 leaving and coming back, and speed (with loose limits; the numbers go to `build/e2e/performance.json`). It uninstalls the app first, so the app's data on that emulator is lost.
 
 The reasons behind each design choice are in [`docs/adr/`](docs/adr/).
+
+## Translations
+
+The app's own text is in [`app/src/main/res/values/strings.xml`](app/src/main/res/values/strings.xml) (English), with
+one `values-<language>/strings.xml` per translation: Arabic, Belarusian, Catalan, Chinese (Simplified and
+Traditional), Czech, Dutch, French, German, Greek, Hungarian, Indonesian (`in`), Interlingua, Italian, Japanese,
+Korean, Lithuanian, Malay, Polish, Portuguese (European and Brazilian), Russian, Spanish, Thai, Turkish and Ukrainian.
+
+**Claude (an AI) wrote the translations, and native speakers haven't reviewed them yet.** Corrections are welcome: edit
+the language's file. For a new language, copy the English file to a new folder and leave out the strings marked
+`translatable="false"`. A string without a translation shows in English (ADR 0053).
 
 ## Credits
 

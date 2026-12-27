@@ -52,30 +52,28 @@ final class GamepadEditor implements TouchGamepadView.Listener {
     private final GamepadConfig config;
     /** Pauses and resumes the game. */
     private final Host host;
-    /** The Add / Reset / Done panel, shown while editing. */
-    private final View panel;
+    /** The layout above the SDL surface: shows the panel. */
+    private final FrameLayout overlay;
+    /** The Add / Reset / Done panel, while editing. */
+    private View panel;
 
     /**
-     * Builds the editor, closed, and adds its panel to the overlay.
+     * Builds the editor, closed.
      *
      * @param act the game's activity
-     * @param overlay the layout above the SDL surface
+     * @param layout the layout above the SDL surface
      * @param padView the touch pad to edit
      * @param cfg the pad's saved setup
      * @param editorHost pauses and resumes the game
      */
-    GamepadEditor(final Activity act, final FrameLayout overlay,
+    GamepadEditor(final Activity act, final FrameLayout layout,
             final TouchGamepadView padView, final GamepadConfig cfg,
             final Host editorHost) {
         this.activity = act;
         this.pad = padView;
         this.config = cfg;
         this.host = editorHost;
-        panel = buildPanel();
-        panel.setVisibility(View.GONE);
-        overlay.addView(panel, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        this.overlay = layout;
         pad.setListener(this);
     }
 
@@ -94,7 +92,11 @@ final class GamepadEditor implements TouchGamepadView.Listener {
             return;
         }
         pad.setEditing(true);
-        panel.setVisibility(View.VISIBLE);
+        // Built each time: the language may have changed since (ADR 0053).
+        panel = buildPanel();
+        overlay.addView(panel, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         host.onEditorOpened();
     }
 
@@ -104,7 +106,7 @@ final class GamepadEditor implements TouchGamepadView.Listener {
             return;
         }
         pad.setEditing(false);
-        panel.setVisibility(View.GONE);
+        overlay.removeView(panel);
         host.onEditorClosed();
     }
 
@@ -135,7 +137,8 @@ final class GamepadEditor implements TouchGamepadView.Listener {
             return;
         }
         String title = activity.getString(R.string.editor_button_title,
-                control.label(), GamepadConfig.keyName(config.key(control)));
+                control.label(), GamepadConfig.keyName(
+                        activity.getResources(), config.key(control)));
         dialog().setTitle(title)
                 .setItems(new String[] {
                     activity.getString(R.string.editor_change_key),
@@ -169,7 +172,8 @@ final class GamepadEditor implements TouchGamepadView.Listener {
         int def = config.defaultKey(button);
         dialog().setTitle(activity.getString(R.string.editor_key_title,
                         button.label()))
-                .setSingleChoiceItems(GamepadConfig.keyChoiceNames(), current,
+                .setSingleChoiceItems(GamepadConfig.keyChoiceNames(
+                        activity.getResources()), current,
                         (d, which) -> {
                     config.setKey(button, GamepadConfig.KEY_CHOICES[which]);
                     pad.invalidate();
@@ -177,7 +181,8 @@ final class GamepadEditor implements TouchGamepadView.Listener {
                 })
                 .setNeutralButton(activity.getString(
                         R.string.editor_key_default,
-                        GamepadConfig.keyName(def)), (d, w) -> {
+                        GamepadConfig.keyName(activity.getResources(),
+                                def)), (d, w) -> {
                     config.setKey(button, def);
                     pad.invalidate();
                 })
@@ -207,7 +212,7 @@ final class GamepadEditor implements TouchGamepadView.Listener {
             names.add(control.isButton()
                     ? activity.getString(R.string.editor_button_name,
                             control.label())
-                    : control.label());
+                    : activity.getString(R.string.editor_dpad_title));
         }
         if (missing.isEmpty()) {
             dialog().setTitle(R.string.editor_add_title)
@@ -289,6 +294,8 @@ final class GamepadEditor implements TouchGamepadView.Listener {
 
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
+        // The row is as wide as the panel, which long translations widen.
+        row.setGravity(Gravity.CENTER_HORIZONTAL);
         row.addView(button(R.string.editor_add, v -> add()));
         row.addView(button(R.string.editor_reset, v -> reset()));
         row.addView(button(R.string.editor_done, v -> close()));

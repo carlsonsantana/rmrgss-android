@@ -16,7 +16,8 @@
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="true"
-        android:hardwareAccelerated="true">
+        android:hardwareAccelerated="true"
+        android:supportsRtl="true">
 
         <!-- Extends SDL's SDLActivity (ADR 0007). Attributes follow SDL's android-project template. -->
         <activity

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">Touch-Steuerung bearbeiten</string>
+    <string name="editor_hint">Taste ziehen, um sie zu verschieben.\nAntippen, um die Belegung zu ändern oder sie zu entfernen.</string>
+    <string name="editor_add">Neu</string>
+    <string name="editor_reset">Zurücksetzen</string>
+    <string name="editor_done">Fertig</string>
+    <string name="editor_settings_title">Einstellungstaste</string>
+    <string name="editor_settings_message">Diese Taste öffnet den Editor und kann deshalb nicht entfernt werden. Zum Verschieben ziehen.</string>
+    <string name="editor_dpad_title">Steuerkreuz</string>
+    <string name="editor_remove">Entfernen</string>
+    <string name="editor_change_key">Belegung ändern…</string>
+    <string name="editor_button_title">"Taste %1$s  →  %2$s"</string>
+    <string name="editor_button_name">Taste %1$s</string>
+    <string name="editor_key_title">Belegung für Taste %1$s</string>
+    <string name="editor_key_default">Standard (%1$s)</string>
+    <string name="key_space">Leertaste</string>
+    <string name="key_left">%1$s (links)</string>
+    <string name="key_right">%1$s (rechts)</string>
+    <string name="editor_add_title">Taste hinzufügen</string>
+    <string name="editor_add_none">Alle Tasten sind bereits auf dem Bildschirm. Jede Taste kann nur einmal hinzugefügt werden.</string>
+    <string name="editor_reset_title">Zurücksetzen</string>
+    <string name="editor_reset_layout">Standardlayout (Standardtasten und -positionen)</string>
+    <string name="editor_reset_keys">Standardbelegung</string>
+    <string name="about_title">Info und Lizenzen</string>
+    <string name="about_shortcut">Lizenzen</string>
+    <string name="about_source">Quellcode-Seite öffnen</string>
+    <string name="about_projects">Verwendete Projekte. Zum Lesen der Lizenz antippen.</string>
+    <string name="about_website">Website</string>
+    <string name="about_close">Schließen</string>
+    <string name="about_no_browser">Keine App kann %1$s öffnen</string>
+</resources>

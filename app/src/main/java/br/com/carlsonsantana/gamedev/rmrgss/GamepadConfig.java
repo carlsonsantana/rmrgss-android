@@ -2,6 +2,7 @@ package br.com.carlsonsantana.gamedev.rmrgss;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Resources;
 import android.graphics.PointF;
 import android.view.KeyEvent;
 
@@ -39,7 +40,10 @@ final class GamepadConfig {
     /** The last function key offered. */
     private static final int LAST_F_KEY = 11;
 
-    /** Display name of each key in {@link #KEY_CHOICES}. */
+    /**
+     * The name printed on each key in {@link #KEY_CHOICES}, the same in every
+     * language (ADR 0053).
+     */
     private static final String[] KEY_NAMES;
     static {
         List<Integer> codes = new ArrayList<>();
@@ -54,9 +58,8 @@ final class GamepadConfig {
             KeyEvent.KEYCODE_PAGE_UP, KeyEvent.KEYCODE_PAGE_DOWN,
         };
         String[] specialNames = {
-            "Enter", "Space", "Esc", "Shift (left)", "Shift (right)",
-            "Ctrl (left)", "Ctrl (right)", "Alt (left)", "Alt (right)", "Tab",
-            "Backspace", "Page Up", "Page Down",
+            "Enter", "Space", "Esc", "Shift", "Shift", "Ctrl", "Ctrl", "Alt",
+            "Alt", "Tab", "Backspace", "Page Up", "Page Down",
         };
         for (int i = 0; i < specials.length; i++) {
             codes.add(specials[i]);
@@ -117,10 +120,34 @@ final class GamepadConfig {
     /**
      * The display name of a key.
      *
+     * @param res the app's resources
      * @param keyCode the Android keycode
      * @return its name in the key picker, else Android's name for it
      */
-    static String keyName(final int keyCode) {
+    static String keyName(final Resources res, final int keyCode) {
+        String name = shortKeyName(res, keyCode);
+        return switch (keyCode) {
+            case KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_CTRL_LEFT,
+                    KeyEvent.KEYCODE_ALT_LEFT ->
+                    res.getString(R.string.key_left, name);
+            case KeyEvent.KEYCODE_SHIFT_RIGHT, KeyEvent.KEYCODE_CTRL_RIGHT,
+                    KeyEvent.KEYCODE_ALT_RIGHT ->
+                    res.getString(R.string.key_right, name);
+            default -> name;
+        };
+    }
+
+    /**
+     * Short form for drawing on a button.
+     *
+     * @param res the app's resources
+     * @param keyCode the Android keycode
+     * @return the key's name without its side (left or right)
+     */
+    static String shortKeyName(final Resources res, final int keyCode) {
+        if (keyCode == KeyEvent.KEYCODE_SPACE) {
+            return res.getString(R.string.key_space);
+        }
         for (int i = 0; i < KEY_CHOICES.length; i++) {
             if (KEY_CHOICES[i] == keyCode) {
                 return KEY_NAMES[i];
@@ -130,24 +157,17 @@ final class GamepadConfig {
     }
 
     /**
-     * Short form for drawing on a button.
-     *
-     * @param keyCode the Android keycode
-     * @return the key's name without its "(left)" / "(right)" part
-     */
-    static String shortKeyName(final int keyCode) {
-        String name = keyName(keyCode);
-        int paren = name.indexOf(" (");
-        return paren > 0 ? name.substring(0, paren) : name;
-    }
-
-    /**
      * The key picker's entries.
      *
+     * @param res the app's resources
      * @return the names of {@link #KEY_CHOICES}, in the same order
      */
-    static String[] keyChoiceNames() {
-        return KEY_NAMES.clone();
+    static String[] keyChoiceNames(final Resources res) {
+        String[] names = new String[KEY_CHOICES.length];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = keyName(res, KEY_CHOICES[i]);
+        }
+        return names;
     }
 
     /**

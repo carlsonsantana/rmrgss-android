@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">Dokunmatik tuşları düzenle</string>
+    <string name="editor_hint">Taşımak için bir düğmeyi sürükleyin.\nTuşunu değiştirmek veya kaldırmak için dokunun.</string>
+    <string name="editor_add">Ekle</string>
+    <string name="editor_reset">Sıfırla</string>
+    <string name="editor_done">Bitti</string>
+    <string name="editor_settings_title">Ayarlar düğmesi</string>
+    <string name="editor_settings_message">Bu düğme düzenleyiciyi açtığı için kaldırılamaz. Taşımak için sürükleyin.</string>
+    <string name="editor_dpad_title">Yön tuşları</string>
+    <string name="editor_remove">Kaldır</string>
+    <string name="editor_change_key">Tuşu değiştir…</string>
+    <string name="editor_button_title">"%1$s düğmesi  →  %2$s"</string>
+    <string name="editor_button_name">%1$s düğmesi</string>
+    <string name="editor_key_title">%1$s düğmesinin tuşu</string>
+    <string name="editor_key_default">Varsayılan (%1$s)</string>
+    <string name="key_space">Boşluk</string>
+    <string name="key_left">%1$s (sol)</string>
+    <string name="key_right">%1$s (sağ)</string>
+    <string name="editor_add_title">Düğme ekle</string>
+    <string name="editor_add_none">Tüm düğmeler zaten ekranda. Her düğme yalnızca bir kez eklenebilir.</string>
+    <string name="editor_reset_title">Sıfırla</string>
+    <string name="editor_reset_layout">Varsayılan düzen (varsayılan düğmeler ve yerler)</string>
+    <string name="editor_reset_keys">Varsayılan tuşlar</string>
+    <string name="about_title">Hakkında ve lisanslar</string>
+    <string name="about_shortcut">Lisanslar</string>
+    <string name="about_source">Kaynak kodu sayfasını aç</string>
+    <string name="about_projects">Kullanılan projeler. Lisansını okumak için birine dokunun.</string>
+    <string name="about_website">Web sitesi</string>
+    <string name="about_close">Kapat</string>
+    <string name="about_no_browser">%1$s adresini açabilecek uygulama yok</string>
+</resources>

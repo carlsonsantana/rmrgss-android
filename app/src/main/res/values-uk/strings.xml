@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">Налаштування сенсорних кнопок</string>
+    <string name="editor_hint">Перетягніть кнопку, щоб перемістити її.\nТоркніться, щоб змінити клавішу або прибрати кнопку.</string>
+    <string name="editor_add">Додати</string>
+    <string name="editor_reset">Скинути</string>
+    <string name="editor_done">Готово</string>
+    <string name="editor_settings_title">Кнопка налаштувань</string>
+    <string name="editor_settings_message">Ця кнопка відкриває редактор, тому її не можна прибрати. Перетягніть її, щоб перемістити.</string>
+    <string name="editor_dpad_title">Хрестовина</string>
+    <string name="editor_remove">Прибрати</string>
+    <string name="editor_change_key">Змінити клавішу…</string>
+    <string name="editor_button_title">"Кнопка %1$s  →  %2$s"</string>
+    <string name="editor_button_name">Кнопка %1$s</string>
+    <string name="editor_key_title">Клавіша для кнопки %1$s</string>
+    <string name="editor_key_default">Типово (%1$s)</string>
+    <string name="key_space">Пробіл</string>
+    <string name="key_left">%1$s (лівий)</string>
+    <string name="key_right">%1$s (правий)</string>
+    <string name="editor_add_title">Додати кнопку</string>
+    <string name="editor_add_none">Усі кнопки вже на екрані. Кожну кнопку можна додати лише один раз.</string>
+    <string name="editor_reset_title">Скинути</string>
+    <string name="editor_reset_layout">Типове розташування (кнопки й місця)</string>
+    <string name="editor_reset_keys">Типові клавіші</string>
+    <string name="about_title">Про застосунок і ліцензії</string>
+    <string name="about_shortcut">Ліцензії</string>
+    <string name="about_source">Відкрити сторінку вихідного коду</string>
+    <string name="about_projects">Використані проєкти. Торкніться проєкту, щоб прочитати його ліцензію.</string>
+    <string name="about_website">Вебсайт</string>
+    <string name="about_close">Закрити</string>
+    <string name="about_no_browser">Немає застосунку, який може відкрити %1$s</string>
+</resources>

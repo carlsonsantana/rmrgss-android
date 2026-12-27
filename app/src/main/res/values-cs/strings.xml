@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">Upravit dotykové ovládání</string>
+    <string name="editor_hint">Tlačítko přesunete tažením.\nKlepnutím změníte jeho klávesu nebo ho odeberete.</string>
+    <string name="editor_add">Přidat</string>
+    <string name="editor_reset">Obnovit</string>
+    <string name="editor_done">Hotovo</string>
+    <string name="editor_settings_title">Tlačítko nastavení</string>
+    <string name="editor_settings_message">Toto tlačítko otevírá editor, takže ho nelze odebrat. Přesunete ho tažením.</string>
+    <string name="editor_dpad_title">Směrový kříž</string>
+    <string name="editor_remove">Odebrat</string>
+    <string name="editor_change_key">Změnit klávesu…</string>
+    <string name="editor_button_title">"Tlačítko %1$s  →  %2$s"</string>
+    <string name="editor_button_name">Tlačítko %1$s</string>
+    <string name="editor_key_title">Klávesa pro tlačítko %1$s</string>
+    <string name="editor_key_default">Výchozí (%1$s)</string>
+    <string name="key_space">Mezerník</string>
+    <string name="key_left">%1$s (levý)</string>
+    <string name="key_right">%1$s (pravý)</string>
+    <string name="editor_add_title">Přidat tlačítko</string>
+    <string name="editor_add_none">Všechna tlačítka už jsou na obrazovce. Každé tlačítko lze přidat jen jednou.</string>
+    <string name="editor_reset_title">Obnovit</string>
+    <string name="editor_reset_layout">Výchozí rozložení (výchozí tlačítka a místa)</string>
+    <string name="editor_reset_keys">Výchozí klávesy</string>
+    <string name="about_title">O aplikaci a licence</string>
+    <string name="about_shortcut">Licence</string>
+    <string name="about_source">Otevřít stránku se zdrojovým kódem</string>
+    <string name="about_projects">Použité projekty. Klepnutím na projekt si přečtete jeho licenci.</string>
+    <string name="about_website">Web</string>
+    <string name="about_close">Zavřít</string>
+    <string name="about_no_browser">Adresu %1$s nemůže otevřít žádná aplikace</string>
+</resources>

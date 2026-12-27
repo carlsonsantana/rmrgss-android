@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">Touchbediening bewerken</string>
+    <string name="editor_hint">Sleep een knop om hem te verplaatsen.\nTik erop om de toets te wijzigen of de knop te verwijderen.</string>
+    <string name="editor_add">Nieuw</string>
+    <string name="editor_reset">Herstellen</string>
+    <string name="editor_done">Klaar</string>
+    <string name="editor_settings_title">Instellingenknop</string>
+    <string name="editor_settings_message">Deze knop opent de editor en kan daarom niet worden verwijderd. Sleep om hem te verplaatsen.</string>
+    <string name="editor_dpad_title">Richtingsknoppen</string>
+    <string name="editor_remove">Verwijderen</string>
+    <string name="editor_change_key">Toets wijzigen…</string>
+    <string name="editor_button_title">"Knop %1$s  →  %2$s"</string>
+    <string name="editor_button_name">Knop %1$s</string>
+    <string name="editor_key_title">Toets voor knop %1$s</string>
+    <string name="editor_key_default">Standaard (%1$s)</string>
+    <string name="key_space">Spatie</string>
+    <string name="key_left">%1$s (links)</string>
+    <string name="key_right">%1$s (rechts)</string>
+    <string name="editor_add_title">Knop toevoegen</string>
+    <string name="editor_add_none">Alle knoppen staan al op het scherm. Elke knop kan maar één keer worden toegevoegd.</string>
+    <string name="editor_reset_title">Herstellen</string>
+    <string name="editor_reset_layout">Standaardindeling (standaardknoppen en -plaatsen)</string>
+    <string name="editor_reset_keys">Standaardtoetsen</string>
+    <string name="about_title">Over en licenties</string>
+    <string name="about_shortcut">Licenties</string>
+    <string name="about_source">Broncodepagina openen</string>
+    <string name="about_projects">Gebruikte projecten. Tik op een project om de licentie te lezen.</string>
+    <string name="about_website">Website</string>
+    <string name="about_close">Sluiten</string>
+    <string name="about_no_browser">Geen enkele app kan %1$s openen</string>
+</resources>

@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The app's own text, in English: the default for every language without a translation in
+     values-<language>/ (ADR 0053). Legal text stays in English on purpose. -->
 <resources>
-    <string name="app_name">RM RGSS</string>
+    <string name="app_name" translatable="false">RM RGSS</string>
 
     <!-- Touch-controls editor (GamepadEditor, ADR 0022) -->
     <string name="editor_title">Edit touch controls</string>
     <string name="editor_hint">Drag a button to move it.\nTap it to change its key or remove it.</string>
+    <!-- These three share a row: keep them short -->
     <string name="editor_add">Add</string>
     <string name="editor_reset">Reset</string>
     <string name="editor_done">Done</string>
@@ -19,8 +22,13 @@
     <string name="editor_button_name">Button %1$s</string>
     <!-- %1$s: button letter -->
     <string name="editor_key_title">Key for button %1$s</string>
-    <!-- %1$s: the button's default key -->
+    <!-- %1$s: the button's default key. Beside Cancel at the bottom of a dialog: keep it short -->
     <string name="editor_key_default">Default (%1$s)</string>
+    <!-- The space bar. Drawn on a small button: keep it short -->
+    <string name="key_space">Space</string>
+    <!-- %1$s: a key that keyboards have twice (Shift, Ctrl, Alt) -->
+    <string name="key_left">%1$s (left)</string>
+    <string name="key_right">%1$s (right)</string>
     <string name="editor_add_title">Add a button</string>
     <string name="editor_add_none">Every button is already on screen. Each button can only be added once.</string>
     <string name="editor_reset_title">Reset</string>
@@ -29,10 +37,11 @@
 
     <!-- About and licenses screen (AboutActivity, ADR 0052) -->
     <string name="about_title">About &amp; licenses</string>
+    <!-- Under the app's icon, after a long press: keep it short -->
     <string name="about_shortcut">Licenses</string>
     <!-- %1$s: the app's name; %2$s: its version -->
-    <string name="about_version">%1$s %2$s</string>
-    <string name="about_notice">This app runs the game with RM RGSS, Copyright © 2026 Carlson Santana Cruz.\n\nRM RGSS is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 or later. It comes with ABSOLUTELY NO WARRANTY.\n\nThe game itself belongs to its authors and has its own terms.\n\nSource code: %1$s</string>
+    <string name="about_version" translatable="false">%1$s %2$s</string>
+    <string name="about_notice" translatable="false">This app runs the game with RM RGSS, Copyright © 2026 Carlson Santana Cruz.\n\nRM RGSS is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 or later. It comes with ABSOLUTELY NO WARRANTY.\n\nThe game itself belongs to its authors and has its own terms.\n\nSource code: %1$s</string>
     <string name="about_source">Open source code page</string>
     <string name="about_projects">Projects used. Tap one to read its license.</string>
     <string name="about_website">Website</string>

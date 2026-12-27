@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">Змяніць сэнсарныя кнопкі</string>
+    <string name="editor_hint">Перацягніце кнопку, каб перамясціць яе.\nНацісніце, каб змяніць клавішу або прыбраць кнопку.</string>
+    <string name="editor_add">Дадаць</string>
+    <string name="editor_reset">Скінуць</string>
+    <string name="editor_done">Гатова</string>
+    <string name="editor_settings_title">Кнопка налад</string>
+    <string name="editor_settings_message">Гэта кнопка адкрывае рэдактар, таму яе нельга прыбраць. Перацягніце, каб перамясціць.</string>
+    <string name="editor_dpad_title">Крыжавіна</string>
+    <string name="editor_remove">Прыбраць</string>
+    <string name="editor_change_key">Змяніць клавішу…</string>
+    <string name="editor_button_title">"Кнопка %1$s  →  %2$s"</string>
+    <string name="editor_button_name">Кнопка %1$s</string>
+    <string name="editor_key_title">Клавіша для кнопкі %1$s</string>
+    <string name="editor_key_default">Тыпова (%1$s)</string>
+    <string name="key_space">Прабел</string>
+    <string name="key_left">%1$s (левы)</string>
+    <string name="key_right">%1$s (правы)</string>
+    <string name="editor_add_title">Дадаць кнопку</string>
+    <string name="editor_add_none">Усе кнопкі ўжо на экране. Кожную кнопку можна дадаць толькі адзін раз.</string>
+    <string name="editor_reset_title">Скінуць</string>
+    <string name="editor_reset_layout">Прадвызначаная раскладка (кнопкі і месцы)</string>
+    <string name="editor_reset_keys">Прадвызначаныя клавішы</string>
+    <string name="about_title">Аб праграме і ліцэнзіі</string>
+    <string name="about_shortcut">Ліцэнзіі</string>
+    <string name="about_source">Адкрыць старонку зыходнага кода</string>
+    <string name="about_projects">Выкарыстаныя праекты. Націсніце на праект, каб прачытаць яго ліцэнзію.</string>
+    <string name="about_website">Вэб-сайт</string>
+    <string name="about_close">Закрыць</string>
+    <string name="about_no_browser">Няма праграмы, якая можа адкрыць %1$s</string>
+</resources>

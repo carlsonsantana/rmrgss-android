@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">Настройка сенсорных кнопок</string>
+    <string name="editor_hint">Перетащите кнопку, чтобы переместить её.\nНажмите, чтобы сменить клавишу или убрать кнопку.</string>
+    <string name="editor_add">Добавить</string>
+    <string name="editor_reset">Сбросить</string>
+    <string name="editor_done">Готово</string>
+    <string name="editor_settings_title">Кнопка настроек</string>
+    <string name="editor_settings_message">Эта кнопка открывает редактор, поэтому её нельзя убрать. Перетащите её, чтобы переместить.</string>
+    <string name="editor_dpad_title">Крестовина</string>
+    <string name="editor_remove">Убрать</string>
+    <string name="editor_change_key">Сменить клавишу…</string>
+    <string name="editor_button_title">"Кнопка %1$s  →  %2$s"</string>
+    <string name="editor_button_name">Кнопка %1$s</string>
+    <string name="editor_key_title">Клавиша для кнопки %1$s</string>
+    <string name="editor_key_default">Стандарт (%1$s)</string>
+    <string name="key_space">Пробел</string>
+    <string name="key_left">%1$s (левый)</string>
+    <string name="key_right">%1$s (правый)</string>
+    <string name="editor_add_title">Добавить кнопку</string>
+    <string name="editor_add_none">Все кнопки уже на экране. Каждую кнопку можно добавить только один раз.</string>
+    <string name="editor_reset_title">Сбросить</string>
+    <string name="editor_reset_layout">Раскладка по умолчанию (кнопки и места)</string>
+    <string name="editor_reset_keys">Клавиши по умолчанию</string>
+    <string name="about_title">О приложении и лицензии</string>
+    <string name="about_shortcut">Лицензии</string>
+    <string name="about_source">Открыть страницу исходного кода</string>
+    <string name="about_projects">Используемые проекты. Нажмите на проект, чтобы прочитать его лицензию.</string>
+    <string name="about_website">Сайт</string>
+    <string name="about_close">Закрыть</string>
+    <string name="about_no_browser">Нет приложения, которое может открыть %1$s</string>
+</resources>

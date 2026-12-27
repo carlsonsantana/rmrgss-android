@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">تعديل أزرار اللمس</string>
+    <string name="editor_hint">اسحب زرًا لتحريكه.\nانقر عليه لتغيير مفتاحه أو إزالته.</string>
+    <string name="editor_add">إضافة</string>
+    <string name="editor_reset">إعادة ضبط</string>
+    <string name="editor_done">تم</string>
+    <string name="editor_settings_title">زر الإعدادات</string>
+    <string name="editor_settings_message">يفتح هذا الزر المحرر، لذا لا يمكن إزالته. اسحبه لتحريكه.</string>
+    <string name="editor_dpad_title">لوحة الاتجاهات</string>
+    <string name="editor_remove">إزالة</string>
+    <string name="editor_change_key">تغيير المفتاح…</string>
+    <string name="editor_button_title">"الزر \u2068%1$s\u2069  ←  \u2068%2$s\u2069"</string>
+    <string name="editor_button_name">الزر \u2068%1$s\u2069</string>
+    <string name="editor_key_title">مفتاح الزر \u2068%1$s\u2069</string>
+    <string name="editor_key_default">الافتراضي (\u2068%1$s\u2069)</string>
+    <string name="key_space">مسافة</string>
+    <string name="key_left">\u2068%1$s\u2069 (يسار)</string>
+    <string name="key_right">\u2068%1$s\u2069 (يمين)</string>
+    <string name="editor_add_title">إضافة زر</string>
+    <string name="editor_add_none">جميع الأزرار ظاهرة على الشاشة. يمكن إضافة كل زر مرة واحدة فقط.</string>
+    <string name="editor_reset_title">إعادة ضبط</string>
+    <string name="editor_reset_layout">التخطيط الافتراضي (الأزرار والأماكن الافتراضية)</string>
+    <string name="editor_reset_keys">المفاتيح الافتراضية</string>
+    <string name="about_title">حول التطبيق والتراخيص</string>
+    <string name="about_shortcut">التراخيص</string>
+    <string name="about_source">فتح صفحة الكود المصدري</string>
+    <string name="about_projects">المشاريع المستخدمة. انقر على أحدها لقراءة ترخيصه.</string>
+    <string name="about_website">الموقع</string>
+    <string name="about_close">إغلاق</string>
+    <string name="about_no_browser">لا يوجد تطبيق يمكنه فتح \u2068%1$s\u2069</string>
+</resources>

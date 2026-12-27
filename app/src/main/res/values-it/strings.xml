@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">Modifica controlli touch</string>
+    <string name="editor_hint">Trascina un pulsante per spostarlo.\nToccalo per cambiarne il tasto o rimuoverlo.</string>
+    <string name="editor_add">Aggiungi</string>
+    <string name="editor_reset">Ripristina</string>
+    <string name="editor_done">Fine</string>
+    <string name="editor_settings_title">Pulsante impostazioni</string>
+    <string name="editor_settings_message">Questo pulsante apre l\'editor, quindi non può essere rimosso. Trascinalo per spostarlo.</string>
+    <string name="editor_dpad_title">Croce direzionale</string>
+    <string name="editor_remove">Rimuovi</string>
+    <string name="editor_change_key">Cambia tasto…</string>
+    <string name="editor_button_title">"Pulsante %1$s  →  %2$s"</string>
+    <string name="editor_button_name">Pulsante %1$s</string>
+    <string name="editor_key_title">Tasto per il pulsante %1$s</string>
+    <string name="editor_key_default">Predefinito (%1$s)</string>
+    <string name="key_space">Spazio</string>
+    <string name="key_left">%1$s (sinistra)</string>
+    <string name="key_right">%1$s (destra)</string>
+    <string name="editor_add_title">Aggiungi un pulsante</string>
+    <string name="editor_add_none">Tutti i pulsanti sono già sullo schermo. Ogni pulsante può essere aggiunto una sola volta.</string>
+    <string name="editor_reset_title">Ripristina</string>
+    <string name="editor_reset_layout">Layout predefinito (pulsanti e posizioni predefiniti)</string>
+    <string name="editor_reset_keys">Tasti predefiniti</string>
+    <string name="about_title">Informazioni e licenze</string>
+    <string name="about_shortcut">Licenze</string>
+    <string name="about_source">Apri la pagina del codice sorgente</string>
+    <string name="about_projects">Progetti utilizzati. Toccane uno per leggere la licenza.</string>
+    <string name="about_website">Sito web</string>
+    <string name="about_close">Chiudi</string>
+    <string name="about_no_browser">Nessuna app può aprire %1$s</string>
+</resources>

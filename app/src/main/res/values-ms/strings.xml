@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">Edit kawalan sentuh</string>
+    <string name="editor_hint">Seret butang untuk mengalihkannya.\nKetik untuk menukar kekuncinya atau mengalih keluar butang itu.</string>
+    <string name="editor_add">Tambah</string>
+    <string name="editor_reset">Tetap semula</string>
+    <string name="editor_done">Selesai</string>
+    <string name="editor_settings_title">Butang tetapan</string>
+    <string name="editor_settings_message">Butang ini membuka editor, jadi ia tidak boleh dialih keluar. Seret untuk mengalihkannya.</string>
+    <string name="editor_dpad_title">Pad arah</string>
+    <string name="editor_remove">Alih keluar</string>
+    <string name="editor_change_key">Tukar kekunci…</string>
+    <string name="editor_button_title">"Butang %1$s  →  %2$s"</string>
+    <string name="editor_button_name">Butang %1$s</string>
+    <string name="editor_key_title">Kekunci untuk butang %1$s</string>
+    <string name="editor_key_default">Lalai (%1$s)</string>
+    <string name="key_space">Ruang</string>
+    <string name="key_left">%1$s (kiri)</string>
+    <string name="key_right">%1$s (kanan)</string>
+    <string name="editor_add_title">Tambah butang</string>
+    <string name="editor_add_none">Semua butang sudah ada pada skrin. Setiap butang hanya boleh ditambah sekali.</string>
+    <string name="editor_reset_title">Tetap semula</string>
+    <string name="editor_reset_layout">Reka letak lalai (butang dan tempat lalai)</string>
+    <string name="editor_reset_keys">Kekunci lalai</string>
+    <string name="about_title">Perihal dan lesen</string>
+    <string name="about_shortcut">Lesen</string>
+    <string name="about_source">Buka halaman kod sumber</string>
+    <string name="about_projects">Projek yang digunakan. Ketik satu untuk membaca lesennya.</string>
+    <string name="about_website">Laman web</string>
+    <string name="about_close">Tutup</string>
+    <string name="about_no_browser">Tiada apl yang boleh membuka %1$s</string>
+</resources>

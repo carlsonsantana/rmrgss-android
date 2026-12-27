@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">Keisti jutiklinius mygtukus</string>
+    <string name="editor_hint">Vilkite mygtuką, kad jį perkeltumėte.\nPalieskite, kad pakeistumėte jo klavišą arba jį pašalintumėte.</string>
+    <string name="editor_add">Pridėti</string>
+    <string name="editor_reset">Atkurti</string>
+    <string name="editor_done">Atlikta</string>
+    <string name="editor_settings_title">Nustatymų mygtukas</string>
+    <string name="editor_settings_message">Šis mygtukas atidaro rengyklę, todėl jo pašalinti negalima. Vilkite, kad perkeltumėte.</string>
+    <string name="editor_dpad_title">Krypčių mygtukai</string>
+    <string name="editor_remove">Pašalinti</string>
+    <string name="editor_change_key">Keisti klavišą…</string>
+    <string name="editor_button_title">"Mygtukas %1$s  →  %2$s"</string>
+    <string name="editor_button_name">Mygtukas %1$s</string>
+    <string name="editor_key_title">Mygtuko %1$s klavišas</string>
+    <string name="editor_key_default">Numatytasis (%1$s)</string>
+    <string name="key_space">Tarpas</string>
+    <string name="key_left">%1$s (kairysis)</string>
+    <string name="key_right">%1$s (dešinysis)</string>
+    <string name="editor_add_title">Pridėti mygtuką</string>
+    <string name="editor_add_none">Visi mygtukai jau yra ekrane. Kiekvieną mygtuką galima pridėti tik kartą.</string>
+    <string name="editor_reset_title">Atkurti</string>
+    <string name="editor_reset_layout">Numatytasis išdėstymas (mygtukai ir vietos)</string>
+    <string name="editor_reset_keys">Numatytieji klavišai</string>
+    <string name="about_title">Apie programą ir licencijos</string>
+    <string name="about_shortcut">Licencijos</string>
+    <string name="about_source">Atidaryti pirminio kodo puslapį</string>
+    <string name="about_projects">Naudojami projektai. Palieskite projektą, kad perskaitytumėte jo licenciją.</string>
+    <string name="about_website">Svetainė</string>
+    <string name="about_close">Uždaryti</string>
+    <string name="about_no_browser">Nėra programos, galinčios atidaryti %1$s</string>
+</resources>

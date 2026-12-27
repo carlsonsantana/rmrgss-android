@@ -27,7 +27,7 @@ enum GamepadControl {
     /** The settings (gear) button. */
     SETTINGS("Settings", false);
 
-    /** Display name. */
+    /** Name: a button's letter, else only for errors (ADR 0053). */
     private final String label;
     /** Whether it presses a key the player can choose. */
     private final boolean button;
@@ -35,7 +35,7 @@ enum GamepadControl {
     /**
      * Describes a control.
      *
-     * @param name the display name
+     * @param name its name
      * @param pressesKey whether it presses a key the player can choose
      */
     GamepadControl(final String name, final boolean pressesKey) {
@@ -44,7 +44,8 @@ enum GamepadControl {
     }
 
     /**
-     * The control's display name.
+     * The control's name: for a button, the letter to show. The others' names
+     * aren't translated, so they aren't for the screen.
      *
      * @return the name
      */

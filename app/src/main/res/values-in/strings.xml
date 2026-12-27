@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">Edit kontrol sentuh</string>
+    <string name="editor_hint">Seret tombol untuk memindahkannya.\nKetuk untuk mengubah tutsnya atau menghapusnya.</string>
+    <string name="editor_add">Tambah</string>
+    <string name="editor_reset">Reset</string>
+    <string name="editor_done">Selesai</string>
+    <string name="editor_settings_title">Tombol setelan</string>
+    <string name="editor_settings_message">Tombol ini membuka editor, jadi tidak dapat dihapus. Seret untuk memindahkannya.</string>
+    <string name="editor_dpad_title">Tombol arah</string>
+    <string name="editor_remove">Hapus</string>
+    <string name="editor_change_key">Ubah tuts…</string>
+    <string name="editor_button_title">"Tombol %1$s  →  %2$s"</string>
+    <string name="editor_button_name">Tombol %1$s</string>
+    <string name="editor_key_title">Tuts untuk tombol %1$s</string>
+    <string name="editor_key_default">Default (%1$s)</string>
+    <string name="key_space">Spasi</string>
+    <string name="key_left">%1$s (kiri)</string>
+    <string name="key_right">%1$s (kanan)</string>
+    <string name="editor_add_title">Tambah tombol</string>
+    <string name="editor_add_none">Semua tombol sudah ada di layar. Setiap tombol hanya dapat ditambahkan satu kali.</string>
+    <string name="editor_reset_title">Reset</string>
+    <string name="editor_reset_layout">Tata letak default (tombol dan posisi default)</string>
+    <string name="editor_reset_keys">Tuts default</string>
+    <string name="about_title">Tentang dan lisensi</string>
+    <string name="about_shortcut">Lisensi</string>
+    <string name="about_source">Buka halaman kode sumber</string>
+    <string name="about_projects">Proyek yang digunakan. Ketuk salah satu untuk membaca lisensinya.</string>
+    <string name="about_website">Situs web</string>
+    <string name="about_close">Tutup</string>
+    <string name="about_no_browser">Tidak ada aplikasi yang dapat membuka %1$s</string>
+</resources>

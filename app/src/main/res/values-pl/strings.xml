@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">Edytuj sterowanie dotykowe</string>
+    <string name="editor_hint">Przeciągnij przycisk, aby go przenieść.\nDotknij go, aby zmienić klawisz lub usunąć przycisk.</string>
+    <string name="editor_add">Dodaj</string>
+    <string name="editor_reset">Resetuj</string>
+    <string name="editor_done">Gotowe</string>
+    <string name="editor_settings_title">Przycisk ustawień</string>
+    <string name="editor_settings_message">Ten przycisk otwiera edytor, więc nie można go usunąć. Przeciągnij go, aby przenieść.</string>
+    <string name="editor_dpad_title">Krzyżak</string>
+    <string name="editor_remove">Usuń</string>
+    <string name="editor_change_key">Zmień klawisz…</string>
+    <string name="editor_button_title">"Przycisk %1$s  →  %2$s"</string>
+    <string name="editor_button_name">Przycisk %1$s</string>
+    <string name="editor_key_title">Klawisz dla przycisku %1$s</string>
+    <string name="editor_key_default">Domyślny (%1$s)</string>
+    <string name="key_space">Spacja</string>
+    <string name="key_left">%1$s (lewy)</string>
+    <string name="key_right">%1$s (prawy)</string>
+    <string name="editor_add_title">Dodaj przycisk</string>
+    <string name="editor_add_none">Wszystkie przyciski są już na ekranie. Każdy przycisk można dodać tylko raz.</string>
+    <string name="editor_reset_title">Resetuj</string>
+    <string name="editor_reset_layout">Układ domyślny (domyślne przyciski i miejsca)</string>
+    <string name="editor_reset_keys">Domyślne klawisze</string>
+    <string name="about_title">O aplikacji i licencje</string>
+    <string name="about_shortcut">Licencje</string>
+    <string name="about_source">Otwórz stronę z kodem źródłowym</string>
+    <string name="about_projects">Użyte projekty. Dotknij projektu, aby przeczytać jego licencję.</string>
+    <string name="about_website">Strona internetowa</string>
+    <string name="about_close">Zamknij</string>
+    <string name="about_no_browser">Żadna aplikacja nie może otworzyć %1$s</string>
+</resources>

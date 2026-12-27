@@ -1015,8 +1015,8 @@ final class TouchGamepadView extends View {
                     centre.y - size * EDIT_LABEL_BASELINE, text);
             text.setTextSize(size * KEY_NAME_SIZE);
             text.setColor(COLOR_HIGHLIGHT);
-            canvas.drawText(GamepadConfig.shortKeyName(config.key(button)),
-                    centre.x,
+            canvas.drawText(GamepadConfig.shortKeyName(getResources(),
+                    config.key(button)), centre.x,
                     centre.y + size * KEY_NAME_BASELINE, text);
         } else {
             text.setTextSize(size);

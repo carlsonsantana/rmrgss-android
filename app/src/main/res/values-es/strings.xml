@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">Editar controles táctiles</string>
+    <string name="editor_hint">Arrastra un botón para moverlo.\nTócalo para cambiar su tecla o quitarlo.</string>
+    <string name="editor_add">Añadir</string>
+    <string name="editor_reset">Restablecer</string>
+    <string name="editor_done">Listo</string>
+    <string name="editor_settings_title">Botón de ajustes</string>
+    <string name="editor_settings_message">Este botón abre el editor, así que no se puede quitar. Arrástralo para moverlo.</string>
+    <string name="editor_dpad_title">Cruceta</string>
+    <string name="editor_remove">Quitar</string>
+    <string name="editor_change_key">Cambiar tecla…</string>
+    <string name="editor_button_title">"Botón %1$s  →  %2$s"</string>
+    <string name="editor_button_name">Botón %1$s</string>
+    <string name="editor_key_title">Tecla del botón %1$s</string>
+    <string name="editor_key_default">Por defecto (%1$s)</string>
+    <string name="key_space">Espacio</string>
+    <string name="key_left">%1$s (izquierda)</string>
+    <string name="key_right">%1$s (derecha)</string>
+    <string name="editor_add_title">Añadir un botón</string>
+    <string name="editor_add_none">Todos los botones ya están en la pantalla. Cada botón solo se puede añadir una vez.</string>
+    <string name="editor_reset_title">Restablecer</string>
+    <string name="editor_reset_layout">Diseño predeterminado (botones y lugares predeterminados)</string>
+    <string name="editor_reset_keys">Teclas predeterminadas</string>
+    <string name="about_title">Acerca de y licencias</string>
+    <string name="about_shortcut">Licencias</string>
+    <string name="about_source">Abrir la página del código fuente</string>
+    <string name="about_projects">Proyectos utilizados. Toca uno para leer su licencia.</string>
+    <string name="about_website">Sitio web</string>
+    <string name="about_close">Cerrar</string>
+    <string name="about_no_browser">Ninguna aplicación puede abrir %1$s</string>
+</resources>

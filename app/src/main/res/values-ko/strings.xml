@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes for translators: values/strings.xml (ADR 0053) -->
+<resources>
+    <string name="editor_title">터치 컨트롤 편집</string>
+    <string name="editor_hint">버튼을 드래그하면 이동합니다.\n탭하면 키를 바꾸거나 제거할 수 있습니다.</string>
+    <string name="editor_add">추가</string>
+    <string name="editor_reset">초기화</string>
+    <string name="editor_done">완료</string>
+    <string name="editor_settings_title">설정 버튼</string>
+    <string name="editor_settings_message">이 버튼은 편집기를 여는 버튼이므로 제거할 수 없습니다. 드래그하면 이동합니다.</string>
+    <string name="editor_dpad_title">방향 패드</string>
+    <string name="editor_remove">제거</string>
+    <string name="editor_change_key">키 변경…</string>
+    <string name="editor_button_title">"버튼 %1$s  →  %2$s"</string>
+    <string name="editor_button_name">버튼 %1$s</string>
+    <string name="editor_key_title">버튼 %1$s의 키</string>
+    <string name="editor_key_default">기본값(%1$s)</string>
+    <string name="key_space">스페이스</string>
+    <string name="key_left">%1$s(왼쪽)</string>
+    <string name="key_right">%1$s(오른쪽)</string>
+    <string name="editor_add_title">버튼 추가</string>
+    <string name="editor_add_none">모든 버튼이 이미 화면에 있습니다. 각 버튼은 한 번만 추가할 수 있습니다.</string>
+    <string name="editor_reset_title">초기화</string>
+    <string name="editor_reset_layout">기본 배치(기본 버튼 및 위치)</string>
+    <string name="editor_reset_keys">기본 키</string>
+    <string name="about_title">앱 정보 및 라이선스</string>
+    <string name="about_shortcut">라이선스</string>
+    <string name="about_source">소스 코드 페이지 열기</string>
+    <string name="about_projects">사용된 프로젝트입니다. 탭하면 라이선스를 볼 수 있습니다.</string>
+    <string name="about_website">웹사이트</string>
+    <string name="about_close">닫기</string>
+    <string name="about_no_browser">%1$s을(를) 열 수 있는 앱이 없습니다</string>
+</resources>
